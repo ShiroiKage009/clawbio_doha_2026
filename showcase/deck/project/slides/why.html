@@ -1,0 +1,21 @@
+<section id="why" class="dark">
+<p class="eyebrow">Why this, why now</p>
+<h2>Models can read the evidence. Code must do the counting.</h2>
+<div class="cards" style="gap:32px">
+<div class="card card-dark rise" style="--i:0; border:2px solid var(--accent-bright)">
+<h3>Reads like a research team</h3>
+<p class="card-text">Language models can now read medical reports and papers at scale. We use them to find and quote evidence, which today is done by hand.</p>
+</div>
+<div class="card card-dark rise" style="--i:1; border:2px solid var(--accent-bright)">
+<h3>Every number auditable</h3>
+<p class="card-text">The model never sets a score. Code checks every quote against its source and computes every number, so each rank can be challenged line by line.</p>
+</div>
+<div class="card card-dark rise" style="--i:2; border:2px solid var(--accent-bright)">
+<h3>Adds to what labs use</h3>
+<p class="card-text">Built on standard open tools, not a rewrite. We add what they leave out: the patient’s own RNA, newer papers, and fit with the affected cell types.</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="takeaway">Each of the twelve skills works on its own or inside the full pipeline, so a lab can adopt one at a time.</p>
+<aside>About 45 seconds. Why this is possible now, and why our design. Language models can read clinical text and papers well enough to find the evidence a research team would look for, at a scale no team can match. But a model left to score evidence will produce confident numbers nobody can check. So the model reads, proposes and quotes, and code does everything else: it checks that every quote is really in its source and computes every number on a published scale. That makes each rank auditable, which matters to the scientists and clinicians who would act on it. And we do not ask labs to change their tools: the base is Exomiser and the nf-core pipelines, which labs already use, and we add the evidence those tools leave out. Everything is built as twelve modules that each work alone, so a lab can adopt one piece before the whole system exists. Do not claim we are the first or the only ones: we have not surveyed competitors for this deck.</aside>
+</section>

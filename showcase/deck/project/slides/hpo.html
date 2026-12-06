@@ -1,0 +1,26 @@
+<section id="hpo" class="warm">
+<div class="eyerow">
+<p class="eyebrow">Phenotype extractor · honest evaluation</p>
+<p class="pill pill-built">Built · release comes with 0.2.0</p>
+</div>
+<h2>One honest look at unseen text</h2>
+<div style="display:flex; flex-direction:row; gap:48px; align-items:flex-start">
+<div class="rise" style="--i:0; width:680px; display:flex; flex-direction:column; gap:16px">
+<p class="stage-label">How it works</p>
+<p class="rule-text" style="font-size:28px; line-height:1.35; color:var(--soft)">A model proposes terms. Code keeps a term only if it is in the pinned HPO release and its quote is in the report. In today’s demo, 14 proposals: 5 kept, 9 sent back, such as a negated finding proposed as present.</p>
+</div>
+<div class="rise" style="--i:1; flex:1; display:flex; flex-direction:column; gap:16px">
+<p class="stage-label">Development set v2, 20 synthetic reports: proposed → checked</p>
+<table class="tbl">
+<tr><th style="width:30%">Terms</th><th style="width:35%">Precision</th><th style="width:35%">Recall</th></tr>
+<tr><td>Observed</td><td>0.715 → 0.725</td><td>0.850 → 0.812</td></tr>
+<tr><td>Excluded</td><td>0.844 → 0.933</td><td>0.982 → 0.764</td></tr>
+<tr><td>Relatives</td><td>0.725 → 0.758</td><td>0.935 → 0.806</td></tr>
+</table>
+</div>
+</div>
+<div class="spacer"></div>
+<div class="rule rise" style="--i:2; background:var(--ink)"><p class="rule-text" style="color:var(--on-dark)"><b>The lesson.</b> You get one honest look at a held-out set: once you tune on it, it is a development set. These checks dropped correct terms such as “her hearing is fine”, so 0.2.0 will flag them instead, and the release figure will come from a fresh blind set, v3.</p></div>
+<p class="cite">This product is using the Human Phenotype Ontology (version 2025-05-06). Köhler et al. 2014, Nucl. Acids Res. 42(D1):D966–D974 (<a href="https://doi.org/10.1093/nar/gkt1026">doi:10.1093/nar/gkt1026</a>). Licence: <a href="https://human-phenotype-ontology.github.io/license.html">human-phenotype-ontology.github.io/license.html</a></p>
+<aside>About 60 seconds. The phenotype extractor is the first skill that reads text, and its evaluation is the most instructive story we have. A language model proposes phenotype terms from the report, and code keeps a term only if it exists in the pinned HPO release and its quote appears word for word in the report. In today’s demo, 9 of 14 proposals were sent back, including a negated hearing loss proposed as present. We tested it on 20 synthetic reports that were written blind and never used for tuning. Read the precision column with care. It rises, most for excluded terms (0.844 to 0.933), but a review found no clear error among the rows the checks removed: they were terms missing from the truth file, such as more specific child terms. That is the reviewer’s reading, not the truth author’s. What the checks clearly did was drop correct terms. On the proband’s observed findings they removed 4 true findings and, on review, no clear errors. Recall for excluded terms fell from 0.982 to 0.764, mostly absence written positively, such as “Both testes are descended” or “her hearing is fine”. So far their ability to catch real errors has been shown only on injected errors, 4 of 4. That review led to a decision: where no negation cue is found, version 0.2.0 will flag the term instead of rejecting it. Because we have now studied this set to change the rules, we call it development set v2, and the release figure will come from a fresh blind set, v3. The point for the audience: you only get one honest look at a held-out set; once you tune on it, it is a development set. Version 0.1.2 is being merged as built, but will not be released. The negation and family-history word lists are the project’s own, written after the copied lists turned out to carry no licence, and every report carries the acknowledgement the HPO licence requires.</aside>
+</section>

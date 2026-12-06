@@ -1,0 +1,16 @@
+<section id="rules">
+<p class="eyebrow">Ground rules</p>
+<h2>Rules that keep the score honest</h2>
+<div class="rules">
+<div class="rule rise" style="--i:0"><h3>Nothing counted twice</h3><p class="rule-text">What Exomiser already uses, such as ClinVar labels and mouse models, counts zero here.</p></div>
+<div class="rule rise" style="--i:0"><h3>Unmeasured counts zero</h3><p class="rule-text">A gene RNA cannot measure in blood loses nothing; it is never evidence against.</p></div>
+<div class="rule rise" style="--i:1"><h3>No source, no score</h3><p class="rule-text">Each row needs a source that resolves and a quote found in it. Otherwise it scores zero.</p></div>
+<div class="rule rise" style="--i:1"><h3>Fame is not evidence</h3><p class="rule-text">The number of papers on a gene is context. Evidence must match the patient’s phenotype.</p></div>
+<div class="rule rise" style="--i:2"><h3>Code does the arithmetic</h3><p class="rule-text">The agent picks what to run and reads papers; Python computes every number.</p></div>
+<div class="rule rise" style="--i:2"><h3>Checked before use</h3><p class="rule-text">Cap sensitivity check, independent reviewer, then a human checkpoint.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="takeaway">Why it matters: a reviewer can check every number, so the ranking can be trusted and defended.</p>
+<p class="cite">ClinVar assertions and mouse and fish model phenotypes as packaged in Exomiser data release 2512 (<a href="https://github.com/exomiser/Exomiser">github.com/exomiser/Exomiser</a>)</p>
+<aside>Six rules shape every score. First, nothing is counted twice: Exomiser already uses ClinVar labels, mouse and zebrafish model phenotypes, protein-interaction proximity and splice and missense predictors, so the integrator zeroes any evidence row that overlaps them and records why. In today’s demo, two of 39 rows were zeroed this way. Second, “not assessable” is never negative. Third, a claim without a source that resolves and a quote found in that source scores zero. Fourth, how famous a gene is does not count; evidence has to match this patient’s phenotype, which limits the pull of well-studied genes. Fifth, the agent decides what to run and reads the papers, but Python computes every number and the agent cannot override a threshold. Sixth, before anything is used there is a sensitivity check on the caps (do the top five survive halving and doubling each cap?), a review by an independent reviewer agent, and a human checkpoint.</aside>
+</section>

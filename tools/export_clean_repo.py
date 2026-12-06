@@ -38,7 +38,7 @@ SUBMODULE = "ClawBio"
 # Upstream files that ClawBio regenerates from the skills; setup.sh rebuilds them.
 GENERATED = {"skills/catalog.json", "skills/directory.json", "skills.html"}
 DOCS = {"PLAN.md", "BUILD_STATUS.md", "SETUP_REPORT.md", "CLAUDE.md", "machine_profile.json"}
-SAME_PLACE = ("skills/", "contracts/", "tests/", "conf/", ".claude/")
+SAME_PLACE = ("skills/", "contracts/", "tests/", "conf/", ".claude/", "showcase/")
 DISCLAIMER = (
     "ClawBio is a research and educational tool. It is not a medical device and does not provide "
     "clinical diagnoses. Consult a healthcare professional before making any medical decisions."
@@ -153,6 +153,7 @@ def _readme(board: str, placed: set[str], base: str, upstream_url: str, ref: str
         shown = f"[`{name}`](skills/{name}/)" if any(p.startswith(f"skills/{name}/") for p in placed) else f"`{name}`"
         table.append(f"| {num} | {shown} | {state} | {version or ''} |")
     web = _web(upstream_url)
+    showcase_row = "| `showcase/` | Presentation: slide deck sources, pitch script and a demo runner |\n" if any(p.startswith("showcase/") for p in placed) else ""
     return f"""# Monogenic variant prioritisation for ClawBio
 
 Skills that rank candidate genes for a monogenic disease from trio whole-genome sequencing,
@@ -182,7 +183,7 @@ tagged `<skill>-v<version>`. The full board, with known limits and next steps, i
 | `docs/` | Plan, build board, machine set-up report, agent instructions |
 | `conf/` | Download list, container images, machine config, test baseline |
 | `.claude/` | Subagent definitions and model settings used to build the skills |
-| `integration/` | `clawbio.patch` (our edits to upstream files: skill registration, dependencies) and `layout.tsv` |
+{showcase_row}| `integration/` | `clawbio.patch` (our edits to upstream files: skill registration, dependencies) and `layout.tsv` |
 | `{SUBMODULE}/` | Upstream ClawBio, pinned |
 
 ## Run it

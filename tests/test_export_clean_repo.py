@@ -67,6 +67,7 @@ def repo(tmp_path: Path) -> tuple[Path, str]:
         ".claude/agents/a.md",
         "PLAN.md",
         "CLAUDE.md",
+        "showcase/deck/slide.html",
     ]:
         write(r, rel, f"ours {rel}\n")
     write(r, "BUILD_STATUS.md", BOARD)
@@ -102,6 +103,7 @@ def test_export_keeps_only_our_files_in_the_flat_layout(repo, tmp_path):
         "docs/PLAN.md",
         "docs/BUILD_STATUS.md",
         "docs/CLAUDE.md",
+        "showcase/deck/slide.html",
         "README.md",
         "setup.sh",
         "integration/clawbio.patch",
@@ -191,7 +193,7 @@ _seg = st.text(alphabet="abcdefghij-_", min_size=1, max_size=6)
 
 
 @settings(max_examples=200)
-@given(top=st.sampled_from(["skills", "contracts", "scripts", "tests", "conf", ".claude"]), rest=st.lists(_seg, min_size=1, max_size=3))
+@given(top=st.sampled_from(["skills", "contracts", "scripts", "tests", "conf", ".claude", "showcase"]), rest=st.lists(_seg, min_size=1, max_size=3))
 def test_placing_a_path_and_mapping_it_back_round_trips(top, rest):
     original = "/".join([top, *rest])
     placed = ecr.place(original)
@@ -203,3 +205,8 @@ def test_placing_a_path_and_mapping_it_back_round_trips(top, rest):
 def test_top_level_documents_go_under_docs_and_come_back(name):
     assert ecr.place(name) == f"docs/{name}"
     assert ecr.unplace(f"docs/{name}") == name
+
+
+def test_readme_points_to_the_showcase_folder_when_there_is_one(repo, tmp_path):
+    text = (export(repo, tmp_path) / "README.md").read_text()
+    assert "| `showcase/` |" in text

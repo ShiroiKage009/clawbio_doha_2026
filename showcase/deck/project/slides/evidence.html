@@ -1,0 +1,41 @@
+<section id="evidence">
+<p class="eyebrow">Added evidence, for the shortlist only</p>
+<h2>Three kinds of added evidence</h2>
+<div class="cards">
+<div class="card rise" style="--i:0; flex:1.3">
+<h3>Literature and models</h3>
+<p class="card-sub">Five lines, each graded separately</p>
+<ol class="card-list">
+<li>Same variant, other patient</li>
+<li>Similar variant, same residue</li>
+<li>Same gene, other patients</li>
+<li>Animal and knockout models</li>
+<li>Gene function fits phenotype</li>
+</ol>
+<p class="cap">Up to strong</p>
+</div>
+<div class="card rise" style="--i:1">
+<h3>RNA from blood</h3>
+<p class="card-sub">nf-core/drop against a public blood cohort (planned)</p>
+<ul class="card-list">
+<li>Splicing, expression, allele outliers</li>
+<li>Must fit the variant</li>
+<li>Not expressed in blood: not assessable</li>
+</ul>
+<p class="cap">For: up to strong. Against: moderate</p>
+</div>
+<div class="card rise" style="--i:2">
+<h3>Cell-type expression</h3>
+<p class="card-sub">Is the gene active where the symptoms are?</p>
+<ul class="card-list">
+<li>A published table links 9,575 phenotypes to 201 cell types</li>
+<li>About 39% of its links replicated, so it weighs least</li>
+</ul>
+<p class="cap">Up to supporting</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="takeaway">Why it matters: this is the evidence a team gathers by hand today when the gene is new.</p>
+<p class="cite">Cell types: Schilder et al. 2026, Genome Medicine (<a href="https://doi.org/10.1186/s13073-026-01692-0">doi:10.1186/s13073-026-01692-0</a>) · Planned blood cohort: SRA SRP429744, O’Connell et al. 2024 (<a href="https://doi.org/10.1186/s12863-024-01223-z">doi:10.1186/s12863-024-01223-z</a>)</p>
+<aside>Three kinds of evidence are added, and only for the shortlist. Literature and prior knowledge is graded on five separate lines: the same variant reported as causal in an unrelated patient or shown damaging in an assay; a causal variant at the same residue or splice site; the same gene in other patients with a similar phenotype; animal and knockout models that reproduce the patient’s features; and direct evidence that the gene’s function fits the phenotype. An agent reads the papers, and code checks that every quote is really in the fetched text. RNA comes from the patient’s blood, compared with a public cohort by the nf-core/drop pipeline, which finds splicing, expression and allele-specific outliers. An outlier counts only if it fits the candidate variant. If the gene is not expressed in blood, the answer is “not assessable”, never “negative”. Expression asks whether the gene is active in the cell types linked to the patient’s symptoms, using a published table (Schilder 2026). Only about 39 percent of that table’s links replicated across its two atlases, so expression gets the smallest weight. Caps are from PLAN.md section 7.2.</aside>
+</section>

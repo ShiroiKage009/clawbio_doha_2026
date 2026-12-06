@@ -1,0 +1,21 @@
+<section id="rna">
+<div class="eyerow">
+<p class="eyebrow">Demo · RNA evidence linker</p>
+<p class="pill pill-built">0.1.1 merged · release waits for a final file format</p>
+</div>
+<h2>For, against, or can’t tell</h2>
+<div class="chips">
+<div class="chip rise" style="--i:0"><p class="chip-num">5</p><p class="chip-label">for: a called RNA outlier fits the variant</p></div>
+<div class="chip chip-accent rise" style="--i:1"><p class="chip-num">1</p><p class="chip-label">against: junction at the variant read, splice change predicted, nothing called</p></div>
+<div class="chip rise" style="--i:2"><p class="chip-num">2</p><p class="chip-label">assessed, nothing found</p></div>
+<div class="chip rise" style="--i:3"><p class="chip-num">4</p><p class="chip-label">not assessable, never counted against</p></div>
+</div>
+<p class="small" style="margin-top:24px">From today’s demo: 12 rows for 11 candidate variants.</p>
+<div class="spacer"></div>
+<div class="rules" style="grid-template-columns:1fr 1fr">
+<div class="rule rise" style="--i:4"><p class="rule-text"><b>Validation.</b> 168 synthetic cases, every one as expected; two runs gave identical files.</p></div>
+<div class="rule rise" style="--i:4"><p class="rule-text"><b>Limit.</b> No evidence for or against seen on real data yet: on the nf-core/drop test data nothing is called at default cut-offs.</p></div>
+</div>
+<p class="cite">Splice prediction cut-off (SpliceAI 0.2): Walker et al. 2023, AJHG (<a href="https://doi.org/10.1016/j.ajhg.2023.06.002">doi:10.1016/j.ajhg.2023.06.002</a>) · Test data: nf-core/drop 1.0.0 test profile, DROP’s chromosome 21 demo data (<a href="https://github.com/nf-core/drop">github.com/nf-core/drop</a>)</p>
+<aside>About 45 seconds. The RNA evidence linker, version 0.1.1, is merged; its release waits until the shared format for RNA outlier tables is final. It joins outlier calls from the patient’s blood RNA, in the layout nf-core/drop writes, to the candidate variants, and writes one evidence row per variant: for, against, assessed with nothing found, or not assessable. Not assessable is never counted against a gene. After its independent review, evidence against got stricter: it needs reads at the splice junction itself, ending within 250 bases of the variant; junctions longer than 100 kb never count; a called outlier under another gene name blocks it; and splicing support is graded, full strength only when both the position and the predicted effect fit. Today’s demo wrote 12 rows for 11 candidates: 5 for, 1 against, 2 with nothing found, 4 not assessable. Validation: 168 synthetic cases, all as expected, with identical files from two runs. The honest limit: no evidence for or against has been seen on real data yet; on the nf-core/drop test data nothing is called at default cut-offs.</aside>
+</section>

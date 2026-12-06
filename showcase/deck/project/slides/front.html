@@ -1,0 +1,33 @@
+<section id="front" class="warm">
+<p class="eyebrow">Phenotype, genome, base score</p>
+<h2>From report and genomes to a shortlist</h2>
+<div class="cards">
+<div class="card rise" style="--i:0; background:var(--paper)">
+<h3>Phenotype</h3>
+<p class="card-sub">Report → phenotype terms</p>
+<ul class="card-list">
+<li>A model proposes terms; code checks each against a pinned HPO release and the report’s exact words</li>
+<li>Negations excluded; family history kept apart</li>
+</ul>
+</div>
+<div class="card rise" style="--i:1; background:var(--paper)">
+<h3>Genome</h3>
+<p class="card-sub">Family reads → variant calls</p>
+<ul class="card-list">
+<li>Small variants, structural and copy-number changes, repeat expansions, mitochondrial</li>
+<li>Calls Exomiser cannot model go to a must-review list</li>
+</ul>
+</div>
+<div class="card card-dark rise" style="--i:2">
+<h3>Base score</h3>
+<p class="card-sub">Variants + terms + pedigree</p>
+<ul class="card-list">
+<li>One score per gene and inheritance mode</li>
+<li>Mouse, fish and interaction data kept on, so new genes can rank</li>
+</ul>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="cite">This product is using the Human Phenotype Ontology (version 2025-05-06); Köhler et al. 2014 (<a href="https://doi.org/10.1093/nar/gkt1026">doi:10.1093/nar/gkt1026</a>); licence: <a href="https://human-phenotype-ontology.github.io/license.html">human-phenotype-ontology.github.io/license.html</a> · nf-core/raredisease 4.0.0 (<a href="https://github.com/nf-core/raredisease">github.com/nf-core/raredisease</a>) · Exomiser 15.1.0 with data release 2512 (<a href="https://github.com/exomiser/Exomiser">github.com/exomiser/Exomiser</a>)</p>
+<aside>About 50 seconds. Phenotype: a language model reads the medical report and proposes terms from the Human Phenotype Ontology; code then checks each one. The term must exist in the pinned release, v2025-05-06, which is the release inside Exomiser’s data, and its quote must appear word for word in the report. Negated findings are excluded and family history is kept apart from the patient. Genome: the nf-core/raredisease pipeline turns the family’s reads into calls for every variant type. Calls Exomiser has no model for, such as repeat expansions, SMN1 copy number and large mitochondrial deletions, go to a must-review list. Base score: Exomiser combines variants, phenotype terms and the pedigree into one score per gene and inheritance mode. We keep its mouse, fish and protein-interaction data on, because new disease genes are in scope.</aside>
+</section>

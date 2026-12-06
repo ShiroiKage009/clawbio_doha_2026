@@ -40,6 +40,7 @@ tagged `<skill>-v<version>`. The full board, with known limits and next steps, i
 | `docs/` | Plan, build board, machine set-up report, agent instructions |
 | `conf/` | Download list, container images, machine config, test baseline |
 | `.claude/` | Subagent definitions and model settings used to build the skills |
+| `showcase/` | Presentation: slide deck sources, pitch script and a demo runner |
 | `integration/` | `clawbio.patch` (our edits to upstream files: skill registration, dependencies) and `layout.tsv` |
 | `ClawBio/` | Upstream ClawBio, pinned |
 
@@ -68,4 +69,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `214936e55155f772670c03c99ed5ad0ccb96258a` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `7241dafc23d83574af5849c2a7e97f2b061a6dd8` of the project's working fork by `tools/export_clean_repo.py`.

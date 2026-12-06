@@ -1,0 +1,34 @@
+<section id="pipeline" class="warm">
+<p class="eyebrow">What we are building</p>
+<h2>Three inputs, one ranked list, every score explained</h2>
+<div class="flow">
+<div class="stage rise" style="--i:0">
+<p class="stage-label">Inputs</p>
+<p class="box">Medical report</p>
+<p class="box">Family genomes</p>
+<p class="box">RNA from the patient’s blood</p>
+</div>
+<x-shape kind="arrow-right" class="flow-arrow"></x-shape>
+<div class="stage rise" style="--i:1">
+<p class="stage-label">Base score</p>
+<p class="box box-base">Exomiser ranks genes from the variants and the symptoms</p>
+</div>
+<x-shape kind="arrow-right" class="flow-arrow"></x-shape>
+<div class="stage rise" style="--i:2">
+<p class="stage-label">Added evidence</p>
+<p class="box">Published patients and models</p>
+<p class="box">Abnormal RNA in blood</p>
+<p class="box">Activity in matching cell types</p>
+</div>
+<x-shape kind="arrow-right" class="flow-arrow"></x-shape>
+<div class="stage rise" style="--i:3">
+<p class="stage-label">Result</p>
+<p class="box box-result">One ranked list, each score traced to its evidence</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="body">12 skills: each works on its own, and together they form one pipeline · aimed at genes not yet linked to disease</p>
+<p class="takeaway">Why it matters: a lab can adopt one piece at a time, and every answer arrives with its reasons.</p>
+<p class="cite">Built on open tools: Exomiser 15.1.0 (<a href="https://github.com/exomiser/Exomiser">github.com/exomiser/Exomiser</a>) · nf-core/raredisease 4.0.0 (<a href="https://github.com/nf-core/raredisease">github.com/nf-core/raredisease</a>) · nf-core/drop 1.0.0 (<a href="https://github.com/nf-core/drop">github.com/nf-core/drop</a>)</p>
+<aside>About 60 seconds. The goal: give a research team a ranked list of candidate genes for a family’s rare disease, with the evidence behind each rank, and keep “we could not check this” apart from “we checked and found nothing”. The target is genes that may not be linked to disease yet, so the evidence cannot rest only on someone having published the exact same variant. The pipeline takes three inputs: the family’s genomes, RNA from the patient’s blood and the medical report. Exomiser, an established tool, gives each gene a base score. We then add the evidence Exomiser does not use: published patients and models, abnormal RNA in the patient’s own blood, and whether the gene is active in the tissues that match the symptoms. The result is one ranked list, and every score comes with the evidence behind it. It is built as twelve separate skills, so a lab can take any one of them and use it alone.</aside>
+</section>

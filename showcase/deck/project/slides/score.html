@@ -1,0 +1,23 @@
+<section id="score" class="dark">
+<p class="eyebrow">How the score works</p>
+<h2>Evidence shifts the odds, within caps</h2>
+<p class="formula rise" style="--i:0">logit(score) = logit(base) + min(evidence sum, ln 350)</p>
+<p class="body" style="margin-top:24px">The base is Exomiser’s gene score. Each evidence line adds ln(tier odds) × its value, from −1 to +1, within that line’s cap.</p>
+<div style="display:flex; flex-direction:row; gap:64px; margin-top:32px; align-items:flex-start">
+<table class="tbl-dark rise" style="--i:1; width:860px">
+<tr><th style="width:40%">Tier</th><th style="width:30%">Odds</th><th style="width:30%">ln(odds)</th></tr>
+<tr><td>Supporting</td><td>2.08</td><td>0.732</td></tr>
+<tr><td>Moderate</td><td>4.33</td><td>1.464</td></tr>
+<tr><td>Strong</td><td>18.7</td><td>2.929</td></tr>
+<tr><td>Very strong</td><td>350</td><td>5.858</td></tr>
+</table>
+<div class="rise" style="--i:2; flex:1; display:flex; flex-direction:column; gap:28px">
+<div class="example"><p class="ex-num">0.50 → 0.81</p><p class="ex-label">with one moderate line</p></div>
+<div class="example"><p class="ex-num">0.50 → 0.95</p><p class="ex-label">with one strong line</p></div>
+<div class="example"><p class="ex-num">0.20 → 0.82</p><p class="ex-label">with one strong line</p></div>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="cite">Odds scale: ACMG Bayesian framework, Tavtigian et al. 2018, Genetics in Medicine (<a href="https://doi.org/10.1038/gim.2017.210">doi:10.1038/gim.2017.210</a>). Which line gets which tier is a project prior, to be calibrated in stage 2.</p>
+<aside>The arithmetic. Exomiser’s score is the starting point. Evidence is added on the log-odds scale, so strong evidence moves a middling score a lot and a near-certain score only a little. The odds per tier come from the published Bayesian version of the ACMG variant guidelines (Tavtigian 2018): supporting 2.08, moderate 4.33, strong 18.7, very strong 350. Each evidence line contributes ln of its tier’s odds times its value, which runs from −1 against to +1 for. Each line and each kind of evidence has a cap, and the whole sum is capped at ln 350, the very-strong level. For scale, from the plan: a base of 0.50 becomes 0.81 with one moderate line and 0.95 with one strong line; a base of 0.20 becomes 0.82 with one strong line. The odds scale is published; which line gets which tier is our starting prior, to be calibrated on the synthetic benchmark.</aside>
+</section>

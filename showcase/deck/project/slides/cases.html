@@ -1,0 +1,27 @@
+<section id="cases">
+<div class="eyerow">
+<p class="eyebrow">Demo · test-case builder</p>
+<p class="pill pill-released">Released</p>
+</div>
+<h2>Test cases where we already know the answer</h2>
+<div style="display:flex; flex-direction:row; gap:48px; align-items:flex-start">
+<div class="rise" style="--i:0; width:1040px; display:flex; flex-direction:column; gap:24px">
+<table class="tbl-big">
+<tr><th style="width:44%">Pattern planted</th><th style="width:18%">Gene</th><th style="width:38%">Child · father · mother</th></tr>
+<tr><td>New in the child (de novo)</td><td>FAKE1</td><td>0/1 · 0/0 · 0/0</td></tr>
+<tr><td>Recessive, two different variants</td><td>FAKE2</td><td>one variant from each parent</td></tr>
+<tr><td>X-linked recessive</td><td>FAKE3</td><td>1/1 · 0/0 · 0/1</td></tr>
+</table>
+<p class="small">From today’s demo run. FAKE1 to FAKE3 are reserved placeholder genes. 0/1 is one copy of the variant, 1/1 two copies.</p>
+</div>
+<div class="card card-dark rise" style="--i:1">
+<p class="num">20 cases</p>
+<p class="card-text">built twice gave identical files, on a synthetic family and on a public nf-core/raredisease test family.</p>
+<p class="card-text">The answer key stays apart from the files the tool under test sees.</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="takeaway">Why it matters: we can measure accuracy before any patient data is involved.</p>
+<p class="cite">Public test family: the nf-core/raredisease 4.0.0 test profile, cut from regions of the GIAB Ashkenazi trio (<a href="https://github.com/nf-core/raredisease">github.com/nf-core/raredisease</a>)</p>
+<aside>About 60 seconds. You can’t trust a ranking until you have tested it on cases where you already know the answer. We have no solved real cases in scope, so the first skill we released builds synthetic ones. It takes a real family’s variant file, plants a variant in a chosen gene and gives each family member genotypes that fit the inheritance pattern: new in the child, recessive or X-linked. The answer goes into a separate key that the tool under test never sees. We built twenty cases twice, on two different families, and got identical files both times. If asked: the cases are not blind to someone reading the raw file, and no RNA signal is planted yet.</aside>
+</section>

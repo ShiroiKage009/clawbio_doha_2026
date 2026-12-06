@@ -1,0 +1,21 @@
+<section id="skills" class="warm">
+<p class="eyebrow">Status by skill · 6 December 2026</p>
+<h2>Stand-alone skills, one pipeline</h2>
+<div class="skills" style="gap:16px">
+<div class="skill rise" style="--i:0"><p class="skill-name">1 · Phenotype extractor</p><p class="pill pill-built">Built · 0.1.2 merged</p></div>
+<div class="skill rise" style="--i:0"><p class="skill-name">2 · Genome pipeline: nf-core/raredisease</p><p class="pill pill-planned">To build</p></div>
+<div class="skill rise" style="--i:0"><p class="skill-name">3 · Exomiser base score</p><p class="pill pill-planned">To build</p></div>
+<div class="skill rise" style="--i:0"><p class="skill-name">4 · Literature evidence</p><p class="pill pill-wip">In progress</p></div>
+<div class="skill rise" style="--i:1"><p class="skill-name">5 · Gene knowledge lookup</p><p class="pill pill-built">Built · merging next</p></div>
+<div class="skill rise" style="--i:1"><p class="skill-name">6 · Cell atlas fetch</p><p class="pill pill-wip">In progress</p></div>
+<div class="skill rise" style="--i:1"><p class="skill-name">7 · Phenotype-expression matcher</p><p class="pill pill-planned">To build</p></div>
+<div class="skill rise" style="--i:1"><p class="skill-name">8 · RNA outlier pipeline: nf-core/drop</p><p class="pill pill-planned">To build</p></div>
+<div class="skill rise" style="--i:2"><p class="skill-name">9 · RNA evidence linker</p><p class="pill pill-built">Built · 0.1.1 merged</p></div>
+<div class="skill rise" style="--i:2"><p class="skill-name">10 · Evidence integrator</p><p class="pill pill-released">Released 0.1.0</p></div>
+<div class="skill rise" style="--i:2"><p class="skill-name">11 · Case orchestrator</p><p class="pill pill-planned">Built last</p></div>
+<div class="skill rise" style="--i:2"><p class="skill-name">12 · Test-case builder</p><p class="pill pill-released">Released 0.1.0</p></div>
+</div>
+<div class="spacer"></div>
+<p class="small" style="margin-top:24px">Each skill runs, demos and is tested with none of the others present. They exchange 15 documented file formats: 11 frozen at version 1.0, 4 provisional at 0.9 until real tool output confirms them.</p>
+<aside>About 30 seconds. The same status, skill by skill, numbered in the order a case flows through them. Each one works alone: it reads and writes plain files in documented formats, never another skill’s code, so a lab can take one skill and use it before the whole workflow exists. There are 15 such formats; 11 are frozen at version 1.0 and 4 stay provisional at 0.9 until real output from the pipelines confirms their layout. Released: the test-case builder and the evidence integrator, both 0.1.0. Built: the RNA evidence linker, 0.1.1 merged, released once its RNA outlier format reaches 1.0; the phenotype extractor, 0.1.2 merged as built, released with 0.2.0; and the gene knowledge lookup, merging next. In progress: literature evidence and the cell atlas fetch. Still to build: the two nf-core pipeline wrappers, the Exomiser step and the phenotype-expression matcher. The orchestrator that chains them is built last, once every other skill is released.</aside>
+</section>

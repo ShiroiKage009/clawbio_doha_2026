@@ -1,0 +1,24 @@
+<section id="ranking" class="warm">
+<div class="eyerow">
+<p class="eyebrow">Demo · evidence integrator</p>
+<p class="pill pill-released">Released 0.1.0</p>
+</div>
+<h2>One score per gene, with its reasons</h2>
+<table class="tbl rise" style="--i:0">
+<tr><th style="width:8%">Rank</th><th style="width:18%">Gene</th><th style="width:16%">Exomiser base</th><th style="width:14%">Final score</th><th style="width:44%">What moved it</th></tr>
+<tr><td>1</td><td>FAKE1</td><td>0.9131</td><td>0.9997</td><td>Literature, RNA and expression; total capped</td></tr>
+<tr><td>2</td><td>FAKE2</td><td>0.4127</td><td>0.4127</td><td>RNA not measurable in blood, so not lowered</td></tr>
+<tr><td>3</td><td>FAKE3</td><td>0.0522</td><td>0.0487</td><td>RNA evidence against it outweighs the support</td></tr>
+<tr><td>4</td><td>FAKE-CLONE.4</td><td>0</td><td>0</td><td>Nothing found</td></tr>
+</table>
+<div class="spacer"></div>
+<div class="chips">
+<div class="chip rise" style="--i:1"><p class="chip-num">39</p><p class="chip-label">evidence rows read</p></div>
+<div class="chip rise" style="--i:2"><p class="chip-num">10</p><p class="chip-label">counted, each with a named source</p></div>
+<div class="chip chip-accent rise" style="--i:3"><p class="chip-num">2</p><p class="chip-label">set to zero: Exomiser already counts them</p></div>
+<div class="chip rise" style="--i:4"><p class="chip-num">4</p><p class="chip-label">not assessable, never counted against</p></div>
+</div>
+<p class="takeaway">Why it matters: this is what a scientist acts on, a short list with every step explained.</p>
+<p class="cite" style="margin-top:24px">Demo of the released 0.1.0. Odds scale: Tavtigian et al. 2018 (<a href="https://doi.org/10.1038/gim.2017.210">doi:10.1038/gim.2017.210</a>). A ranking aid, not a probability.</p>
+<aside>About 75 seconds. This is the integrator, the skill that adds the evidence to the base score. It is released as version 0.1.0, after two independent review rounds; 376 tests pass on the merged code. After review, Exomiser’s base score is used exactly as given, contradictory RNA rows are refused rather than netted, a gene ranked on an inheritance mode nobody examined is flagged, and the label “known disease gene” uses Exomiser’s own PP4 threshold of 0.51. The released version gives the same ranking as the earlier runs. Here it ranks four placeholder genes. The top gene gains support from three directions, and the total is capped so that no pile of evidence can run away with the score. The second gene shows a rule we care about: its RNA could not be measured in blood, and “could not measure” never counts against a gene. The third gene’s RNA argues against it, so its score goes down. Two of the 39 rows were dropped because Exomiser had already counted that evidence, so nothing is counted twice. Every number here can be traced, row by row, in the report. The fourth gene had a base of exactly 0 and stays at 0. Do not say “99.97 percent likely”: the score ranks genes and is not calibrated. If asked about genes Exomiser scores near zero: evidence can multiply a gene’s odds by at most 350, so a very low base stays low.</aside>
+</section>
