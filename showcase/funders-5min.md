@@ -232,8 +232,9 @@ clinical diagnoses. Consult a healthcare professional before making any medical 
 - **"99.97 % likely."** The score ranks genes; it is not a calibrated probability
   (integrator `SKILL.md`, Gotchas). Say "ranked first, and here is why".
 - **That FAKE1 to FAKE3 are real genes or patients.** They are reserved placeholders.
-- **That the phenotype extractor is released.** 0.1.2 is merged as built only; the release comes
-  with 0.2.0 and a fresh blind set, v3.
+- **That the phenotype extractor is released.** 0.2.0 is merged, not released; its re-check asked
+  for three rule fixes, which 0.3.0 makes. The release figure comes from v3, scored once under
+  `/data/scratch/hpo-heldout/v3-scoring-plan.md`, written before any run.
 - **That v2 is a held-out set.** Call it development set v2: it has been studied to change the rules.
 - **That the checks raised precision on v2.** On review, the rows they removed were not clear
   errors; error catching is shown only on injected errors (4 of 4).
