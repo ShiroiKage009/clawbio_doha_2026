@@ -210,8 +210,8 @@ are accepted with `negation_unverified` (neither is in the truth, so excluded go
 48 / 3 / 1 to 48 / 5 / 1). One rejection is left (`redundant_ancestor`, H03). Uncertain
 truth terms: 16; no proposal and no accepted term names one. v1 was not scored at 0.2.0.
 
-**No held-out figure exists for 0.3.0.** The plan for the single v3 scoring is at the end of
-this file; its result line says "not yet run".
+**The held-out figure for 0.3.0 is v3**, scored once at `7ea9f690`: see "Held-out v3" at the
+end of this file.
 
 **Stress run over the full release** (not a test; 2026-12-06, at the code of 3375268d): every
 non-obsolete term under HP:0000118 in `hp.obo` v2025-05-06 (18,507 terms), quoted by its own
@@ -554,8 +554,8 @@ before v3 was scored.
   for availability or licence.
 - **v1 and v2 are fitted.** v1's sentences are tests; the round-4 policy was chosen after
   reading v2's result, and the 0.3.0 decisions after a re-check that read the 0.2.0 run on
-  v2. Their scores above are development scores. The only release number for 0.3.0 will
-  come from v3, scored once by the main session by the plan below.
+  v2. Their scores above are development scores. The only release numbers for 0.3.0 come
+  from v3, scored once by the main session by the plan below ("Held-out v3").
 - **True observed proband findings are still removed.** The policy review named four that
   0.1.2 removed on v2 (Microcephaly, Relative macrocephaly, Loss of speech, Bilateral
   cryptorchidism). 0.2.0 restored one and still removed three (V03, V05, V15). 0.3.0
@@ -572,8 +572,10 @@ before v3 was scored.
   context rejections of 0.1.2, and 14 of the 19 v1 rejections of 0.1.1 matched the truth.
   Set A's injected status and subject errors are rejected (4
   `status_disagrees_with_context` and 4 `subject_disagrees_with_context` rows), but set A
-  was written by the builder, knowing the rules. The injected copy of v3 is the first
-  measurement of this, and it is not yet run.
+  was written by the builder, knowing the rules. On v3 the validator rejected five blind
+  proposals, all true, and no proposer error; the 39 accepted rows not in the truth were not
+  read for status or subject errors, so "no error" is 0 of an unknown number. It rejected 15
+  of 40 injected errors ("Held-out v3").
 - **A conflict now always keeps the observed side.** Since 0.3.0 a wrong observed term
   survives a true exclusion of its parent; the conflict is listed and the run's status is
   `warning`, nothing more. No set here measures how often that happens.
@@ -590,7 +592,7 @@ before v3 was scored.
 
 Label: held-out v3, 20 synthetic reports written blind, scored once at `7ea9f690`; agreement with one annotator; injected errors from a seeded script that did not read the validator.
 
-Input note. A first attempt at the same commit was refused at input, before any term was validated: every v3 proposals file broke `hpo_proposals.schema.json`, because the blind proposer wrote `unmapped` items as objects (`{"text", "reason"}`) instead of strings. No result existed to read (every case exit code 2; kept at `/data/runs/hpo-v3-7ea9f690-attempt1-refused-at-input/`). The items were converted to strings `"text — reason"` in copies (`/data/scratch/hpo-heldout/v3-tools/score/unmapped_to_strings.py`; 55 items; terms and every other field unchanged, checked by the script), and the run was repeated once on the copies (`agent_proposals_strings/`, `injected_strings/`).
+Input note. A first attempt at the same commit was refused at input, before any term was validated: every v3 proposals file broke `hpo_proposals.schema.json`, because the blind proposer wrote `unmapped` items as objects (`{"text", "reason"}`) instead of strings. No result existed to read (every case exit code 2; kept at `/data/runs/hpo-v3-7ea9f690-attempt1-refused-at-input/`). The items were converted to strings `"text — reason"` in copies (`/data/scratch/hpo-heldout/v3-tools/score/unmapped_to_strings.py`; 55 items; terms and every other field unchanged, checked by the script), and the run was repeated once on the copies (`agent_proposals_strings/`, `injected_strings/`). The plan said "one run" and did not provide for an input refusal, so this second run on converted copies is a departure from it; `unmapped` reaches no acceptance decision, so the numbers below do not depend on it.
 
 **1. Blind proposals, exact identifier match (TP / FP / FN, precision, recall)**
 
@@ -613,11 +615,13 @@ Descendant-tolerant, validated: observed 120 / 15 / 18 (0.889, 0.870); excluded 
 | relative→proband | 8 | 7 | 0 | 1 |
 | all | 40 | **15** | 20 | 5 |
 
-Headline: 15 of 40 injected errors caught; caught or flagged 35 of 40. Every caught error was rejected `status_disagrees_with_context` or `subject_disagrees_with_context`. Errors that turn a finding into an exclusion, or move a proband finding to a relative, are flagged by design (the rules detect no cue or no family context) and never rejected.
+Headline: 15 of 40 injected errors caught; caught or flagged 35 of 40. Every caught error was rejected `status_disagrees_with_context` or `subject_disagrees_with_context`. Errors that turn a finding into an exclusion, or move a proband finding to a relative, are flagged by design (the rules detect no cue or no family context); none of these 20 was rejected in this run. Four of the five missed errors put an absent finding into the observed proband set with no flag (status excluded→observed), the set that is scored downstream.
 
 **4. Sets A and B at the same commit:** unchanged from the r6 tables above (set A validated observed 17 / 0 / 1, excluded 5 / 0 / 5, relatives 0 / 0 / 4; set B 1.000 everywhere).
 
-**Reading.** On unseen blind proposals, the checks removed five correct observed findings and no wrong one. Their value shows only against injected errors: about three in eight are rejected, and the two error kinds the policy chose to flag rather than reject are always flagged. Per the plan, no rule change follows within this release; v3 is now a development set for the next version.
+**Reading.** On unseen blind proposals, the checks removed five correct observed findings and no wrong one. Their value shows only against injected errors: about three in eight are rejected, and the two error kinds the policy chose to flag rather than reject were all flagged here. A flag is not a detection: on the blind proposals 12 of the 15 flagged terms are truth terms. Three of the five rejected true terms are findings that are themselves an absence (Absent thumb "born without a right thumb", Absent eyebrow "no eyebrows", Inability to walk "He has never walked"); see SKILL.md Gotchas.
+
+The release tag `hpo-extractor-v0.3.0` is on a later commit that differs from `7ea9f690` in documentation only (this file, SKILL.md Gotchas, PLAN.md, BUILD_STATUS.md); the code scored is the code tagged. Per the plan, no rule change follows within this release; v3 is now a development set for the next version.
 
 The plan below is a copy of `/data/scratch/hpo-heldout/v3-scoring-plan.md` (sha256
 `27242a4847d22df770e14f3da424733581f61190a50177b80cbf562f3fe2b396`), written by the main session

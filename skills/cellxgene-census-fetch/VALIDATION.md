@@ -61,13 +61,21 @@ Also passed: release build date 2025-11-08, manifest `cell_counts` of A equal to
 release, both slices exit 0. Cost: slice A 504 s and 71.6 MB on disk (`.h5ad`), slice B 198 s;
 the run moved no more than the slices and the metadata tables.
 
+### Run on merged code (gate 2)
+
+Repeated 2026-12-06 15:28 to 15:39 (+03:00) from commit `57710a09` on `monogenic`, with the
+command above (`--out /data/runs/ccf-level2-57710a09/out`; launcher, log and `state.json` in
+`/data/runs/ccf-level2-57710a09/`). **PASS, 16 of 16 checks**, every value equal to the table
+above (release 2025-11-08; PP cell 761 / 761; eosinophil 935 / 502; 61,497 genes; 0 of 1,696
+cells with a differing `nnz`; total slice nnz 3,873,273; slice B six genes, no disagreement).
+Cost: slice A 398 s and 71.6 MB, slice B 182 s.
+
 ### Limits
 
 - After this run, the size estimate gained a cell-metadata term and `--estimate-only` stopped
   being refused above the limit (found on a live estimate of T cell); the fetch path the run
   exercised is unchanged.
-- Run on the branch before merge. Gate 2 (PLAN.md 11.3, item 8) asks for the run on the
-  merged code; the command above is the one to repeat there.
+- The run above was on the branch before merge; it was repeated on the merged code (below).
 - The check of cells is exact only without a tissue filter: the release summary has no
   cross-tab of cell type by tissue, so with a tissue filter the skill can only check "at
   most". Slice A and B have no tissue filter.

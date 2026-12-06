@@ -15,12 +15,12 @@ reporting and reproducibility code, so they run inside a ClawBio tree that `setu
 | 10 | [`monogenic-evidence-integrator`](skills/monogenic-evidence-integrator/) | released 2026-12-06 | 0.1.0 |
 | 12 | [`synthetic-case-builder`](skills/synthetic-case-builder/) | released 2026-12-06 | 0.1.0 |
 | 9 | [`rna-evidence-linker`](skills/rna-evidence-linker/) | built 2026-12-06 | 0.1.1 |
-| 1 | [`hpo-extractor`](skills/hpo-extractor/) | built 2026-12-06 | 0.3.0 |
+| 1 | [`hpo-extractor`](skills/hpo-extractor/) | released 2026-12-06 | 0.3.0 |
 | 5 | [`gene-knowledge-lookup`](skills/gene-knowledge-lookup/) | released 2026-12-06 | 0.1.1 |
 | 4 | `literature-evidence` | in progress |  |
-| 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | built 2026-12-06 | 0.1.0 |
-| 7 | `phenotype-expression-matcher` | not started |  |
-| 3 | `exomiser-prioritizer` | not started |  |
+| 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | released 2026-12-06 | 0.1.0 |
+| 7 | `phenotype-expression-matcher` | in progress |  |
+| 3 | `exomiser-prioritizer` | in progress |  |
 | 8 | `nfcore-drop-wrapper` | not started |  |
 | 2 | `nfcore-raredisease-wrapper` | not started |  |
 | 11 | `monogenic-case-orchestrator` | waits for the user's go-ahead |  |
@@ -69,4 +69,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `57710a09026876c6fe9ccd95807554d8dec8dd37` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `e077580d64f16722db494e274ad68fe9b8db07b5` of the project's working fork by `tools/export_clean_repo.py`.
