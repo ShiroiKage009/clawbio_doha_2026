@@ -30,9 +30,9 @@
   "linux": {
     "os": "Ubuntu 24.04.5 LTS, kernel 6.18.58.1-microsoft-standard-WSL2, WSL 2, PID 1 systemd",
     "user": "bio (uid 1000; groups sudo, docker; passwordless sudo)",
-    "cpus": 14,
+    "cpus": 30,
     "cpu_model": "AMD EPYC 7773X 64-Core Processor (1 thread per core)",
-    "ram_gib": 54,
+    "ram_gib": 180,
     "swap_gib": 32,
     "gpu": "none usable for compute (/dev/dxg present, no CUDA driver or nvidia-smi)",
     "filesystem": {
@@ -115,6 +115,19 @@
         "ram_gib": 54
       },
       "note": "The VM grew from 16 vCPU / 64 GB to 32 vCPU / 192 GiB, but .wslconfig still caps WSL at processors=14, memory=56GB. Proposed to the user, not applied: processors=30, memory=184GB (the setup's rule: Windows keeps 2 vCPU and 8 GB). conf/machine.config is unchanged until WSL sees the new size. Update: at the user's request the main session set processors=30, memory=184GB in .wslconfig (backup .wslconfig.pre-resize-2026-12-06.bak); takes effect at the next WSL restart, which the user performs."
+    },
+    {
+      "date": "2026-12-06",
+      "by": "main session after the user's WSL restart",
+      "wsl_sees": {
+        "cpus": 30,
+        "ram_gib": 180,
+        "swap_gib": 32
+      },
+      "nextflow_limits": {
+        "cpus": 28,
+        "memory_gb": 172
+      }
     }
   ]
 }

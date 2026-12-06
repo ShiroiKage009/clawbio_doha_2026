@@ -21,8 +21,6 @@ reporting and reproducibility code, so they run inside a ClawBio tree that `setu
 | 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | released 2026-12-06 | 0.1.0 |
 | 7 | `phenotype-expression-matcher` | in progress |  |
 | 3 | [`exomiser-prioritizer`](skills/exomiser-prioritizer/) | built 2026-12-06 | 0.1.0 |
-| 8 | `nfcore-drop-wrapper` | not started |  |
-| 2 | `nfcore-raredisease-wrapper` | not started |  |
 | 11 | `monogenic-case-orchestrator` | waits for the user's go-ahead |  |
 
 States: *built* means merged after gate 1; *released* means gate 2 passed and the version is
@@ -69,4 +67,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `567182d97e5d0ef06baddcb51d12f7b2794ebc62` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `d9657e7897af8fc15b29124b18ed801db63d3cc2` of the project's working fork by `tools/export_clean_repo.py`.
