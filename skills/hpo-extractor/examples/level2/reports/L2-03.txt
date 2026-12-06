@@ -1,0 +1,4 @@
+Synthetic report L2-03 for hpo-extractor validation. Not a real patient.
+
+History: A 7-year-old girl with nystagmus noted in infancy and bilateral cataract removed at age 2.
+Audiometry confirmed sensorineural hearing impairment. She has never had seizures.

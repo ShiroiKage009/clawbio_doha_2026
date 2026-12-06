@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:pedigree:1.0",
+  "title": "PED row",
+  "description": "One line of the pedigree file: the six-column PED layout Exomiser and nf-core/raredisease read, tab-separated, with no header. Lines starting with # are comments.",
+  "x-contract": "pedigree/1.0",
+  "x-status": "frozen",
+  "x-format": "ped",
+  "x-file": "family.ped",
+  "x-written-by": [
+    "nfcore-raredisease-wrapper",
+    "synthetic-case-builder",
+    "user"
+  ],
+  "x-read-by": [
+    "exomiser-prioritizer"
+  ],
+  "x-columns": [
+    "family_id",
+    "individual_id",
+    "paternal_id",
+    "maternal_id",
+    "sex",
+    "phenotype"
+  ],
+  "x-tsv": {
+    "contract_line": false,
+    "header": false,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": "#"
+  },
+  "x-unique": [
+    "individual_id"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "family_id",
+    "individual_id",
+    "paternal_id",
+    "maternal_id",
+    "sex",
+    "phenotype"
+  ],
+  "properties": {
+    "family_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "individual_id": {
+      "$ref": "#/$defs/sample_id"
+    },
+    "paternal_id": {
+      "description": "The father's individual_id, or 0 for none.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "maternal_id": {
+      "description": "The mother's individual_id, or 0 for none.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "sex": {
+      "description": "1 male, 2 female, 0 unknown.",
+      "enum": [
+        "1",
+        "2",
+        "0"
+      ]
+    },
+    "phenotype": {
+      "description": "1 unaffected, 2 affected, 0 or -9 unknown.",
+      "enum": [
+        "1",
+        "2",
+        "0",
+        "-9"
+      ]
+    }
+  },
+  "$defs": {
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    }
+  }
+}

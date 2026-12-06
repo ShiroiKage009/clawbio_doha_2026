@@ -1,0 +1,24 @@
+{
+  "case_id": "L2-07",
+  "report": "reports/L2-07.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0001290",
+        "hpo_label": "Generalized hypotonia"
+      },
+      {
+        "hpo_id": "HP:0007359",
+        "hpo_label": "Focal-onset seizure"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0000518",
+        "hpo_label": "Cataract"
+      }
+    ]
+  },
+  "relatives": []
+}

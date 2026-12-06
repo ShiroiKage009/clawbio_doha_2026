@@ -1,0 +1,58 @@
+{
+  "contract": "variant-calls/0.9",
+  "case_id": "CASE001",
+  "genome_build": "GRCh38",
+  "contig_style": "chr",
+  "reference": {
+    "name": "synthetic_GRCh38.fasta",
+    "sha256": null
+  },
+  "proband_id": "PROBAND",
+  "pedigree": {
+    "path": "family.ped",
+    "sha256": "747e6459a07aeef1255019a3a60505485c795a7502dc76eda8fcd06c72112868"
+  },
+  "files": [
+    {
+      "path": "calls.snv_indel.vcf",
+      "sha256": "86c958ec5ba647bc0cb0a1245a9aeab55a13f342876339644967bd8d1c29ed20",
+      "variant_class": "snv_indel",
+      "selection": "research",
+      "samples": [
+        "FATHER",
+        "PROBAND",
+        "MOTHER"
+      ],
+      "callers": [
+        "synthetic"
+      ],
+      "normalised": true,
+      "info_fields": [],
+      "format_fields": []
+    },
+    {
+      "path": "calls.sv.vcf",
+      "sha256": "c13d5830d33ede6d6db9f02e48a9b9dde8e492fc724c8cb1a16c3859f7ca10dc",
+      "variant_class": "sv_cnv",
+      "selection": "research",
+      "samples": [
+        "FATHER",
+        "PROBAND",
+        "MOTHER"
+      ],
+      "callers": [
+        "synthetic"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "END",
+        "SVTYPE"
+      ],
+      "format_fields": []
+    }
+  ],
+  "producer": {
+    "skill": "synthetic-case-builder",
+    "version": "0.1.0"
+  }
+}

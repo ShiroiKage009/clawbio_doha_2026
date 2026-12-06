@@ -1,0 +1,3 @@
+[submodule "ClawBio"]
+	path = ClawBio
+	url = https://github.com/ClawBio/ClawBio.git

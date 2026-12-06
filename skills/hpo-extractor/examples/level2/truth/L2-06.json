@@ -1,0 +1,31 @@
+{
+  "case_id": "L2-06",
+  "report": "reports/L2-06.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0001251",
+        "hpo_label": "Ataxia"
+      },
+      {
+        "hpo_id": "HP:0001270",
+        "hpo_label": "Motor delay"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0000639",
+        "hpo_label": "Nystagmus"
+      }
+    ]
+  },
+  "relatives": [
+    {
+      "relative": "maternal aunt",
+      "hpo_id": "HP:0001251",
+      "hpo_label": "Ataxia",
+      "status": "observed"
+    }
+  ]
+}

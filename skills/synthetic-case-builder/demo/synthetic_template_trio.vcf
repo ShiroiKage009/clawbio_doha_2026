@@ -1,0 +1,73 @@
+##fileformat=VCFv4.2
+##source=synthetic template trio for synthetic-case-builder; synthetic rows in the layout of an nf-core/raredisease 4.0.0 small-variant VCF; not real calls
+##FILTER=<ID=PASS,Description="All filters passed">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles in the order listed">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Approximate read depth (reads with MQ=255 or with bad mates are filtered)">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=PL,Number=G,Type=Integer,Description="Phred-scaled genotype Likelihoods">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency, for each ALT allele, in the same order as listed">
+##INFO=<ID=AQ,Number=A,Type=Integer,Description="Allele Quality score reflecting evidence for each alternate allele (Phred scale)">
+##INFO=<ID=FOUND_IN,Number=1,Type=String,Description="Program that called the variant">
+##contig=<ID=chr1,length=248956422>
+##contig=<ID=chr2,length=242193529>
+##contig=<ID=chr3,length=198295559>
+##contig=<ID=chr4,length=190214555>
+##contig=<ID=chr5,length=181538259>
+##contig=<ID=chr6,length=170805979>
+##contig=<ID=chr7,length=159345973>
+##contig=<ID=chr8,length=145138636>
+##contig=<ID=chr9,length=138394717>
+##contig=<ID=chr10,length=133797422>
+##contig=<ID=chr11,length=135086622>
+##contig=<ID=chr12,length=133275309>
+##contig=<ID=chr13,length=114364328>
+##contig=<ID=chr14,length=107043718>
+##contig=<ID=chr15,length=101991189>
+##contig=<ID=chr16,length=90338345>
+##contig=<ID=chr17,length=83257441>
+##contig=<ID=chr18,length=80373285>
+##contig=<ID=chr19,length=58617616>
+##contig=<ID=chr20,length=64444167>
+##contig=<ID=chr21,length=46709983>
+##contig=<ID=chr22,length=50818468>
+##contig=<ID=chrX,length=156040895>
+##contig=<ID=chrY,length=57227415>
+##contig=<ID=chrM,length=16569>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PROBAND	MOTHER	FATHER
+chr1	1073053	chr1_1073053_G_C	G	C	31	.	AF=0.333333;AQ=31;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:34:18,16:45:40,0,50	0/1:22:10,12:31:40,0,50	0/0:23:23,0:49:0,60,600
+chr1	1284368	chr1_1284368_C_A	C	A	43	.	AF=0.666667;AQ=43;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:27:13,14:42:40,0,50	1/1:31:0,31:30:55,50,0	0/1:42:21,21:44:40,0,50
+chr1	1333494	chr1_1333494_A_C	A	C	56	.	AF=0.333333;AQ=56;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:40:40,0:41:0,60,600	0/1:28:15,13:34:40,0,50	0/1:43:26,17:48:40,0,50
+chr1	1570948	chr1_1570948_C_G	C	G	56	.	AF=0.333333;AQ=56;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:40:23,17:33:40,0,50	0/0:39:39,0:33:0,60,600	0/1:23:13,10:49:40,0,50
+chr1	1623542	chr1_1623542_A_T	A	T	34	.	AF=0.166667;AQ=34;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:40:40,0:49:0,60,600	0/1:35:19,16:45:40,0,50	0/0:40:40,0:45:0,60,600
+chr1	1686181	chr1_1686181_T_A	T	A	55	.	AF=0.833333;AQ=55;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:41:0,41:50:55,50,0	1/1:44:0,44:44:55,50,0	0/1:28:15,13:37:40,0,50
+chr1	1794441	chr1_1794441_C_T	C	T	58	.	AF=0.166667;AQ=58;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:44:44,0:48:0,60,600	0/1:25:11,14:42:40,0,50	0/0:45:45,0:31:0,60,600
+chr1	1848621	chr1_1848621_C_T	C	T	45	.	AF=0.166667;AQ=45;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:43:43,0:35:0,60,600	0/1:44:23,21:39:40,0,50	0/0:23:23,0:42:0,60,600
+chr1	1875434	chr1_1875434_A_G	A	G	50	.	AF=0.5;AQ=50;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:41:21,20:45:40,0,50	0/1:43:24,19:47:40,0,50	0/1:23:9,14:39:40,0,50
+chr1	1908289	chr1_1908289_C_T	C	T	33	.	AF=0.833333;AQ=33;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:42:0,42:38:55,50,0	0/1:35:14,21:38:40,0,50	1/1:21:0,21:44:55,50,0
+chr1	1910010	chr1_1910010_T_A	T	A	42	.	AF=0.833333;AQ=42;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:45:0,45:44:55,50,0	1/1:21:0,21:39:55,50,0	0/1:37:16,21:40:40,0,50
+chr1	1944657	chr1_1944657_T_G	T	G	42	.	AF=0.666667;AQ=42;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:39:0,39:47:55,50,0	0/1:38:21,17:45:40,0,50	0/1:45:24,21:42:40,0,50
+chr2	1013905	chr2_1013905_C_G	C	G	57	.	AF=1;AQ=57;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:22:0,22:33:55,50,0	1/1:36:0,36:34:55,50,0	1/1:29:0,29:35:55,50,0
+chr2	1396953	chr2_1396953_T_A	T	A	56	.	AF=0.833333;AQ=56;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:40:0,40:30:55,50,0	1/1:39:0,39:31:55,50,0	0/1:34:22,12:50:40,0,50
+chr2	1400418	chr2_1400418_A_T	A	T	53	.	AF=0.666667;AQ=53;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:23:16,7:45:40,0,50	0/1:21:8,13:37:40,0,50	1/1:33:0,33:32:55,50,0
+chr2	1734948	chr2_1734948_G_T	G	T	47	.	AF=0.833333;AQ=47;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:36:0,36:48:55,50,0	1/1:20:0,20:39:55,50,0	0/1:44:18,26:42:40,0,50
+chr2	1753071	chr2_1753071_C_T	C	T	54	.	AF=0.666667;AQ=54;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:33:0,33:43:55,50,0	0/1:21:9,12:40:40,0,50	0/1:20:11,9:42:40,0,50
+chr2	1829448	chr2_1829448_T_A	T	A	47	.	AF=0.5;AQ=47;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:35:21,14:30:40,0,50	0/0:44:44,0:34:0,60,600	1/1:39:0,39:43:55,50,0
+chr7	1266603	chr7_1266603_C_A	C	A	31	.	AF=0.5;AQ=31;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:36:18,18:48:40,0,50	0/1:38:13,25:40:40,0,50	0/1:26:14,12:45:40,0,50
+chr7	1313255	chr7_1313255_C_T	C	T	33	.	AF=0.5;AQ=33;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:31:17,14:43:40,0,50	0/0:29:29,0:33:0,60,600	1/1:21:0,21:37:55,50,0
+chr7	1361570	chr7_1361570_A_C	A	C	46	.	AF=0.333333;AQ=46;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:27:16,11:32:40,0,50	0/0:29:29,0:46:0,60,600	0/1:22:14,8:33:40,0,50
+chr7	1489245	chr7_1489245_G_C	G	C	45	.	AF=0.333333;AQ=45;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:30:15,15:46:40,0,50	0/1:42:27,15:37:40,0,50	0/0:44:44,0:37:0,60,600
+chr7	1619969	chr7_1619969_G_C	G	C	50	.	AF=0.666667;AQ=50;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:43:0,43:35:55,50,0	0/1:29:18,11:43:40,0,50	0/1:40:18,22:43:40,0,50
+chr7	1749348	chr7_1749348_G_A	G	A	39	.	AF=0.5;AQ=39;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/1:43:15,28:39:40,0,50	0/0:34:34,0:31:0,60,600	1/1:35:0,35:43:55,50,0
+chr12	1293714	chr12_1293714_T_A	T	A	40	.	AF=0.166667;AQ=40;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:40:40,0:45:0,60,600	0/1:41:23,18:33:40,0,50	0/0:43:43,0:35:0,60,600
+chr12	1338134	chr12_1338134_T_A	T	A	45	.	AF=0.833333;AQ=45;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:36:0,36:38:55,50,0	0/1:41:25,16:41:40,0,50	1/1:42:0,42:36:55,50,0
+chr12	1667332	chr12_1667332_C_T	C	T	52	.	AF=0.166667;AQ=52;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:31:31,0:46:0,60,600	0/1:45:19,26:31:40,0,50	0/0:43:43,0:38:0,60,600
+chr12	1682082	chr12_1682082_G_T	G	T	48	.	AF=0.833333;AQ=48;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:33:0,33:31:55,50,0	1/1:36:0,36:30:55,50,0	0/1:35:17,18:34:40,0,50
+chr12	1697104	chr12_1697104_C_T	C	T	47	.	AF=1;AQ=47;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:24:0,24:50:55,50,0	1/1:33:0,33:33:55,50,0	1/1:32:0,32:41:55,50,0
+chr12	1906427	chr12_1906427_G_C	G	C	38	.	AF=0.166667;AQ=38;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:38:38,0:41:0,60,600	0/1:26:11,15:31:40,0,50	0/0:36:36,0:35:0,60,600
+chrX	1239741	chrX_1239741_C_G	C	G	45	.	AF=1;AQ=45;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:28:0,28:32:55,50,0	1/1:42:0,42:31:55,50,0	1/1:43:0,43:47:55,50,0
+chrX	1327797	chrX_1327797_G_T	G	T	43	.	AF=1;AQ=43;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:22:0,22:39:55,50,0	1/1:35:0,35:49:55,50,0	1/1:44:0,44:42:55,50,0
+chrX	1554635	chrX_1554635_G_C	G	C	53	.	AF=0.833333;AQ=53;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:33:0,33:30:55,50,0	0/1:30:14,16:43:40,0,50	1/1:21:0,21:41:55,50,0
+chrX	1589474	chrX_1589474_A_C	A	C	50	.	AF=0.666667;AQ=50;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	1/1:34:0,34:32:55,50,0	1/1:22:0,22:47:55,50,0	0/0:31:31,0:31:0,60,600
+chrX	1776820	chrX_1776820_C_A	C	A	38	.	AF=0.166667;AQ=38;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:35:35,0:43:0,60,600	0/1:20:11,9:36:40,0,50	0/0:25:25,0:47:0,60,600
+chrX	1882243	chrX_1882243_T_A	T	A	51	.	AF=0.166667;AQ=51;FOUND_IN=deepvariant	GT:DP:AD:GQ:PL	0/0:22:22,0:31:0,60,600	0/1:28:11,17:30:40,0,50	0/0:42:42,0:43:0,60,600

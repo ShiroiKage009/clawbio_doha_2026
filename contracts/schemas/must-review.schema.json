@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:must-review:0.9",
+  "title": "Must-review call row",
+  "description": "One row of must_review.tsv: one measure of one call of a kind Exomiser has no model for (a repeat expansion, SMN1 copy number, a large mitochondrial deletion) in one sample; or the statement that the caller ran for the sample and reported nothing; or the statement that this kind of call, or this locus, could not be assessed in the sample. It carries the facts a rule-based score needs and no score (PLAN.md 7.4): the integrator lists these calls in its 'must review' block and applies its own rules. A sample and call type with no row at all is 'no statement', never 'normal'.",
+  "x-contract": "must-review/0.9",
+  "x-status": "provisional",
+  "x-format": "tsv",
+  "x-file": "must_review.tsv",
+  "x-written-by": [
+    "nfcore-raredisease-wrapper",
+    "synthetic-case-builder"
+  ],
+  "x-read-by": [
+    "monogenic-evidence-integrator"
+  ],
+  "x-columns": [
+    "case_id",
+    "sample_id",
+    "sample_role",
+    "call_type",
+    "status",
+    "gene_id",
+    "gene_symbol",
+    "locus",
+    "genome_build",
+    "contig",
+    "start",
+    "end",
+    "measure",
+    "values",
+    "value_intervals",
+    "locus_coverage",
+    "filters",
+    "tool_calls",
+    "catalogue_normal_max",
+    "catalogue_pathologic_min",
+    "reference_source",
+    "inheritance_mode",
+    "disease_label",
+    "tool",
+    "tool_version",
+    "source_file",
+    "detail"
+  ],
+  "x-tsv": {
+    "contract_line": true,
+    "header": true,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": null
+  },
+  "x-unique": [
+    "case_id",
+    "sample_id",
+    "call_type",
+    "locus",
+    "contig",
+    "start",
+    "end",
+    "measure"
+  ],
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: every VCF field an x-source names is declared in the header of <sample>_repeat_expansion.vcf (ExpansionHunter 5.0.0), <case>_repeat_expansion_stranger.vcf.gz (Stranger 0.10.0) or <case>_sv_ranked_research.vcf.gz; the three numbers of <sample>_mitochondria_deletions.txt and what the pipeline's module computes them from; a run in which MitoSAlt reported no event. PLAN.md 6.4 did not list this file: it was added in the review of step 0.4. Still unseen: SMN1 copy number, because the test profile skips smncopynumbercaller; a record that fails its filter (LowDepth is declared and no record carries it); a class other than 'normal' from Stranger; an event from MitoSAlt, and so a record that carries HF; a mitochondrial screen with a ratio above 0; the release of the variant catalogue, which the files seen do not state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "sample_id",
+    "sample_role",
+    "call_type",
+    "status",
+    "gene_id",
+    "gene_symbol",
+    "locus",
+    "genome_build",
+    "contig",
+    "start",
+    "end",
+    "measure",
+    "values",
+    "value_intervals",
+    "locus_coverage",
+    "filters",
+    "tool_calls",
+    "catalogue_normal_max",
+    "catalogue_pathologic_min",
+    "reference_source",
+    "inheritance_mode",
+    "disease_label",
+    "tool",
+    "tool_version",
+    "source_file",
+    "detail"
+  ],
+  "properties": {
+    "case_id": {
+      "description": "Case identifier; empty when the file was made outside a case.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sample_id": {
+      "$ref": "#/$defs/sample_id"
+    },
+    "sample_role": {
+      "description": "proband, a relative of the proband, or other. The relatives' rows let a rule compare the proband's call with the parents'.",
+      "enum": [
+        "proband",
+        "relative",
+        "other"
+      ]
+    },
+    "call_type": {
+      "enum": [
+        "repeat_expansion",
+        "smn1_copy_number",
+        "mitochondrial_deletion"
+      ]
+    },
+    "status": {
+      "description": "call: one measure of one call that passed the caller's filters, whatever the annotator's class for it (a normal repeat length written out is a call). measurement: a number the tool writes for every sample whether or not anything is there, such as the read-pair counts of the mitochondrial deletion screen; it is no call and no 'normal', and what it means is the reader's rule. nothing_reported: the caller ran for this sample and call type and reported no call; the row has no locus and no values and speaks for every locus of the catalogue it names. not_assessed: this kind of call, or this locus, could not be evaluated for the sample (the caller did not run, or failed, or the locus failed a filter); the row says why, and any value it holds is what the tool wrote and is never read as a call or as normal.",
+      "enum": [
+        "call",
+        "measurement",
+        "nothing_reported",
+        "not_assessed"
+      ]
+    },
+    "gene_id": {
+      "description": "The gene the locus belongs to, where the catalogue gives one.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/gene_id"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "Stranger INFO `HGNCId`, written with the HGNC prefix"
+    },
+    "gene_symbol": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/gene_symbol"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "locus": {
+      "description": "The locus as the caller's catalogue names it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "ExpansionHunter INFO `REPID`"
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build"
+    },
+    "contig": {
+      "description": "Contig, named as in a variant key.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/contig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "the VCF's CHROM column, without its chr prefix"
+    },
+    "start": {
+      "description": "The position the caller's VCF gives, 1-based.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-source": "the VCF's POS column"
+    },
+    "end": {
+      "description": "The end the caller's VCF gives, 1-based.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-source": "ExpansionHunter INFO `END`"
+    },
+    "measure": {
+      "description": "What 'values' holds, under the tool's own name for it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "ExpansionHunter FORMAT `REPCN`, the number of repeat units spanned by each allele. For the mitochondrial deletion screen, one of the three labels on the line of <sample>_mitochondria_deletions.txt, which modules/local/mt_deletion_script/main.nf of nf-core/raredisease 4.0.0 computes from the insert-size lines of samtools stats: 'intermediate discordant' (the pairs with an insert size from 1200 to 15000), 'normal' (all other pairs) or 'ratio ppk' (the first as a share of both, times 1000). For an event MitoSAlt reports, SV INFO `HF`, the heteroplasmy fraction: declared in the header of the SV VCF, and no record of the run compared carries it"
+    },
+    "values": {
+      "description": "The measured values: one per allele for a repeat (one allele on a hemizygous contig), one for any other measure.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-source": "ExpansionHunter FORMAT `REPCN`; the number after the label in <sample>_mitochondria_deletions.txt"
+    },
+    "value_intervals": {
+      "description": "The caller's confidence interval for each value, as low and high, in the order of 'values'. Empty where the caller gives none.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x-source": "ExpansionHunter FORMAT `REPCI`"
+    },
+    "locus_coverage": {
+      "description": "Read coverage of the locus, where the caller gives it.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "ExpansionHunter FORMAT `LC`"
+    },
+    "filters": {
+      "description": "The caller's filter column for the record, verbatim; empty where the caller has none. A row with any other entry than PASS is never a call.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "x-source": "the VCF's FILTER column. ExpansionHunter FILTER `PASS` or `LowDepth`"
+    },
+    "tool_calls": {
+      "description": "The annotator's own class for each allele record of the call, verbatim; empty where it gives none, as for a locus its catalogue lacks.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "x-source": "Stranger INFO `STR_STATUS`, one per alternative-allele record"
+    },
+    "catalogue_normal_max": {
+      "description": "The catalogue's own upper end of the normal range for the locus. A fact of the catalogue, carried for the report and the integrator's rule; not a threshold of this project.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-source": "Stranger INFO `STR_NORMAL_MAX`"
+    },
+    "catalogue_pathologic_min": {
+      "description": "The catalogue's own lower end of the pathological range for the locus.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-source": "Stranger INFO `STR_PATHOLOGIC_MIN`"
+    },
+    "reference_source": {
+      "description": "The catalogue or model that lists the loci the caller looks at and defines their ranges, with its release; for a call, also the catalogue's own source for the locus.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "the caller's variant catalogue; Stranger INFO `SourceDisplay`, `Source` and `SourceId`"
+    },
+    "inheritance_mode": {
+      "description": "Inheritance mode of the disease tied to the locus, verbatim as the catalogue writes it (AD, AR and XR were seen). Not the shared moi enumeration: the catalogue's full list of values has not been read.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "Stranger INFO `InheritanceMode`"
+    },
+    "disease_label": {
+      "description": "The catalogue's own label for the disease tied to the locus, verbatim. A label, not an identifier.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "Stranger INFO `Disease`"
+    },
+    "tool": {
+      "description": "Tool that made the call.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_version": {
+      "description": "Its version.",
+      "type": "string",
+      "minLength": 1
+    },
+    "source_file": {
+      "description": "Name of the pipeline output the row was read from, without any folder.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[^/\\\\\\s][^/\\\\]*$"
+    },
+    "detail": {
+      "description": "Free text; needed when status is not_assessed, to say why.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "call"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "minItems": 1
+          },
+          "measure": {
+            "type": "string"
+          },
+          "filters": {
+            "items": {
+              "const": "PASS"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "measurement"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "measure": {
+            "type": "string"
+          },
+          "value_intervals": {
+            "maxItems": 0
+          },
+          "tool_calls": {
+            "maxItems": 0
+          },
+          "filters": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measure": {
+            "enum": [
+              "intermediate discordant",
+              "normal",
+              "ratio ppk"
+            ]
+          }
+        },
+        "required": [
+          "measure"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "measurement"
+          },
+          "call_type": {
+            "const": "mitochondrial_deletion"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "nothing_reported"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "maxItems": 0
+          },
+          "value_intervals": {
+            "maxItems": 0
+          },
+          "tool_calls": {
+            "maxItems": 0
+          },
+          "filters": {
+            "maxItems": 0
+          },
+          "locus": {
+            "type": "null"
+          },
+          "start": {
+            "type": "null"
+          },
+          "end": {
+            "type": "null"
+          },
+          "reference_source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "not_assessed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tool_calls": {
+            "maxItems": 0
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "x-not-in-schema": [
+    "value_intervals is empty or has one interval per value, each with its low end not above its high end."
+  ],
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "gene_id": {
+      "description": "The join key between files: the HGNC identifier with its prefix and no leading zero (HGNC:3689); for a gene HGNC does not list, the Ensembl gene identifier (ENSG00000073169).",
+      "type": "string",
+      "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"
+    },
+    "gene_symbol": {
+      "description": "Gene symbol as the writer had it. For people to read; never the join key when gene_id is present.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "contig": {
+      "description": "Contig as in a variant key: 1 to 22, X, Y, MT; no chr prefix.",
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)$"
+    },
+    "genome_build": {
+      "description": "The project's genome build.",
+      "const": "GRCh38"
+    }
+  }
+}

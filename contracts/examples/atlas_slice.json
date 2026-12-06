@@ -1,0 +1,69 @@
+{
+  "contract": "atlas-slice/1.0",
+  "source": {
+    "name": "synthetic atlas in the layout of CZ CELLxGENE Census",
+    "release": "synthetic-release",
+    "schema_version": null,
+    "retrieved": "2026-12-05"
+  },
+  "organism": "Homo sapiens",
+  "query": {
+    "cell_types": [
+      {
+        "id": "CL:9999999",
+        "label": "synthetic cell type A"
+      },
+      {
+        "id": "CL:9999998",
+        "label": "synthetic cell type B"
+      }
+    ],
+    "tissues": [
+      {
+        "id": "UBERON:9999999",
+        "label": "synthetic tissue"
+      }
+    ],
+    "genes": [
+      "ENSG99999999901",
+      "ENSG99999999902",
+      "ENSG99999999903"
+    ],
+    "filter": null
+  },
+  "file": {
+    "path": "atlas_slice.h5ad",
+    "format": "h5ad",
+    "sha256": "0d201e9089c4346366fce575b31411fd8b0b81672b33421961a6ebe236a44fbd",
+    "bytes": 36600
+  },
+  "n_cells": 6,
+  "n_genes": 3,
+  "matrix": "raw_counts",
+  "obs_columns": {
+    "cell_type_id": "cell_type_ontology_term_id",
+    "cell_type_label": "cell_type",
+    "tissue_id": "tissue_general_ontology_term_id",
+    "tissue_label": "tissue_general",
+    "dataset_id": "dataset_id",
+    "donor_id": "donor_id"
+  },
+  "var_columns": {
+    "ensembl_gene_id": "feature_id",
+    "gene_symbol": "feature_name"
+  },
+  "cell_counts": [
+    {
+      "cell_type_id": "CL:9999999",
+      "n_cells": 6
+    },
+    {
+      "cell_type_id": "CL:9999998",
+      "n_cells": 0
+    }
+  ],
+  "producer": {
+    "skill": "cellxgene-census-fetch",
+    "version": "0.1.0"
+  }
+}

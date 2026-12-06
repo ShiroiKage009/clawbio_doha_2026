@@ -1,0 +1,13 @@
+#contract=outliers/0.9
+case_id	sample_id	sample_role	gene_mapped	gene_id	gene_symbol	ensembl_gene_id	other_gene_names	outlier_type	is_outlier	padj_used	padj_cutoff	effect_cutoff	genome_build	contig	start	end	strand	variant_key	effect_size	effect_metric	p_value	padj	p_value_gene	padj_gene	junction_counts	junction_total_counts	gene_split_reads	raw_counts	norm_counts	ref_count	alt_count	tool	tool_version
+CASE001	PROBAND	proband	true	HGNC:99999901	FAKE1	ENSG99999999901		splicing	true	padj_gene	0.1	0.3	GRCh38	1	12300	12999	+		-0.45	synthetic change in splicing ratio	1e-05	0.0004	2e-05	0.0008	12	40	380					synthetic-splicing	synthetic
+CASE001	PROBAND	proband	true	HGNC:99999901	FAKE1	ENSG99999999901		expression	false	padj	0.1	2.0	GRCh38						-0.3	synthetic z-score	0.71	1.0						250	241.5			synthetic-expression	synthetic
+CASE001	PROBAND	proband	true	HGNC:99999901	FAKE1	ENSG99999999901	FAKE1-AS1	allelic	true	padj	0.1	0.8	GRCh38	1	12345	12345		1-12345-A-G	0.92	synthetic alternative-allele ratio	0.0003	0.02								3	35	synthetic-allelic	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999903	FAKE3	ENSG99999999903		splicing	false	padj_gene	0.1	0.3	GRCh38	3	29900	30100	+		0.02	synthetic change in splicing ratio	0.44	1.0	0.9	1.0	48	51	412					synthetic-splicing	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999903	FAKE3	ENSG99999999903		expression	false	padj	0.1	2.0	GRCh38						0.2	synthetic z-score	0.83	1.0						160	171.25			synthetic-expression	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999903	FAKE3	ENSG99999999903		allelic	false	padj	0.1	0.8	GRCh38	3	30000	30000		3-30000-G-A	0.52	synthetic alternative-allele ratio	0.8	0.95								20	22	synthetic-allelic	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999904	FAKE-CLONE.4	ENSG99999999904		splicing	false	padj_gene	0.1	0.3	GRCh38	4	39800	40200	-				0.52	1.0	0.97	1.0	0	3	9					synthetic-splicing	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999904	FAKE-CLONE.4	ENSG99999999904		expression	false	padj	0.1	2.0	GRCh38						-0.1	synthetic z-score	0.9	1.0						41	44.0			synthetic-expression	synthetic
+CASE001	PROBAND	proband	true	ENSG99999999906	FAKE6	ENSG99999999906		expression	true	padj	0.1	2.0	GRCh38						-3.2	synthetic z-score	2e-06	0.001						2	1.75			synthetic-expression	synthetic
+CASE001	PROBAND	proband	false		FAKE-UNMAPPED.7			splicing	false	padj_gene	0.1	0.3	GRCh38	5	50100	50900	+		0.05	synthetic change in splicing ratio	0.6	1.0	0.99	1.0	30	33	205					synthetic-splicing	synthetic
+CASE001	MOTHER	relative	true	ENSG99999999903	FAKE3	ENSG99999999903		splicing	true	padj_gene	0.1	0.3	GRCh38	3	29900	30100	+		0.38	synthetic change in splicing ratio	3e-05	0.002	4e-05	0.003	19	50	395					synthetic-splicing	synthetic

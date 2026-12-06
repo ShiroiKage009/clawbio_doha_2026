@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:candidates:1.0",
+  "title": "Candidate row",
+  "description": "One row of candidates.tsv: one candidate variant of one gene under one inheritance mode, or a gene alone when no variant is named. Written by exomiser-prioritizer or by hand; the evidence skills take it and never see Exomiser's scores or its order, so the file has no rank and its rows are in the order x-sorted-by gives, compared as plain strings. The integrator reads it to know which candidates the evidence skills were given.",
+  "x-contract": "candidates/1.0",
+  "x-status": "frozen",
+  "x-format": "tsv",
+  "x-file": "candidates.tsv",
+  "x-written-by": [
+    "exomiser-prioritizer",
+    "user"
+  ],
+  "x-read-by": [
+    "literature-evidence",
+    "gene-knowledge-lookup",
+    "phenotype-expression-matcher",
+    "rna-evidence-linker",
+    "monogenic-evidence-integrator"
+  ],
+  "x-columns": [
+    "case_id",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "moi",
+    "genome_build",
+    "variant_key",
+    "proband_genotype",
+    "consequence",
+    "transcript_id",
+    "hgvs_c",
+    "hgvs_p",
+    "rs_id",
+    "spliceai_score",
+    "spliceai_source"
+  ],
+  "x-tsv": {
+    "contract_line": true,
+    "header": true,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": null
+  },
+  "x-unique": [
+    "case_id",
+    "gene_id",
+    "moi",
+    "variant_key"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "moi",
+    "genome_build",
+    "variant_key",
+    "proband_genotype",
+    "consequence",
+    "transcript_id",
+    "hgvs_c",
+    "hgvs_p",
+    "rs_id",
+    "spliceai_score",
+    "spliceai_source"
+  ],
+  "properties": {
+    "case_id": {
+      "description": "Case identifier; empty when the file was made outside a case.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gene_id": {
+      "$ref": "#/$defs/gene_id"
+    },
+    "gene_symbol": {
+      "$ref": "#/$defs/gene_symbol"
+    },
+    "ensembl_gene_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ensembl_gene_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "moi": {
+      "description": "Inheritance mode of the candidate; ANY when none is claimed.",
+      "$ref": "#/$defs/moi"
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build_or_grch37"
+    },
+    "variant_key": {
+      "description": "The variant; empty for a gene-only candidate.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/variant_key"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proband_genotype": {
+      "description": "The proband's genotype as Exomiser writes one sample's: alleles joined by / or, when phased, by |; 0 reference, 1 this variant's ALT, - another ALT at the site, . no call.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[01.-](?:[/|][01.-])*$",
+      "x-source": "variants.tsv GENOTYPE (VariantEvaluation.genotypeString, SampleGenotype.toString, AlleleCall.toVcfString). With several samples it is every sample's genotype joined by ':' in VCF sample order; the writer takes the proband's."
+    },
+    "consequence": {
+      "description": "Predicted effect as a Sequence Ontology term name, spelled as the annotator writes it, capitals included: letters, digits and underscores. Exomiser writes Jannovar's terms unchanged; x-jannovar-terms lists the 69 strings Jannovar 0.41 can write (VariantEffect.getSequenceOntologyTerm), among them '<custom>', the one string that is not a term name. A hand-written file may use another annotator's term.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?:[A-Za-z0-9][A-Za-z0-9_]*|<custom>)$",
+      "x-jannovar-terms": [
+        "chromosome",
+        "chromosome_number_variation",
+        "coding_sequence_variant",
+        "coding_transcript_intron_variant",
+        "coding_transcript_variant",
+        "complex_substitution",
+        "conserved_intergenic_variant",
+        "conserved_intron_variant",
+        "<custom>",
+        "direct_tandem_duplication",
+        "mobile_element_deletion",
+        "mobile_element_insertion",
+        "disruptive_inframe_deletion",
+        "disruptive_inframe_insertion",
+        "downstream_gene_variant",
+        "exon_loss_variant",
+        "exon_variant",
+        "feature_truncation",
+        "transcript_amplification",
+        "copy_number_change",
+        "5_prime_UTR_premature_start_codon_gain_variant",
+        "5_prime_UTR_truncation",
+        "5_prime_UTR_exon_variant",
+        "5_prime_UTR_intron_variant",
+        "frameshift_elongation",
+        "frameshift_truncation",
+        "gene_variant",
+        "inframe_deletion",
+        "inframe_insertion",
+        "initiator_codon_variant",
+        "intergenic_region",
+        "intergenic_variant",
+        "tfbs_ablation",
+        "tfbs_amplification",
+        "internal_feature_elongation",
+        "translocation",
+        "inversion",
+        "insertion",
+        "intragenic_variant",
+        "intron_variant",
+        "miRNA",
+        "missense_variant",
+        "mnv",
+        "non_coding_transcript_exon_variant",
+        "non_coding_transcript_intron_variant",
+        "non_coding_transcript_variant",
+        "rare_amino_acid_variant",
+        "regulatory_region_variant",
+        "regulatory_region_ablation",
+        "regulatory_region_amplification",
+        "sequence_variant",
+        "splice_acceptor_variant",
+        "splice_donor_variant",
+        "splice_region_variant",
+        "splicing_variant",
+        "start_lost",
+        "stop_gained",
+        "stop_lost",
+        "stop_retained_variant",
+        "structural_variant",
+        "synonymous_variant",
+        "tf_binding_site_variant",
+        "3_prime_UTR_truncation",
+        "3_prime_UTR_exon_variant",
+        "3_prime_UTR_intron_variant",
+        "transcript_ablation",
+        "transcript_variant",
+        "upstream_gene_variant",
+        "frameshift_variant"
+      ],
+      "x-source": "variants.tsv FUNCTIONAL_CLASS"
+    },
+    "transcript_id": {
+      "description": "Transcript the HGVS names refer to.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$",
+      "x-source": "variants.tsv HGVS, second field"
+    },
+    "hgvs_c": {
+      "description": "HGVS coding or non-coding name.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[cnmgr]\\.\\S+$",
+      "x-source": "variants.tsv HGVS, third field"
+    },
+    "hgvs_p": {
+      "description": "HGVS protein name.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^p\\.\\S+$",
+      "x-source": "variants.tsv HGVS, fourth field"
+    },
+    "rs_id": {
+      "description": "dbSNP identifier.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^rs[1-9][0-9]*$",
+      "x-source": "variants.tsv RS_ID"
+    },
+    "spliceai_score": {
+      "description": "Highest SpliceAI delta score of the variant. Empty means not scored, never 'no splice effect'.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/unit_interval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "variants.tsv ALL_PATH, entry SPLICE_AI; or the annotated VCF",
+      "x-splice-score": true
+    },
+    "spliceai_source": {
+      "description": "Where the score came from; needed with a score.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "spliceai_score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "spliceai_score"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spliceai_source": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "x-sorted-by": [
+    "case_id",
+    "gene_id",
+    "moi",
+    "variant_key"
+  ],
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "gene_id": {
+      "description": "The join key between files: the HGNC identifier with its prefix and no leading zero (HGNC:3689); for a gene HGNC does not list, the Ensembl gene identifier (ENSG00000073169).",
+      "type": "string",
+      "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"
+    },
+    "gene_symbol": {
+      "description": "Gene symbol as the writer had it. For people to read; never the join key when gene_id is present.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "ensembl_gene_id": {
+      "description": "Ensembl gene identifier without a version suffix.",
+      "type": "string",
+      "pattern": "^ENSG[0-9]{11}$"
+    },
+    "moi": {
+      "description": "Inheritance mode in Exomiser's codes: AD and AR autosomal dominant and recessive, XD and XR X-linked dominant and recessive, MT mitochondrial, ANY when no mode was applied.",
+      "enum": [
+        "AD",
+        "AR",
+        "XD",
+        "XR",
+        "MT",
+        "ANY"
+      ]
+    },
+    "variant_key": {
+      "description": "CONTIG-POS-REF-ALT for sequence alleles, CONTIG-POS-END-REF-<ALT> for symbolic alleles. Contig without chr; 1-based VCF position; one ALT; left-aligned and parsimonious.",
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)-[1-9][0-9]*-(?:[ACGTN]+-[ACGTN]+|[1-9][0-9]*-[ACGTN]+-<[A-Z0-9:_]+>)$"
+    },
+    "genome_build_or_grch37": {
+      "description": "GRCh38, the project's build. GRCh37 is accepted in this file only so that the hg19 examples bundled with Exomiser and nf-core/drop can be parsed; a reader must refuse to mix builds.",
+      "enum": [
+        "GRCh38",
+        "GRCh37"
+      ]
+    },
+    "unit_interval": {
+      "description": "A number from 0 to 1, both included.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

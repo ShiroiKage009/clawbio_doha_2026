@@ -1,0 +1,2487 @@
+format-version: 1.2
+data-version: hp/releases/2025-05-06
+subsetdef: hposlim_core "Core clinical terminology"
+subsetdef: secondary_consequence "Consequence of a disorder in another organ system."
+synonymtypedef: abbreviation "abbreviation"
+synonymtypedef: HP:0034334 "allelic_requirement"
+synonymtypedef: layperson "layperson term"
+synonymtypedef: obsolete_synonym "discarded/obsoleted synonym"
+synonymtypedef: plural_form "plural form"
+synonymtypedef: uk_spelling "UK spelling"
+default-namespace: human_phenotype
+idspace: dc http://purl.org/dc/elements/1.1/ 
+idspace: oboInOwl http://www.geneontology.org/formats/oboInOwl# 
+idspace: terms http://purl.org/dc/terms/ 
+remark: Please see license of HPO at http://www.human-phenotype-ontology.org
+ontology: hp.obo
+property_value: dc:creator "Human Phenotype Ontology Consortium" xsd:string
+property_value: dc:creator "Monarch Initiative" xsd:string
+property_value: dc:creator "Peter Robinson" xsd:string
+property_value: dc:creator "Sebastian Köhler" xsd:string
+property_value: dc:description "The Human Phenotype Ontology (HPO) provides a standardized vocabulary of phenotypic abnormalities and clinical features encountered in human disease." xsd:string
+property_value: dc:rights "Peter Robinson, Sebastian Koehler, The Human Phenotype Ontology Consortium, and The Monarch Initiative" xsd:string
+property_value: dc:subject "Phenotypic abnormalities encountered in human disease" xsd:string
+property_value: dc:title "Human Phenotype Ontology" xsd:string
+property_value: IAO:0000700 HP:0000001
+property_value: owl:versionInfo "2025-05-06" xsd:string
+property_value: terms:license https://hpo.jax.org/app/license
+logical-definition-view-relation: has_part
+remark: hpo-extractor slice: 168 of 19650 [Term] stanzas of this release, copied verbatim with their is_a ancestors and replaced_by targets. Source: https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2025-05-06/hp.obo (sha256 ba2c34c78978a4df2d0d4e7af9ec28eade3c8f38a7c1f4d75d90d6ae87964d84); stanzas, content and is_a relationships unaltered. For tests and the demo only; a term missing here may exist in the release. This product is using the Human Phenotype Ontology (version 2025-05-06). Citation: Sebastian Köhler, Sandra C Doelken, Christopher J. Mungall, Sebastian Bauer, Helen V. Firth, et al. The Human Phenotype Ontology project: linking molecular biology and disease through phenotype data. Nucl. Acids Res. (1 January 2014) 42 (D1): D966-D974 doi:10.1093/nar/gkt1026. Licence: https://human-phenotype-ontology.github.io/license.html (read 2026-12-06).
+
+[Term]
+id: HP:0000001
+name: All
+comment: Root of all terms in the Human Phenotype Ontology.
+xref: UMLS:C0444868
+
+[Term]
+id: HP:0000002
+name: Abnormality of body height
+def: "Deviation from the norm of height with respect to that which is expected according to age and gender norms." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of body height" EXACT layperson []
+xref: UMLS:C4025901
+is_a: HP:0001507 ! Growth abnormality
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-02-27T02:20:00Z
+
+[Term]
+id: HP:0000005
+name: Mode of inheritance
+alt_id: HP:0001425
+alt_id: HP:0001453
+alt_id: HP:0001461
+alt_id: HP:0010985
+def: "The pattern in which a particular genetic trait or disorder is passed from one generation to the next." [https://orcid.org/0000-0002-0736-9199]
+comment: While there is a close conceptual relationship between allelic requirement and inheritance, they serve different purposes; allelic requirement is necessary for variant annotation pipelines and to determine if a given variant in a specific context is relevant to the phenotype of the patient e.g. a heterozygous variant (in the absence of compound heterozygosity) is relevant for dominant but not for recessive disease; while inheritance is used for describing the mode of inheritance of a phenotype and is particularly applicable in the clinical setting for communicating recurrence risk, to guide family screening, and to guide reproductive advice.
+synonym: "Inheritance" EXACT []
+xref: UMLS:C1708511
+is_a: HP:0000001 ! All
+
+[Term]
+id: HP:0000006
+name: Autosomal dominant inheritance
+alt_id: HP:0001415
+alt_id: HP:0001447
+alt_id: HP:0001448
+alt_id: HP:0001451
+alt_id: HP:0001452
+alt_id: HP:0001455
+alt_id: HP:0001456
+alt_id: HP:0001463
+def: "A mode of inheritance that is observed for traits related to a gene encoded on one of the autosomes (i.e., the human chromosomes 1-22) in which a trait manifests in heterozygotes. In the context of medical genetics, an autosomal dominant disorder is caused when a single copy of the mutant allele is present. Males and females are affected equally, and can both transmit the disorder with a risk of 50% for each child of inheriting the mutant allele." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Autosomal dominant" EXACT []
+synonym: "Autosomal dominant form" RELATED [https://orcid.org/0000-0002-5316-1399]
+synonym: "Autosomal dominant type" RELATED [https://orcid.org/0000-0002-5316-1399]
+synonym: "monoallelic_autosomal" EXACT HP:0034334 []
+xref: SNOMEDCT_US:263681008
+xref: UMLS:C0443147
+is_a: HP:0034345 ! Mendelian inheritance
+
+[Term]
+id: HP:0000077
+name: Abnormality of the kidney
+def: "An abnormality of the kidney." [https://orcid.org/0000-0002-0736-9199]
+comment: The kidney is a paired organ whose primary function is the production of urine.
+synonym: "Abnormal kidney" EXACT layperson []
+synonym: "Abnormality of the kidney" EXACT layperson []
+synonym: "Renal anomalies" EXACT []
+synonym: "Renal anomaly" EXACT []
+xref: SNOMEDCT_US:44513007
+xref: SNOMEDCT_US:90708001
+xref: UMLS:C0022658
+xref: UMLS:C0266292
+is_a: HP:0010935 ! Abnormality of the upper urinary tract
+
+[Term]
+id: HP:0000079
+name: Abnormality of the urinary system
+def: "An abnormality of the urinary system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Urinary tract abnormalities" EXACT layperson []
+synonym: "Urinary tract abnormality" EXACT layperson []
+synonym: "Urinary tract anomalies" EXACT layperson []
+xref: UMLS:C4021821
+is_a: HP:0000119 ! Abnormality of the genitourinary system
+
+[Term]
+id: HP:0000107
+name: Renal cyst
+alt_id: HP:0000088
+alt_id: HP:0000109
+def: "A fluid filled sac in the kidney." [HPO_CONTRIBUTOR:Eurenomics_fschaefer]
+synonym: "Cystic kidney disease" RELATED layperson []
+synonym: "Cystic kidneys" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Kidney cyst" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0002-6548-5200]
+synonym: "Renal cysts" RELATED [https://orcid.org/0000-0002-5316-1399]
+xref: UMLS:C0022679
+xref: UMLS:C3887499
+is_a: HP:0012210 ! Abnormal renal morphology
+
+[Term]
+id: HP:0000118
+name: Phenotypic abnormality
+def: "A phenotypic abnormality." [https://orcid.org/0000-0002-0736-9199]
+comment: This is the root of the phenotypic abnormality subontology of the HPO.
+synonym: "Organ abnormality" EXACT []
+xref: UMLS:C4021819
+is_a: HP:0000001 ! All
+
+[Term]
+id: HP:0000119
+name: Abnormality of the genitourinary system
+alt_id: HP:0008658
+alt_id: HP:0008688
+alt_id: HP:0008704
+alt_id: HP:0008713
+def: "The presence of any abnormality of the genitourinary system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the GU system" EXACT abbreviation []
+synonym: "Genitourinary abnormality" EXACT []
+synonym: "Genitourinary disease" RELATED []
+synonym: "Genitourinary dysplasia" RELATED []
+synonym: "Genitourinary tract anomalies" EXACT []
+synonym: "Genitourinary tract malformation" EXACT []
+synonym: "Urogenital abnormalities" EXACT []
+synonym: "Urogenital anomalies" EXACT []
+xref: SNOMEDCT_US:287085006
+xref: SNOMEDCT_US:42030000
+xref: UMLS:C0042063
+xref: UMLS:C0080276
+xref: UMLS:C4020895
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0000152
+name: Abnormality of head or neck
+def: "An abnormality of head and neck." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of head or neck" EXACT layperson []
+synonym: "Head and neck abnormality" EXACT layperson []
+xref: UMLS:C4021817
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0000153
+name: Abnormality of the mouth
+def: "An abnormality of the mouth." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormal mouth" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormality of the mouth" EXACT layperson []
+xref: SNOMEDCT_US:128334002
+xref: UMLS:C0026633
+is_a: HP:0000271 ! Abnormality of the face
+
+[Term]
+id: HP:0000163
+name: Abnormal oral cavity morphology
+def: "Abnormality of the oral cavity, i.e., the opening or hollow part of the mouth." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the oral cavity" EXACT layperson []
+xref: UMLS:C4025887
+is_a: HP:0031816 ! Abnormal oral morphology
+
+[Term]
+id: HP:0000174
+name: Abnormal palate morphology
+def: "Any abnormality of the palate, i.e., of roof of the mouth." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormality of the palate" EXACT layperson []
+synonym: "Abnormality of the roof of the mouth" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Palatal anomaly" EXACT [https://orcid.org/0000-0001-5208-3432]
+synonym: "Palate abnormality" EXACT []
+xref: UMLS:C4021815
+is_a: HP:0000163 ! Abnormal oral cavity morphology
+
+[Term]
+id: HP:0000175
+name: Cleft palate
+alt_id: HP:0410004
+def: "Cleft palate is a developmental defect of the palate resulting from a failure of fusion of the palatine processes and manifesting as a separation of the roof of the mouth (soft and hard palate)." [https://orcid.org/0000-0002-0736-9199]
+comment: Cleft palate is a developmental defect that occurs between the 7th and 12th week of pregnancy. Normally, the palatine processes fuse during this time to form the soft and hard palate. A failure of fusion results in a cleft palate. The clinical spectrum ranges from bifid uvula, to (incomplete or complete) cleft of the soft palate, up to (complete or incomplete) cleft of both the soft and hard palate.
+subset: hposlim_core
+synonym: "Cleft hard and soft palate" EXACT [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+synonym: "Cleft of hard and soft palate" EXACT [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+synonym: "Cleft of palate" EXACT []
+synonym: "Cleft palate" EXACT layperson []
+synonym: "Cleft roof of mouth" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Cleft secondary palate" BROAD []
+synonym: "Palatoschisis" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Uranostaphyloschisis" EXACT [https://orcid.org/0000-0001-5889-4463]
+xref: Fyler:4876
+xref: SNOMEDCT_US:63567004
+xref: SNOMEDCT_US:87979003
+xref: UMLS:C0008925
+xref: UMLS:C2981150
+is_a: HP:0000174 ! Abnormal palate morphology
+is_a: HP:0000202 ! Orofacial cleft
+
+[Term]
+id: HP:0000202
+name: Orofacial cleft
+def: "The presence of a cleft (gap, opening, or groove) in the oral cavity, including cleft of the upper lip and/or cleft of the palate. Cleft of the upper lip is visible as a groove or fissure in the lip, most frequently due to a congenital failure of the maxillary and median nasal processes to fuse. Cleft palate is characterized by a grooved depression or fissure in the roof of the mouth, most often resulting from a congenital failure of the palate to fuse properly. Clefts of the lip and palate can occur individually or together. It is preferable to code each defect separately." [https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://www.cdc.gov/ncbddd/birthdefects/surveillancemanual/chapters/chapter-4/chapter4-6.html, PMID:21331089]
+synonym: "Cleft lip, cleft palate" NARROW []
+synonym: "Cleft lip/palate" RELATED []
+synonym: "Cleft of the mouth" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Oral cleft" EXACT []
+synonym: "Oral clefting" EXACT []
+xref: SNOMEDCT_US:253983005
+xref: SNOMEDCT_US:66948001
+xref: UMLS:C0158646
+xref: UMLS:C4021813
+is_a: HP:0000163 ! Abnormal oral cavity morphology
+is_a: HP:5201015 ! Craniofacial cleft
+
+[Term]
+id: HP:0000234
+name: Abnormality of the head
+def: "An abnormality of the head." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal head" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormality of the head" EXACT layperson []
+synonym: "Head abnormality" EXACT layperson []
+xref: UMLS:C4021812
+is_a: HP:0000152 ! Abnormality of head or neck
+
+[Term]
+id: HP:0000235
+name: Abnormal cranial suture/fontanelle morphology
+def: "Any abnormality of the fontanelles (the regions covered by a thick membrane that normally ossify in the first two years of life) or the cranial sutures (the fibrous joints in which the articulating bones or cartilages of the skull are connected by sutural ligaments)." [https://orcid.org/0000-0002-0736-9199, PMID:12825844, PMID:31194354]
+comment: Fontanels are the fibrous, membrane-covered gaps created when more than two cranial bones are juxtaposed, as opposed to sutures, which are narrow seams of fibrous connective tissue that separate the flat bones of the skull. At birth, an infant has six fontanels (the anterior and posterior, two mastoid, and two sphenoid). The anterior fontanel is the largest and most important for clinical evaluation. The average size of the anterior fontanel is 2.1 cm, and the median time of closure is 13.8 months.
+synonym: "Abnormality of the fontanelles or cranial sutures" EXACT []
+xref: UMLS:C4025876
+is_a: HP:0000929 ! Abnormal skull morphology
+
+[Term]
+id: HP:0000238
+name: Hydrocephalus
+alt_id: HP:0007189
+alt_id: HP:0008503
+def: "Hydrocephalus is an active distension of the ventricular system of the brain resulting from inadequate passage of CSF from its point of production within the cerebral ventricles to its point of absorption into the systemic circulation." [https://orcid.org/0000-0002-0736-9199, PMID:18211712, PMID:19410151]
+comment: Hydrocephalus results from an imbalance between the rate of production of cerebrospinal fluid (CSF), mainly in the choroid plexus, and its reabsorption in the subarchnoid space over brain and spinal cord.
+synonym: "Hydrocephaly" EXACT []
+synonym: "Nonsyndromal hydrocephalus" EXACT []
+synonym: "Too much cerebrospinal fluid in the brain" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+xref: SNOMEDCT_US:230745008
+xref: UMLS:C0020255
+is_a: HP:0002118 ! Abnormal cerebral ventricle morphology
+is_a: HP:0002921 ! Abnormal cerebrospinal fluid morphology
+
+[Term]
+id: HP:0000240
+name: Abnormality of skull size
+def: "Any abnormality of the size of the skull." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cranium size" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of head size" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of skull size" EXACT layperson []
+xref: UMLS:C4025874
+is_a: HP:0000929 ! Abnormal skull morphology
+
+[Term]
+id: HP:0000252
+name: Microcephaly
+alt_id: HP:0001366
+alt_id: HP:0005485
+alt_id: HP:0005489
+alt_id: HP:0005497
+def: "Head circumference below 2 standard deviations below the mean for age and gender." [PMID:15806441, PMID:19125436, PMID:25465325, PMID:9683597]
+comment: Head circumference is measured from just above the glabella (the most prominent point on the frontal bone above the root of the nose) to the most posterior prominent point of the occipital bone using a tape measure. Some standard charts are organized by centiles, others by standard deviations. It is important to add an indication of how far below the normal standard the head circumference is if an accurate assessment of this can be made. Microcephaly is an absolute term. The term relative microcephaly can be used when the head size centile is less than the centile for height, for example, head size at the 3rd centile with height at the 75% for age and sex. On prenatal ultrasound, microcephaly is diagnosed if the head circumference or the biparietal diameter is more than three standard deviations below the mean. Microcephaly is divided into primary microcephaly, which is present at birth, and secondary microcephaly, which develops postnatally. The crucial difference between these groupings is that primary microcephaly is usually a static developmental anomaly, whereas secondary microcephaly indicates a progressive neurodegenerative condition
+subset: hposlim_core
+synonym: "Abnormally small cranium" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormally small head" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormally small skull" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Decreased circumference of cranium" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Decreased size of cranium" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Decreased size of head" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Decreased size of skull" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Reduced head circumference" EXACT layperson []
+synonym: "small calvarium" NARROW [https://orcid.org/0000-0001-5889-4463]
+synonym: "small cranium" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Small head" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Small head circumference" EXACT layperson []
+synonym: "Small skull" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+xref: Fyler:4310
+xref: SNOMEDCT_US:271611007
+xref: UMLS:C4551563
+is_a: HP:0007364 ! Aplasia/Hypoplasia of the cerebrum
+is_a: HP:0040195 ! Decreased head circumference
+
+[Term]
+id: HP:0000256
+name: Macrocephaly
+alt_id: HP:0005491
+alt_id: HP:0005496
+alt_id: HP:0200135
+def: "Occipitofrontal (head) circumference greater than 97th centile compared to appropriate, age matched, sex-matched normal standards. Alternatively, a apparently increased size of the cranium." [PMID:19125436]
+comment: Macrocephaly can be due to hydrocephalus (increased CFSF), megalencephaly (increased brain volume) or thickening of the skull. Head circumference is measured from just above the glabella (the most prominent point on the frontal bone above the root of the nose) to the most posterior prominent point of the occipital bone using a tape measure. Some standard charts are organized by centiles [Hall et al. [2007]], others by standard deviations [Farkas, [1981]]. It is important to add an indication of how far above the normal standard the head circumference is if an accurate assessment of this can be made. Macrocephaly is an absolute term. The term relative macrocephaly can be used when the head size centile exceeds the centile for height, for example, head size at the 75th centile with height at the 5th centile for age and sex.
+subset: hposlim_core
+synonym: "Big calvaria" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Big cranium" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Big head" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Big skull" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased size of cranium" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased size of head" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased size of skull" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Large calvaria" BROAD [https://orcid.org/0000-0001-5889-4463]
+synonym: "Large cranium" BROAD [https://orcid.org/0000-0001-5889-4463]
+synonym: "Large head" EXACT layperson []
+synonym: "Large head circumference" EXACT layperson []
+synonym: "Large skull" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Macrocephalus" EXACT []
+synonym: "Macrocrania" EXACT []
+synonym: "Megacephaly" EXACT [https://orcid.org/0000-0001-5208-3432]
+xref: Fyler:4335
+xref: UMLS:C4083076
+xref: UMLS:C4255213
+xref: UMLS:C4280663
+xref: UMLS:C4280664
+is_a: HP:0040194 ! Increased head circumference
+
+[Term]
+id: HP:0000271
+name: Abnormality of the face
+def: "An abnormality of the face." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormal face" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormality of the countenance" BROAD [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of the face" EXACT layperson []
+synonym: "Abnormality of the physiognomy" BROAD [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of the visage" BROAD [https://orcid.org/0000-0001-5889-4463]
+synonym: "Anomaly of face" RELATED [https://orcid.org/0000-0001-5889-4463]
+synonym: "Anomaly of the face" RELATED [https://orcid.org/0000-0001-5889-4463]
+synonym: "Disorder of face" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Disorder of the face" NARROW layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Facial abnormality" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Facial anomaly" RELATED [https://orcid.org/0000-0001-5889-4463]
+xref: SNOMEDCT_US:118930001
+xref: SNOMEDCT_US:32003007
+xref: SNOMEDCT_US:398206004
+xref: SNOMEDCT_US:398302004
+xref: UMLS:C0266617
+xref: UMLS:C1290857
+xref: UMLS:C4025871
+is_a: HP:0000234 ! Abnormality of the head
+
+[Term]
+id: HP:0000316
+name: Hypertelorism
+alt_id: HP:0000578
+alt_id: HP:0002001
+alt_id: HP:0004657
+alt_id: HP:0007871
+def: "Interpupillary distance more than 2 SD above the mean (alternatively, the appearance of an increased interpupillary distance or widely spaced eyes)." [PMID:19125427]
+subset: hposlim_core
+synonym: "Excessive orbital separation" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased distance between eye sockets" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased distance between eyes" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Increased interpupillary distance" EXACT []
+synonym: "Ocular hypertelorism" EXACT []
+synonym: "Wide-set eyes" EXACT layperson []
+synonym: "Widely spaced eyes" EXACT layperson []
+synonym: "Widened interpupillary distance" EXACT []
+xref: SNOMEDCT_US:194021007
+xref: SNOMEDCT_US:22006008
+xref: UMLS:C0020534
+is_a: HP:0100886 ! Abnormality of globe location
+
+[Term]
+id: HP:0000364
+name: Hearing abnormality
+def: "An abnormality of the sensory perception of sound." [https://orcid.org/0000-0002-0736-9199]
+comment: According to the World Health Organization, deafness refers to the complete loss of hearing ability in one or two ears. Hearing impairment refers to both complete and partial loss of the ability to hear.
+synonym: "Abnormal hearing" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Hearing abnormality" EXACT layperson []
+xref: UMLS:C4025860
+is_a: HP:0031704 ! Abnormal ear physiology
+
+[Term]
+id: HP:0000365
+name: Hearing impairment
+alt_id: HP:0000404
+alt_id: HP:0001728
+alt_id: HP:0001729
+alt_id: HP:0001754
+alt_id: HP:0008560
+alt_id: HP:0008563
+def: "A decreased magnitude of the sensory perception of sound." [https://orcid.org/0000-0002-0736-9199]
+comment: Hearing loss can be categorized by which part of the auditory system is damaged, as conductive hearing loss, sensorineural hearing loss, and mixed hearing loss. Another axis of classification uses the degree of hearing impairment. The degree of hearing loss is computed by using a three frequency average taken at 500 Hz, 1,000 Hz and 2,000 Hz. The average of these three frequencies is called the Pure Tone Average (PTA). 0-20 dB is considered normal, 21-40 dB mild loss, 41-60 dB moderate loss, 61-70 dB moderately severe loss,71-90 dB severe loss, and greater than 90 dB profound loss. Note that the word deafness is occasionally used to describe partial hearing loss. The World Health Organization uses the word deafness to refer to complete loss of the ability to hear, and hearing impairment to refer to any degree of reduced hearing.
+synonym: "Deafness" EXACT layperson []
+synonym: "Hearing defect" EXACT layperson []
+synonym: "Hearing impairment" EXACT layperson []
+synonym: "Hearing loss" RELATED layperson []
+synonym: "Hypacusis" EXACT []
+synonym: "Hypoacusis" RELATED []
+xref: Fyler:4868
+xref: SNOMEDCT_US:103276001
+xref: SNOMEDCT_US:15188001
+xref: SNOMEDCT_US:343087000
+xref: SNOMEDCT_US:95828007
+xref: UMLS:C0011053
+xref: UMLS:C0018772
+xref: UMLS:C0339789
+xref: UMLS:C1384666
+is_a: HP:0000364 ! Hearing abnormality
+
+[Term]
+id: HP:0000407
+name: Sensorineural hearing impairment
+alt_id: HP:0000374
+alt_id: HP:0001753
+alt_id: HP:0001916
+alt_id: HP:0008538
+alt_id: HP:0008553
+alt_id: HP:0008565
+alt_id: HP:0008576
+alt_id: HP:0008611
+alt_id: HP:0008613
+alt_id: HP:0008614
+def: "A type of hearing impairment in one or both ears related to an abnormal functionality of the cochlear nerve." [https://orcid.org/0000-0002-0736-9199]
+comment: Hearing loss caused by damage or dysfunction of the auditory nerve (cranial nerve VIII, also known as the cochlear nerve).
+subset: hposlim_core
+synonym: "Hearing loss, sensorineural" EXACT [https://orcid.org/0000-0002-5316-1399]
+synonym: "Sensorineural deafness" EXACT []
+synonym: "Sensorineural hearing loss" EXACT []
+xref: SNOMEDCT_US:60700002
+xref: UMLS:C0018784
+is_a: HP:0000365 ! Hearing impairment
+is_a: HP:0011389 ! Functional abnormality of the inner ear
+
+[Term]
+id: HP:0000478
+name: Abnormality of the eye
+def: "Any abnormality of the eye, including location, spacing, and intraocular abnormalities." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormal eye" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormality of the eye" EXACT layperson []
+synonym: "Eye disease" RELATED layperson []
+xref: SNOMEDCT_US:19416009
+xref: SNOMEDCT_US:371405004
+xref: SNOMEDCT_US:371409005
+xref: UMLS:C0015393
+xref: UMLS:C0015397
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0000486
+name: Strabismus
+alt_id: HP:0000487
+def: "A misalignment of the eyes so that the visual axes deviate from bifoveal fixation. The classification of strabismus may be based on a number of features including the relative position of the eyes, whether the deviation is latent or manifest, intermittent or constant, concomitant or otherwise and according to the age of onset and the relevance of any associated refractive error." [https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0003-0986-4123, PMID:26319345]
+subset: hposlim_core
+synonym: "Cross-eyed" EXACT layperson []
+synonym: "Squint" EXACT layperson []
+synonym: "Squint eyes" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+xref: SNOMEDCT_US:128602000
+xref: SNOMEDCT_US:22066006
+xref: UMLS:C0038379
+is_a: HP:0000549 ! Abnormal conjugate eye movement
+
+[Term]
+id: HP:0000487
+name: obsolete Congenital strabismus
+is_obsolete: true
+replaced_by: HP:0000486
+
+[Term]
+id: HP:0000496
+name: Abnormality of eye movement
+alt_id: HP:0006860
+def: "An abnormality in voluntary or involuntary eye movements or their control." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormal extraocular movement" EXACT []
+synonym: "Abnormal extraocular movements" EXACT []
+synonym: "Abnormal eye motility" EXACT []
+synonym: "Abnormal eye movement" EXACT layperson []
+synonym: "Abnormal eye movements" EXACT layperson []
+synonym: "Abnormal motility of the globe of the eye" EXACT [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormal movement of the globe of the eye" EXACT [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormal ocular movements" EXACT []
+synonym: "Abnormality of eye movement" EXACT layperson []
+synonym: "Eye movement abnormalities" EXACT layperson []
+synonym: "Eye movement issue" EXACT layperson []
+synonym: "Ocular movement abnormalities" EXACT []
+synonym: "Oculomotor abnormalities" EXACT []
+xref: SNOMEDCT_US:103252009
+xref: UMLS:C0497202
+is_a: HP:0012373 ! Abnormal eye physiology
+
+[Term]
+id: HP:0000504
+name: Abnormality of vision
+def: "Abnormality of eyesight (visual perception)." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormality of sight" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of vision" EXACT layperson []
+synonym: "Vision issue" EXACT layperson []
+xref: UMLS:C4025846
+is_a: HP:0012373 ! Abnormal eye physiology
+
+[Term]
+id: HP:0000508
+name: Ptosis
+def: "The upper eyelid margin is positioned 3 mm or more lower than usual and covers the superior portion of the iris (objective); or, the upper lid margin obscures at least part of the pupil (subjective)." [PMID:19125427]
+subset: hposlim_core
+synonym: "Blepharoptosis" EXACT []
+synonym: "Drooping upper eyelid" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Eye drop" RELATED layperson []
+synonym: "Eyelid ptosis" EXACT [https://orcid.org/0000-0002-5316-1399]
+synonym: "Palpebral ptosis" EXACT []
+xref: SNOMEDCT_US:11934000
+xref: UMLS:C0005745
+is_a: HP:0012373 ! Abnormal eye physiology
+
+[Term]
+id: HP:0000517
+name: Abnormal lens morphology
+def: "An abnormality of the lens." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the lens" EXACT layperson []
+synonym: "Lens disease" RELATED layperson []
+synonym: "Lens issue" EXACT layperson []
+xref: SNOMEDCT_US:10810001
+xref: UMLS:C0023308
+xref: UMLS:C0549651
+is_a: HP:0004328 ! Abnormal anterior eye segment morphology
+
+[Term]
+id: HP:0000518
+name: Cataract
+alt_id: HP:0001113
+alt_id: HP:0007825
+alt_id: HP:0010700
+def: "A cataract is an opacity or clouding that develops in the crystalline lens of the eye or in its capsule." [https://orcid.org/0000-0002-0736-9199]
+comment: Note that some ophthalmologists call any opacity in the lens a cataract, while others restrict the term to lens opacities that impair vision. We use the term to refer to the first meaning (any lens opacity).
+subset: hposlim_core
+synonym: "Cataracts" EXACT []
+synonym: "Clouding of the lens of the eye" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+synonym: "Cloudy lens" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Lens opacities" EXACT []
+synonym: "Lens opacity" EXACT []
+xref: Fyler:4865
+xref: SNOMEDCT_US:128306009
+xref: SNOMEDCT_US:193570009
+xref: SNOMEDCT_US:247053007
+xref: UMLS:C0086543
+xref: UMLS:C1510497
+is_a: HP:0000517 ! Abnormal lens morphology
+
+[Term]
+id: HP:0000549
+name: Abnormal conjugate eye movement
+def: "Any deviation from the normal motor coordination of the eyes that allows for bilateral fixation on a single object." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Disconjugate eye movements" EXACT []
+xref: UMLS:C1845274
+is_a: HP:0000496 ! Abnormality of eye movement
+
+[Term]
+id: HP:0000598
+name: Abnormality of the ear
+def: "An abnormality of the ear." [https://orcid.org/0000-0002-0736-9199]
+comment: Either a morphological abnormality or hearing deficit. This should be split more cleanly in the future.
+subset: hposlim_core
+synonym: "Abnormality of the ear" EXACT layperson []
+synonym: "Ear anomaly" EXACT []
+xref: SNOMEDCT_US:275259005
+xref: UMLS:C0266589
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0000639
+name: Nystagmus
+def: "Rhythmic, involuntary oscillations of one or both eyes related to abnormality in fixation, conjugate gaze, or vestibular mechanisms." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Involuntary, rapid, rhythmic eye movements" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+xref: SNOMEDCT_US:563001
+xref: UMLS:C0028738
+is_a: HP:0012547 ! Abnormal involuntary eye movements
+
+[Term]
+id: HP:0000662
+name: Nyctalopia
+alt_id: HP:0007653
+alt_id: HP:0007725
+alt_id: HP:0007865
+alt_id: HP:0007895
+def: "Inability to see well at night or in poor light." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Difficulties with night vision" RELATED layperson []
+synonym: "Night blindness" EXACT layperson []
+synonym: "Night-blindness" EXACT layperson []
+synonym: "Poor night vision" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0001-5889-4463]
+xref: SNOMEDCT_US:65194006
+xref: UMLS:C0028077
+xref: UMLS:C4020885
+is_a: HP:0000504 ! Abnormality of vision
+
+[Term]
+id: HP:0000707
+name: Abnormality of the nervous system
+alt_id: HP:0001333
+alt_id: HP:0006987
+def: "An abnormality of the nervous system." [https://orcid.org/0000-0002-0736-9199]
+comment: The nervous system comprises the neuraxis (brain, spinal cord, and ventricles), the autonomic nervous system, the enteric nervous system, and the peripheral nervous system.
+synonym: "Abnormality of the nervous system" EXACT layperson []
+synonym: "Brain and/or spinal cord issue" BROAD layperson []
+synonym: "Neurologic abnormalities" EXACT layperson []
+synonym: "Neurological abnormality" EXACT layperson []
+xref: SNOMEDCT_US:88425004
+xref: UMLS:C0497552
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0000708
+name: Atypical behavior
+alt_id: HP:0000715
+alt_id: HP:0002368
+alt_id: HP:0002456
+def: "Atypical behavior is an abnormality in a person's actions that can be controlled or modulated by the will of the individual. While abnormal behaviors can be difficult to control, they are distinct from other abnormal actions that cannot be affected by the individual's will." []
+comment: Atypical behaviors should include or directly affect observable actions. While behavioral disorders often encompass abnormal thoughts, feelings, perceptions, or other cognitions, these alone would not be considered atypical behavioral features.
+synonym: "Behavioral abnormality" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral changes" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral disorders" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral disturbances" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral problems" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral symptoms" EXACT [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioral/psychiatric abnormalities" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural abnormality" EXACT uk_spelling [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural changes" EXACT uk_spelling [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural disorders" EXACT uk_spelling [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural disturbances" EXACT uk_spelling [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural problems" EXACT uk_spelling [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural symptoms" EXACT [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural/Psychiatric abnormality" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Behavioural/psychiatric abnormality" EXACT []
+synonym: "Psychiatric disorders" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+synonym: "Psychiatric disturbances" EXACT layperson [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-0736-9199, https://orcid.org/0000-0002-4142-7153, https://orcid.org/0000-0002-4422-1708, https://orcid.org/0000-0003-3777-1389]
+xref: SNOMEDCT_US:25786006
+xref: SNOMEDCT_US:277843001
+xref: UMLS:C0004941
+xref: UMLS:C0233514
+is_a: HP:0011446 ! Abnormality of mental function
+property_value: terms:contributor https://orcid.org/0000-0001-8430-6039
+property_value: terms:contributor https://orcid.org/0000-0002-0736-9199
+property_value: terms:contributor https://orcid.org/0000-0002-4142-7153
+property_value: terms:contributor https://orcid.org/0000-0002-4422-1708
+property_value: terms:contributor https://orcid.org/0000-0003-3777-1389
+
+[Term]
+id: HP:0000717
+name: Autism
+def: "Autism is a neurodevelopmental disorder characterized by impaired social interaction and communication, and by restricted and repetitive behavior. Autism begins in childhood. It is marked by the presence of markedly abnormal or impaired development in social interaction and communication and a markedly restricted repertoire of activity and interest. Manifestations of the disorder vary greatly depending on the developmental level and chronological age of the individual (DSM-IV)." [https://orcid.org/0000-0002-6410-0882]
+comment: The term refers to the diagnosis of autism and is left for convenience. However, it is preferable to annotate the exact phenotypic abnormalities rather than merely the diagnostic category autism.
+synonym: "Autism" EXACT layperson []
+xref: SNOMEDCT_US:408856003
+xref: SNOMEDCT_US:408857007
+xref: SNOMEDCT_US:43614003
+xref: UMLS:C0004352
+is_a: HP:0000729 ! Autistic behavior
+
+[Term]
+id: HP:0000729
+name: Autistic behavior
+def: "Persistent deficits in social interaction and communication and interaction as well as a markedly restricted repertoire of activity and interest as well as repetitive patterns of behavior." [https://orcid.org/0000-0002-0736-9199, PMID:28879490]
+comment: This term can be used to refer to autism spectrum disorder as a phenotypic feature that can be a component of a disease. Autism spectrum disorder range from a severe form, called autistic disorder, to a milder form, Asperger syndrome. If possible, we recommend annotating using more specific terms.
+synonym: "ASD" EXACT abbreviation []
+synonym: "Autism spectrum disorder" RELATED layperson []
+synonym: "Autism spectrum disorders" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Autistic behaviors" RELATED [https://orcid.org/0000-0002-5316-1399]
+synonym: "Autistic behaviour" EXACT uk_spelling []
+synonym: "Autistic behaviours" RELATED uk_spelling []
+synonym: "Pervasive developmental disorder" EXACT []
+xref: UMLS:C0856975
+xref: UMLS:C1510586
+is_a: HP:0025783 ! Diagnostic behavioral phenotype
+
+[Term]
+id: HP:0000750
+name: Delayed speech and language development
+alt_id: HP:0002116
+alt_id: HP:0002117
+alt_id: HP:0002336
+alt_id: HP:0002399
+alt_id: HP:0002498
+alt_id: HP:0006936
+alt_id: HP:0007004
+alt_id: HP:0007127
+alt_id: HP:0007170
+alt_id: HP:0007172
+def: "A degree of language development that is significantly below the norm for a child of a specified age." [https://orcid.org/0000-0002-0736-9199]
+comment: Language delay can be characterized by a failure to meet the developmental milestones for language development, an inability to follow directions, or slow or incomprehensible speech after the age of three years, as well as with severe problems with syntax or articulation.
+synonym: "Deficiency of speech development" EXACT layperson []
+synonym: "Delayed language development" EXACT layperson []
+synonym: "Delayed speech" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Delayed speech acquisition" EXACT layperson []
+synonym: "Delayed speech and language development" EXACT layperson []
+synonym: "Delayed speech development" EXACT layperson []
+synonym: "Impaired speech and language development" EXACT layperson []
+synonym: "Impaired speech development" EXACT layperson []
+synonym: "Language delay" EXACT layperson []
+synonym: "Language delayed" EXACT layperson []
+synonym: "Language development deficit" EXACT layperson []
+synonym: "Late-onset speech development" EXACT layperson []
+synonym: "Poor language development" EXACT layperson []
+synonym: "Poor speech acquisition" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Poor speech development" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Speech and language delay" EXACT layperson []
+synonym: "Speech and language difficulties" EXACT layperson []
+synonym: "Speech delay" EXACT layperson []
+synonym: "Speech difficulties" RELATED layperson []
+xref: SNOMEDCT_US:162294008
+xref: SNOMEDCT_US:229721007
+xref: SNOMEDCT_US:29164008
+xref: SNOMEDCT_US:62415009
+xref: UMLS:C0023012
+xref: UMLS:C0233715
+xref: UMLS:C0241210
+xref: UMLS:C0454644
+is_a: HP:0002167 ! Abnormal speech pattern
+is_a: HP:0002463 ! Language impairment
+is_a: HP:0012758 ! Neurodevelopmental delay
+
+[Term]
+id: HP:0000924
+name: Abnormality of the skeletal system
+def: "An abnormality of the skeletal system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the skeletal system" EXACT layperson []
+synonym: "Skeletal abnormalities" EXACT layperson []
+synonym: "Skeletal anomalies" EXACT layperson []
+xref: UMLS:C4021790
+is_a: HP:0033127 ! Abnormality of the musculoskeletal system
+
+[Term]
+id: HP:0000925
+name: Abnormality of the vertebral column
+def: "Any abnormality of the vertebral column." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormal spine" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormal vertebral column" EXACT layperson []
+synonym: "Abnormality of the backbone" RELATED layperson []
+synonym: "Abnormality of the spine" EXACT layperson []
+synonym: "Abnormality of the vertebral column" EXACT layperson []
+xref: UMLS:C4020882
+xref: UMLS:C4021789
+is_a: HP:0009121 ! Abnormal axial skeleton morphology
+
+[Term]
+id: HP:0000929
+name: Abnormal skull morphology
+def: "An abnormality of the skull, the bony framework of the head which is comprised of the neurocranium (with eight cranial bones) and the viscerocranium (facial skeleton) that comprises fourteen facial bones with the mandible as its largest bone." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the skull" EXACT layperson []
+synonym: "Abnormality of the skull bones" NARROW layperson [https://orcid.org/0000-0001-5889-4463]
+xref: UMLS:C0235942
+is_a: HP:0000234 ! Abnormality of the head
+is_a: HP:0009121 ! Abnormal axial skeleton morphology
+
+[Term]
+id: HP:0000951
+name: Abnormality of the skin
+alt_id: HP:0001478
+alt_id: HP:0001479
+alt_id: HP:0005591
+alt_id: HP:0006736
+alt_id: HP:0007415
+alt_id: HP:0007580
+def: "An abnormality of the skin." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormality of the skin" EXACT layperson []
+synonym: "Dermatopathy" EXACT [https://orcid.org/0000-0002-5316-1399]
+synonym: "Dermopathy" EXACT [https://orcid.org/0000-0002-5316-1399]
+synonym: "Skin abnormality" RELATED []
+xref: SNOMEDCT_US:199879009
+xref: SNOMEDCT_US:95320005
+xref: UMLS:C0037268
+xref: UMLS:C0037274
+is_a: HP:0001574 ! Abnormality of the integument
+
+[Term]
+id: HP:0001065
+name: Striae distensae
+alt_id: HP:0001023
+alt_id: HP:0001066
+alt_id: HP:0100680
+def: "Thinned, erythematous, depressed bands of atrophic skin. Initially, striae appear as flattened and thinned, pinkish linear regions of the skin. Striae tend to enlarge in length and become reddish or purplish. Later, striae tend to appear as white, depressed bands that are parallel to the lines of skin tension. Striae distensae occur most often in areas that have been subject to distension such as the lower back, buttocks, thighs, breast, abdomen, and shoulders." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Purplish striae" EXACT []
+synonym: "Stretch marks" EXACT layperson []
+synonym: "Striae" EXACT []
+synonym: "Striae atrophicae" EXACT []
+synonym: "Striae cutis distensae" EXACT []
+xref: MEDDRA:10040925 "Skin striae"
+xref: SNOMEDCT_US:201066002
+xref: SNOMEDCT_US:201067006
+xref: SNOMEDCT_US:47212006
+xref: UMLS:C0152459
+is_a: HP:0004334 ! Dermal atrophy
+is_a: HP:0100679 ! Lack of skin elasticity
+
+[Term]
+id: HP:0001159
+name: Syndactyly
+alt_id: HP:0001206
+alt_id: HP:0001236
+def: "Webbing or fusion of the fingers or toes, involving soft parts only or including bone structure. Bony fusions are referred to as \"bony\" syndactyly if the fusion occurs in a radio-ulnar axis. Fusions of bones of the fingers or toes in a proximo-distal axis are referred to as \"symphalangism\"." [https://orcid.org/0000-0002-0736-9199]
+comment: Syndactyly may be partial or complete. In complete syndactyly, the skin is joined all the way to the fingertip. In partial (incomplete) syndactyly, the skin is only joined part of the distance to the fingertip.
+synonym: "Webbed fingers or toes" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: Fyler:4174
+xref: SNOMEDCT_US:373413006
+xref: UMLS:C0039075
+is_a: HP:0011297 ! Abnormal digit morphology
+
+[Term]
+id: HP:0001249
+name: Intellectual disability
+alt_id: HP:0000730
+alt_id: HP:0001267
+alt_id: HP:0001286
+alt_id: HP:0002122
+alt_id: HP:0002192
+alt_id: HP:0002316
+alt_id: HP:0002382
+alt_id: HP:0002386
+alt_id: HP:0002402
+alt_id: HP:0002458
+alt_id: HP:0002482
+alt_id: HP:0002499
+alt_id: HP:0002543
+alt_id: HP:0003767
+alt_id: HP:0006833
+alt_id: HP:0006877
+alt_id: HP:0007154
+alt_id: HP:0007176
+alt_id: HP:0007180
+def: "Intellectual disability, previously referred to as mental retardation, is characterized by subnormal intellectual functioning that occurs during the developmental period. It is defined by an IQ score below 70." []
+comment: This term should be used for children who are at least five years old. For younger children, consider using the term Global developmental delay (HP:0001263).
+synonym: "Dull intelligence" RELATED []
+synonym: "Intellectual disability" EXACT layperson []
+synonym: "Low intelligence" RELATED layperson []
+synonym: "Mental deficiency" EXACT layperson []
+synonym: "Mental retardation" EXACT layperson []
+synonym: "Mental retardation, nonspecific" EXACT layperson []
+synonym: "Mental-retardation" EXACT layperson []
+synonym: "Nonprogressive intellectual disability" EXACT []
+synonym: "Nonprogressive mental retardation" EXACT []
+synonym: "Poor school performance" RELATED layperson []
+xref: SNOMEDCT_US:228156007
+xref: SNOMEDCT_US:247578003
+xref: SNOMEDCT_US:91138005
+xref: UMLS:C0025362
+xref: UMLS:C0423903
+xref: UMLS:C0917816
+xref: UMLS:C1843367
+xref: UMLS:C3714756
+xref: UMLS:C4020876
+is_a: HP:0011446 ! Abnormality of mental function
+is_a: HP:0012759 ! Neurodevelopmental abnormality
+
+[Term]
+id: HP:0001250
+name: Seizure
+alt_id: HP:0001275
+alt_id: HP:0001303
+alt_id: HP:0002125
+alt_id: HP:0002182
+alt_id: HP:0002279
+alt_id: HP:0002306
+alt_id: HP:0002348
+alt_id: HP:0002391
+alt_id: HP:0002417
+alt_id: HP:0002430
+alt_id: HP:0002431
+alt_id: HP:0002432
+alt_id: HP:0002434
+alt_id: HP:0002437
+alt_id: HP:0002466
+alt_id: HP:0002479
+alt_id: HP:0002794
+alt_id: HP:0006997
+alt_id: HP:0010520
+def: "A seizure is an intermittent abnormality of nervous system physiology characterized by a transient occurrence of signs and/or symptoms due to abnormal excessive or synchronous neuronal activity in the brain." [https://orcid.org/0000-0002-0736-9199, PMID:15816939]
+comment: A type of electrographic seizure has been proposed in neonates which does not have a clinical correlate, it is electrographic only. The term epilepsy is not used to describe recurrent febrile seizures. Epilepsy presumably reflects an abnormally reduced seizure threshold.
+synonym: "Epilepsy" RELATED layperson []
+synonym: "Epileptic seizure" EXACT []
+synonym: "Seizures" EXACT plural_form []
+xref: SNOMEDCT_US:128613002
+xref: SNOMEDCT_US:246545002
+xref: SNOMEDCT_US:313307000
+xref: SNOMEDCT_US:84757009
+xref: SNOMEDCT_US:91175000
+xref: UMLS:C0014544
+xref: UMLS:C0036572
+is_a: HP:0012638 ! Abnormal nervous system physiology
+
+[Term]
+id: HP:0001251
+name: Ataxia
+alt_id: HP:0001253
+alt_id: HP:0002513
+alt_id: HP:0007050
+alt_id: HP:0007157
+def: "Cerebellar ataxia refers to ataxia due to dysfunction of the cerebellum. This causes a variety of elementary neurological deficits including asynergy (lack of coordination between muscles, limbs and joints), dysmetria (lack of ability to judge distances that can lead to under- or overshoot in grasping movements), and dysdiadochokinesia (inability to perform rapid movements requiring antagonizing muscle groups to be switched on and off repeatedly)." [https://orcid.org/0000-0002-0736-9199]
+comment: Ataxia can be differentiated into dyssynergy, asynergy, dysmetria (hypometria, hypermetria), dysdiadochokinesis, gait ataxia, truncal ataxia, limb ataxia, and dysarthria). Note: This term does not include sensory ataxia.
+synonym: "Cerebellar ataxia" EXACT []
+xref: SNOMEDCT_US:85102008
+xref: UMLS:C0007758
+is_a: HP:0011443 ! Abnormality of coordination
+
+[Term]
+id: HP:0001252
+name: Hypotonia
+alt_id: HP:0011398
+def: "Hypotonia is an abnormally low muscle tone (the amount of tension or resistance to movement in a muscle). Even when relaxed, muscles have a continuous and passive partial contraction which provides some resistance to passive stretching. Hypotonia thus manifests as diminished resistance to passive stretching. Hypotonia is not the same as muscle weakness, although the two conditions can co-exist." [https://orcid.org/0000-0002-0736-9199, PMID:21418198]
+comment: Hypotonia can be caused by abnormalities of the central nervous system, any element of the motor unit (including the lower motoneuron), or both. Hypotonia is not a specific diagnosis, but can be observed in hundreds of genetic and other diseases. The first distinction to make when assessing a child with hypotonia is whether decreased muscle tone is a result of an abnormality of the central nervous system (CNS), peripheral neuromuscular system, or a combined abnormality involving both. Clinical findings suggestive of an abnormality of the CNS may include hyperreflexia, cognitive developmental delay, and seizures. In contrast, physical findings pointing towards a neuromuscular origin may include weakness, lack of antigravity movements, muscle atrophy, fasciculations, and/or diminished reflexes, most often in the context of normal cognitive function. The HPO term does not distinguish between these etiologies. Additional HPO terms should be used as required to describe associated features.
+synonym: "Central hypotonia" NARROW []
+synonym: "Low muscle tone" EXACT layperson []
+synonym: "Low or weak muscle tone" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+synonym: "Muscle hypotonia" EXACT []
+synonym: "Muscular hypotonia" EXACT []
+synonym: "Peripheral hypotonia" NARROW []
+xref: SNOMEDCT_US:398151007
+xref: SNOMEDCT_US:398152000
+xref: UMLS:C0026827
+is_a: HP:0003808 ! Abnormal muscle tone
+
+[Term]
+id: HP:0001263
+name: Global developmental delay
+alt_id: HP:0000754
+alt_id: HP:0001255
+alt_id: HP:0001277
+alt_id: HP:0001292
+alt_id: HP:0002433
+alt_id: HP:0002473
+alt_id: HP:0002532
+alt_id: HP:0006793
+alt_id: HP:0006867
+alt_id: HP:0006885
+alt_id: HP:0006935
+alt_id: HP:0007005
+alt_id: HP:0007094
+alt_id: HP:0007106
+alt_id: HP:0007174
+alt_id: HP:0007224
+alt_id: HP:0007228
+alt_id: HP:0007342
+alt_id: HP:0025356
+def: "A delay in the achievement of motor or mental milestones in the domains of development of a child, including motor skills, speech and language, cognitive skills, and social and emotional skills. This term should only be used to describe children younger than five years of age." [https://orcid.org/0000-0002-6410-0882, https://orcid.org/0009-0006-4530-3154]
+comment: Developmental retardation is any significant lag in development in the any or all of the physical, cognitive, behavioral, emotional, or social spheres. Note that the term intellectual disability (mental retardation) refers to not merely a delay in development but rather a permanent limitation. Note that the term 'psychomotor retardation' is also used in some contexts to refer to a slowing of thought and physical movements as a result of major depression or intoxication.
+synonym: "Cognitive delay" RELATED []
+synonym: "Delayed cognitive development" EXACT []
+synonym: "Delayed development" EXACT []
+synonym: "Delayed developmental milestones" EXACT []
+synonym: "Delayed intellectual development" EXACT []
+synonym: "Delayed milestones" EXACT []
+synonym: "Delayed psychomotor development" EXACT []
+synonym: "Developmental delay" EXACT []
+synonym: "Developmental delay in early childhood" EXACT []
+synonym: "Developmental delay, global" EXACT []
+synonym: "Developmental retardation" EXACT []
+synonym: "GDD" EXACT abbreviation []
+synonym: "Lack of psychomotor development" EXACT []
+synonym: "Mental and motor retardation" RELATED []
+synonym: "Motor and developmental delay" EXACT []
+synonym: "Motormental retardation" EXACT []
+synonym: "Psychomotor delay" EXACT []
+synonym: "Psychomotor development deficiency" EXACT []
+synonym: "Psychomotor development failure" EXACT []
+synonym: "Psychomotor developmental delay" EXACT []
+synonym: "Retarded development" EXACT []
+synonym: "Retarded mental development" EXACT []
+synonym: "Retarded psychomotor development" EXACT []
+xref: SNOMEDCT_US:224958001
+xref: UMLS:C0557874
+xref: UMLS:C1864897
+xref: UMLS:C4020875
+is_a: HP:0012758 ! Neurodevelopmental delay
+
+[Term]
+id: HP:0001270
+name: Motor delay
+alt_id: HP:0001307
+alt_id: HP:0002130
+alt_id: HP:0006788
+alt_id: HP:0006826
+alt_id: HP:0006909
+alt_id: HP:0006950
+alt_id: HP:0006968
+alt_id: HP:0007219
+alt_id: HP:0007251
+def: "A type of Developmental delay characterized by a delay in acquiring motor skills." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Delay in development of motor milestones" EXACT []
+synonym: "Delay in motor development" EXACT []
+synonym: "Delayed development of motor milestones" EXACT []
+synonym: "Delayed early motor milestones" EXACT []
+synonym: "Delayed motor development" EXACT []
+synonym: "Delayed motor milestones" EXACT []
+synonym: "Locomotor delay" EXACT []
+synonym: "Motor developmental delay" EXACT []
+synonym: "Motor developmental milestones not achieved" EXACT []
+synonym: "Motor retardation" EXACT []
+synonym: "No development of motor milestones" RELATED []
+synonym: "Retarded motor development" EXACT []
+synonym: "Slow development of motor milestones" EXACT []
+xref: UMLS:C1854301
+xref: UMLS:C4020874
+is_a: HP:0012758 ! Neurodevelopmental delay
+
+[Term]
+id: HP:0001284
+name: Areflexia
+alt_id: HP:0001314
+def: "Absence of neurologic reflexes such as the knee-jerk reaction." [https://orcid.org/0000-0002-0736-9199]
+comment: The stretch reflexes (also called deep tendon reflexes) include the knee-jerk reflex (patellar reflex, the biceps reflex, the triceps reflex, and the ankle jerk reflex or Achilles tendon reflex).
+synonym: "Absent deep tendon reflexes" EXACT []
+synonym: "Absent reflexes" BROAD layperson []
+synonym: "Absent tendon reflexes" EXACT layperson []
+synonym: "Deep tendon reflexes absent" EXACT []
+synonym: "Loss of deep tendon reflexes" EXACT []
+synonym: "Lost deep tendon reflexes" EXACT []
+xref: SNOMEDCT_US:349006
+xref: SNOMEDCT_US:37280007
+xref: UMLS:C0234146
+xref: UMLS:C0241772
+xref: UMLS:C0278124
+is_a: HP:0001315 ! Reduced tendon reflexes
+
+[Term]
+id: HP:0001288
+name: Gait disturbance
+alt_id: HP:0002355
+alt_id: HP:0006953
+alt_id: HP:0007101
+alt_id: HP:0009030
+def: "The term gait disturbance can refer to any disruption of the ability to walk." [https://orcid.org/0000-0002-0736-9199, PMID:27770207]
+comment: Gait disturbances can be caused by neurological or muscular diseases but also fractures or other sources of pain that is triggered upon walking.
+synonym: "Abnormal gait" EXACT layperson []
+synonym: "Abnormal walk" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Difficulty in walking" EXACT layperson []
+synonym: "Gait abnormalities" EXACT []
+synonym: "Gait difficulties" EXACT []
+synonym: "Gait disturbances" EXACT []
+synonym: "Impaired gait" EXACT layperson []
+synonym: "Walking disability" EXACT []
+xref: SNOMEDCT_US:22325002
+xref: UMLS:C0575081
+is_a: HP:0100022 ! Abnormality of movement
+
+[Term]
+id: HP:0001290
+name: Generalized hypotonia
+def: "Generalized muscular hypotonia (abnormally low muscle tone)." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Generalised decreased muscle tone" EXACT uk_spelling []
+synonym: "Generalised hypotonia" EXACT uk_spelling []
+synonym: "Generalised muscular hypotonia" EXACT uk_spelling []
+synonym: "Generalized decreased muscle tone" EXACT layperson []
+synonym: "Generalized muscular hypotonia" EXACT []
+synonym: "Hypotonia, generalised" EXACT uk_spelling []
+synonym: "Hypotonia, generalized" EXACT []
+xref: UMLS:C1858120
+is_a: HP:0001252 ! Hypotonia
+
+[Term]
+id: HP:0001315
+name: Reduced tendon reflexes
+alt_id: HP:0001316
+def: "Diminution of tendon reflexes, which is an invariable sign of peripheral nerve disease." [https://orcid.org/0000-0002-0736-9199, PMID:20941667]
+comment: The deep tendon reflex is a monosynaptic reflex arc with sensory and motor nerve components, but the arc is much more vulnerable to sensory nerve damage. Ankle plantar flexion is retained in all but the most severe peripheral neuropathies, and thus loss of the Achilles tendon reflex in an objective indication of a substantial sensory nerve defect.
+synonym: "Absent or decreased deep tendon reflexes" EXACT []
+synonym: "Decreased deep tendon reflexes" EXACT []
+synonym: "Decreased tendon reflexes" EXACT []
+synonym: "Decreased to absent deep tendon reflexes" EXACT []
+synonym: "Decreased/absent deep tendon reflexes" EXACT []
+synonym: "Depressed tendon reflexes" EXACT []
+synonym: "Diminished deep tendon reflexes" EXACT []
+synonym: "Diminished or absent deep tendon reflexes" EXACT []
+synonym: "Diminished or absent tendon reflexes" EXACT []
+synonym: "Hypoactive to absent deep tendon reflexes" EXACT []
+synonym: "Impaired tendon reflexes" EXACT []
+synonym: "Reduced/absent deep tendon reflexes" EXACT []
+synonym: "Weak or absent deep tendon reflexes" EXACT []
+xref: UMLS:C1866934
+is_a: HP:0031826 ! Abnormal reflex
+
+[Term]
+id: HP:0001363
+name: Craniosynostosis
+alt_id: HP:0001365
+alt_id: HP:0004494
+alt_id: HP:0005448
+alt_id: HP:0005457
+alt_id: HP:0005467
+alt_id: HP:0008492
+def: "Craniosynostosis refers to the premature closure of the cranial sutures. Primary craniosynostosis refers to the closure of one or more sutures due to abnormalities in skull development, and secondary craniosynostosis results from failure of brain growth." [https://orcid.org/0000-0002-0736-9199]
+comment: Skull deformity caused by the premature closure of the cranial sutures. Craniostenosis is a deformity of the skull caused by craniosynostosis, with consequent cessation of skull growth.
+subset: hposlim_core
+synonym: "Cranial suture synostosis" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Craniostenosis" RELATED []
+synonym: "Craniosyostosis" EXACT []
+synonym: "Deformity of the skull" BROAD layperson [https://en.wikipedia.org/wiki/Craniosynostosis, https://orcid.org/0000-0002-9353-5498]
+synonym: "Early fusion of cranial sutures" EXACT []
+synonym: "Premature closure of cranial sutures" EXACT []
+synonym: "Premature suture closure" EXACT [https://orcid.org/0000-0001-5208-3432]
+xref: Fyler:4336
+xref: SNOMEDCT_US:57219006
+xref: UMLS:C0010278
+xref: UMLS:C0235942
+is_a: HP:0002683 ! Abnormal calvaria morphology
+is_a: HP:0011329 ! Abnormality of cranial sutures
+
+[Term]
+id: HP:0001382
+name: Joint hypermobility
+alt_id: HP:0001378
+alt_id: HP:0001380
+alt_id: HP:0001383
+alt_id: HP:0001388
+alt_id: HP:0002771
+alt_id: HP:0005034
+alt_id: HP:0005692
+def: "The capability that a joint (or a group of joints) has to move, passively and/or actively, beyond normal limits along physiological axes." [https://orcid.org/0000-0002-0736-9199, PMID:28145606]
+comment: Synonyms of joint hypermobility (JH) include joint laxity and double-jointedness. In general terms, joint hyperlaxity is often considered a further synonym of JH. JH may be caused by a number of factors including intraarticular disease and injury or slacking of extraarticular structures such as joint capsules, ligaments, and muscles. Establishing whether a joint is hypermobile or not is a relatively easy task and it is carried out by (i) using professional tools, such as the orthopedic goniometer; (ii) following specific procedures; and (iii) comparing the measured range of motion (ROM) with normal parameters. When JH is observed at one or a few types of joints (usually fewer than five) it may be defined as localized joint hypermobility (LJH). Typically, LJH affects a single small or large joint and may be bilateral (e.g., bilateral genu recurvatum due to knee hyperextensibility). LJH may be inherited, but it may be an acquired trait related to, for example, past trauma, joint disease, surgery, or training (e.g., spine hypermobility). In individuals with JH at multiple sites (usually five or more), the term generalized joint hypermobility (GJH) is preferred.
+synonym: "Double-Jointed" EXACT layperson []
+synonym: "Extensible joints" EXACT []
+synonym: "Flexible joints" EXACT layperson []
+synonym: "Hyperextensible joints" EXACT []
+synonym: "Increased joint mobility" EXACT []
+synonym: "Increased mobility of joints" EXACT layperson []
+synonym: "Joint hyperextensibility" EXACT []
+synonym: "Joint hyperflexibility" EXACT []
+synonym: "Joint hyperlaxity" EXACT []
+synonym: "Joint instability" RELATED []
+synonym: "Joint laxity" EXACT []
+synonym: "Joint ligamentous laxity" RELATED []
+synonym: "Joints move beyond expected range of motion" EXACT layperson []
+synonym: "Lax joints" EXACT layperson []
+synonym: "Ligamentous laxity" RELATED []
+synonym: "Loose-jointedness" EXACT layperson []
+xref: SNOMEDCT_US:298181000
+xref: UMLS:C1844820
+is_a: HP:0011729 ! Abnormality of joint mobility
+
+[Term]
+id: HP:0001388
+name: obsolete Joint laxity
+is_obsolete: true
+replaced_by: HP:0001382
+
+[Term]
+id: HP:0001507
+name: Growth abnormality
+alt_id: HP:0008904
+synonym: "Abnormal growth" EXACT layperson []
+synonym: "Growth abnormality" EXACT layperson []
+synonym: "Growth issue" EXACT layperson []
+xref: UMLS:C0262361
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001510
+name: Growth delay
+alt_id: HP:0001434
+alt_id: HP:0001512
+alt_id: HP:0001514
+alt_id: HP:0001517
+alt_id: HP:0001532
+alt_id: HP:0008847
+alt_id: HP:0008870
+alt_id: HP:0008886
+alt_id: HP:0008893
+alt_id: HP:0008926
+def: "A deficiency or slowing down of growth pre- and postnatally." [https://orcid.org/0000-0002-0736-9199]
+comment: Poor or abnormally slow gains in weight or height in a child.
+synonym: "Delayed growth" EXACT layperson []
+synonym: "Growth deficiency" EXACT layperson []
+synonym: "Growth delay" EXACT layperson []
+synonym: "Growth failure" EXACT layperson []
+synonym: "Growth retardation" EXACT layperson []
+synonym: "Poor growth" EXACT layperson []
+synonym: "Retarded growth" EXACT layperson []
+synonym: "Very poor growth" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+xref: SNOMEDCT_US:276617005
+xref: SNOMEDCT_US:444896005
+xref: SNOMEDCT_US:59576002
+xref: UMLS:C0151686
+xref: UMLS:C0456070
+xref: UMLS:C0878787
+xref: UMLS:C1837385
+xref: UMLS:C3552463
+is_a: HP:0001507 ! Growth abnormality
+
+[Term]
+id: HP:0001574
+name: Abnormality of the integument
+def: "An abnormality of the integument, which consists of the skin and the superficial fascia." [https://orcid.org/0000-0002-0736-9199]
+comment: Abnormality of skin, hair, or nails.
+xref: UMLS:C4025761
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001626
+name: Abnormality of the cardiovascular system
+alt_id: HP:0003116
+def: "Any abnormality of the cardiovascular system." [https://orcid.org/0000-0002-0736-9199]
+comment: The cardiovascular system consists of the heart, vasculature, and the lymphatic system.
+synonym: "Abnormality of the cardiovascular system" EXACT layperson []
+synonym: "Cardiovascular abnormality" EXACT layperson []
+synonym: "Cardiovascular disease" RELATED layperson []
+xref: SNOMEDCT_US:49601007
+xref: UMLS:C0007222
+xref: UMLS:C0243050
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001627
+name: Abnormal heart morphology
+alt_id: HP:3000001
+def: "Any structural anomaly of the heart." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cardiac morphology" EXACT []
+synonym: "Abnormality of the heart" EXACT layperson []
+synonym: "Abnormally shaped heart" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Cardiac abnormality" EXACT []
+synonym: "Cardiac anomalies" EXACT []
+synonym: "Cardiac anomaly" EXACT []
+synonym: "Congenital heart defect" EXACT []
+synonym: "Congenital heart defects" EXACT []
+synonym: "Heart defect" EXACT layperson []
+xref: SNOMEDCT_US:13213009
+xref: UMLS:C0018798
+xref: UMLS:C0152021
+is_a: HP:0030680 ! Abnormal cardiovascular system morphology
+
+[Term]
+id: HP:0001629
+name: Ventricular septal defect
+alt_id: HP:0001652
+def: "A hole between the two bottom chambers (ventricles) of the heart. The defect is centered around the most superior aspect of the ventricular septum." [https://orcid.org/0000-0002-0736-9199, PMID:33327983]
+synonym: "Hole in heart wall separating two lower heart chambers" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0002-6548-5200]
+synonym: "Ventricular septal defects" EXACT []
+synonym: "Ventriculoseptal defect" EXACT []
+synonym: "VSD" EXACT abbreviation []
+xref: Fyler:1300
+xref: SNOMEDCT_US:253549006
+xref: SNOMEDCT_US:30288003
+xref: UMLS:C0018818
+is_a: HP:0010438 ! Abnormal ventricular septum morphology
+
+[Term]
+id: HP:0001631
+name: Atrial septal defect
+alt_id: HP:0001630
+def: "Atrial septal defect (ASD) is a congenital abnormality of the interatrial septum that enables blood flow between the left and right atria via the interatrial septum." [HPO_CONTRIBUTOR:DDD_dbrown, https://orcid.org/0000-0002-0736-9199]
+synonym: "An opening in the wall separating the top two chambers of the heart" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+synonym: "ASD" EXACT abbreviation [https://orcid.org/0000-0002-5316-1399]
+synonym: "Atria septal defect" EXACT []
+synonym: "Atrial septum defect" EXACT []
+synonym: "Atrioseptal defect" EXACT []
+synonym: "Defect in the atrial septum" EXACT []
+synonym: "Hole in heart wall separating two upper heart chambers" EXACT layperson [https://orcid.org/0000-0001-5208-3432, https://orcid.org/0000-0002-6548-5200]
+xref: Fyler:2050
+xref: ICD-10:Q21.1
+xref: SNOMEDCT_US:253366007
+xref: SNOMEDCT_US:405752007
+xref: SNOMEDCT_US:70142008
+xref: UMLS:C0018817
+is_a: HP:0005120 ! Abnormal cardiac atrium morphology
+is_a: HP:0011994 ! Abnormal atrial septum morphology
+
+[Term]
+id: HP:0001671
+name: Abnormal cardiac septum morphology
+alt_id: HP:0001690
+alt_id: HP:0004760
+def: "An anomaly of the intra-atrial or intraventricular septum." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the cardiac septa" EXACT []
+synonym: "Heart septal defect" EXACT []
+synonym: "Septal defects" EXACT plural_form []
+xref: SNOMEDCT_US:253273004
+xref: SNOMEDCT_US:396351009
+xref: SNOMEDCT_US:59494005
+xref: UMLS:C0018816
+is_a: HP:0001627 ! Abnormal heart morphology
+
+[Term]
+id: HP:0001713
+name: Abnormal cardiac ventricle morphology
+def: "An abnormality of a cardiac ventricle." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cardiac ventricle" EXACT []
+xref: UMLS:C4025752
+is_a: HP:0001627 ! Abnormal heart morphology
+
+[Term]
+id: HP:0001939
+name: Abnormality of metabolism/homeostasis
+alt_id: HP:0002146
+alt_id: HP:0004355
+alt_id: HP:0004367
+synonym: "Laboratory abnormality" EXACT layperson []
+synonym: "Metabolism abnormality" EXACT layperson []
+xref: UMLS:C4021768
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001962
+name: Palpitations
+alt_id: HP:0001676
+def: "A sensation that the heart is pounding or racing, which is a non-specific sign but may be a manifestation of arrhythmia." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Heart palpitations" EXACT []
+synonym: "Missed heart beat" EXACT layperson []
+synonym: "Palpitations" EXACT layperson []
+synonym: "Skipped heart beat" EXACT layperson []
+xref: SNOMEDCT_US:80313002
+xref: UMLS:C0030252
+is_a: HP:0011675 ! Arrhythmia
+
+[Term]
+id: HP:0001987
+name: Hyperammonemia
+alt_id: HP:0008308
+alt_id: HP:0008334
+def: "An increased concentration of ammonia in the blood." [HPO_CONTRIBUTOR:gcarletti]
+synonym: "High blood ammonia levels" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: SNOMEDCT_US:9360008
+xref: UMLS:C0220994
+is_a: HP:0002157 ! Azotemia
+
+[Term]
+id: HP:0002011
+name: Morphological central nervous system abnormality
+alt_id: HP:0002405
+alt_id: HP:0002413
+alt_id: HP:0002481
+alt_id: HP:0007319
+def: "A structural abnormality of the central nervous system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the central nervous system" EXACT []
+synonym: "Central nervous system disease" RELATED []
+synonym: "Morphological abnormality of the central nervous system" EXACT []
+synonym: "Morphological abnormality of the CNS" EXACT abbreviation []
+xref: SNOMEDCT_US:23853001
+xref: UMLS:C0007682
+xref: UMLS:C4021765
+is_a: HP:0012639 ! Abnormal nervous system morphology
+
+[Term]
+id: HP:0002060
+name: Abnormal cerebral morphology
+def: "Any structural abnormality of the telencephalon, which is also known as the cerebrum." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the cerebrum" EXACT []
+synonym: "Abnormality of the telencephalon" EXACT []
+synonym: "Cerebral lesion" EXACT []
+xref: UMLS:C4021762
+is_a: HP:0100547 ! Abnormal forebrain morphology
+
+[Term]
+id: HP:0002069
+name: Bilateral tonic-clonic seizure
+alt_id: HP:0001306
+alt_id: HP:0002407
+alt_id: HP:0007252
+def: "A bilateral tonic-clonic seizure is a seizure defined by a tonic (bilateral increased tone, lasting seconds to minutes) and then a clonic (bilateral sustained rhythmic jerking) phase." [https://orcid.org/0000-0002-0736-9199, PMID:28276060]
+comment: A tonic-clonic seizure may be generalized from onset or progress from a focal seizure to a bilateral tonic clonic seizure. This term describes the observed semiology of the seizure without specifying whether the onset is focal or generalized. Thus it can be used for coding bilateral tonic-clonic seizures when the onset is not known. This form of seizure was formerly commonly called grand mal seizure.
+synonym: "Bilateral convulsive seizures" EXACT []
+synonym: "Generalised convulsion" EXACT uk_spelling []
+synonym: "Generalised tonic-clonic seizure (without specification of onset)" EXACT []
+synonym: "Generalized convulsion" EXACT []
+synonym: "Generalized tonic-clonic seizure (without specification of onset)" EXACT []
+synonym: "Grand mal" EXACT []
+synonym: "Grand mal seizures" EXACT layperson []
+synonym: "Seizures, tonic-clonic" EXACT []
+synonym: "Tonic-clonic convulsion" EXACT [https://orcid.org/0000-0002-5316-1399]
+synonym: "Tonic-clonic convulsions" EXACT plural_form [https://orcid.org/0000-0002-5316-1399]
+xref: SNOMEDCT_US:54200006
+xref: UMLS:C0494475
+is_a: HP:0001250 ! Seizure
+
+[Term]
+id: HP:0002118
+name: Abnormal cerebral ventricle morphology
+def: "Any structural abnormality of the cerebral ventricles." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the cerebral ventricles" EXACT []
+xref: UMLS:C4025724
+is_a: HP:0012443 ! Abnormal brain morphology
+
+[Term]
+id: HP:0002157
+name: Azotemia
+def: "An increased concentration of nitrogen compounds in the blood." [HPO_CONTRIBUTOR:gcarletti]
+comment: Abnormal levels of nitrogen-containing compounds, such as urea and creatinine.
+synonym: "Azotaemia" EXACT []
+xref: SNOMEDCT_US:445009001
+xref: UMLS:C0242528
+is_a: HP:0004364 ! Abnormal circulating nitrogen compound concentration
+
+[Term]
+id: HP:0002167
+name: Abnormal speech pattern
+def: "An abnormality in the sound (volume) or cadence (rate) of speech." []
+comment: The term Abnormal speech pattern includes both psychiatric and neurological conditions that affect the rate, rhythm, and volume of expressed speech.
+synonym: "Abnormal speech" EXACT []
+synonym: "Abnormal vocalisation" EXACT uk_spelling []
+synonym: "Abnormal vocalization" EXACT []
+synonym: "Abnormality of speech or vocalization" EXACT []
+xref: UMLS:C0037822
+is_a: HP:4000072 ! Abnormal language feature
+property_value: terms:contributor https://orcid.org/0000-0001-8430-6039
+property_value: terms:contributor https://orcid.org/0000-0002-2592-4715
+property_value: terms:contributor https://orcid.org/0000-0002-9593-5508
+property_value: terms:contributor https://orcid.org/0000-0003-3777-1389
+
+[Term]
+id: HP:0002194
+name: Delayed gross motor development
+alt_id: HP:0006905
+alt_id: HP:0007046
+alt_id: HP:0008973
+def: "A type of motor delay characterized by a delay in acquiring the ability to control the large muscles of the body for walking, running, sitting, and crawling." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Delayed attainment of gross motor milestones" EXACT []
+synonym: "Delayed attainment of gross motor skills" EXACT []
+synonym: "Delayed development of gross motor milestones" EXACT []
+synonym: "Delayed development of gross motor skills" EXACT []
+synonym: "Delayed gross motor milestones" EXACT []
+synonym: "Delayed gross motor skills" EXACT []
+synonym: "Delayed motor skills" EXACT layperson []
+synonym: "Developmental delay, gross motor" EXACT []
+synonym: "Gross motor delay" EXACT []
+synonym: "Limited gross motor development" EXACT []
+synonym: "Limited gross motor skills" EXACT []
+xref: SNOMEDCT_US:430099007
+xref: UMLS:C1837658
+is_a: HP:0001270 ! Motor delay
+
+[Term]
+id: HP:0002197
+name: Generalized-onset seizure
+alt_id: HP:0002409
+alt_id: HP:0007114
+alt_id: HP:0007339
+def: "A generalized-onset seizure is a type of seizure originating at some point within, and rapidly engaging, bilaterally distributed networks. The networks may include cortical and subcortical structures but not necessarily the entire cortex." [https://orcid.org/0000-0002-0736-9199, PMID:20196795, PMID:23739099, PMID:28276060, PMID:28276064, PMID:6790275]
+comment: in 2017 the ILAE Commission for Classification and Terminology recommended classifying a seizure as having focal or generalized onset only when there is a high degree of confidence (over 80%, arbitrarily chosen to parallel the usual allowable beta error) in the accuracy of this determination. Classifying a seizure as having apparently generalized onset does not rule out a focal-onset obscured by limitations of our current clinical methods.
+synonym: "Generalised onset seizure" EXACT uk_spelling []
+synonym: "Generalised seizures" EXACT uk_spelling []
+synonym: "Generalised-onset seizure" EXACT uk_spelling []
+synonym: "Generalized onset seizure" EXACT []
+synonym: "Generalized seizures" EXACT plural_form []
+synonym: "Generalized-onset seizures" EXACT plural_form []
+synonym: "Primary generalised seizure" EXACT uk_spelling []
+synonym: "Primary generalized seizure" EXACT []
+xref: SNOMEDCT_US:246545002
+xref: UMLS:C0234533
+xref: UMLS:C1833488
+is_a: HP:0001250 ! Seizure
+
+[Term]
+id: HP:0002355
+name: obsolete Difficulty walking
+is_obsolete: true
+replaced_by: HP:0001288
+
+[Term]
+id: HP:0002463
+name: Language impairment
+def: "Language impairment is a deficit in comprehension or production of language that includes reduced vocabulary, limited sentence structure, or impairments in written or spoken communication. Language abilities are substantially and quantifiably below age expectations." []
+synonym: "Language disorder" EXACT [https://orcid.org/0000-0001-8430-6039, https://orcid.org/0000-0002-2592-4715, https://orcid.org/0000-0002-9593-5508, https://orcid.org/0000-0003-3777-1389]
+xref: SNOMEDCT_US:62305002
+xref: UMLS:C0023015
+is_a: HP:0034434 ! Abnormal communication
+property_value: terms:contributor https://orcid.org/0000-0001-8430-6039
+property_value: terms:contributor https://orcid.org/0000-0002-2592-4715
+property_value: terms:contributor https://orcid.org/0000-0002-9593-5508
+property_value: terms:contributor https://orcid.org/0000-0003-3777-1389
+
+[Term]
+id: HP:0002522
+name: Areflexia of lower limbs
+def: "Inability to elicit tendon reflexes in the lower limbs." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Absent lower limb tendon reflexes" EXACT []
+synonym: "Areflexia in lower limbs" EXACT []
+synonym: "Areflexia of the lower limbs" EXACT []
+synonym: "Areflexia, lower limbs" EXACT []
+xref: UMLS:C1856694
+is_a: HP:0001284 ! Areflexia
+is_a: HP:0002814 ! Abnormality of the lower limb
+
+[Term]
+id: HP:0002650
+name: Scoliosis
+alt_id: HP:0002770
+alt_id: HP:0003303
+alt_id: HP:0003317
+alt_id: HP:0003415
+def: "The presence of an abnormal lateral curvature of the spine." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Cobb angle greater than ten degrees" RELATED []
+xref: Fyler:4160
+xref: SNOMEDCT_US:111266001
+xref: SNOMEDCT_US:64217002
+xref: UMLS:C0037932
+xref: UMLS:C0700208
+is_a: HP:0010674 ! Abnormal curvature of the vertebral column
+
+[Term]
+id: HP:0002683
+name: Abnormal calvaria morphology
+alt_id: HP:0002648
+def: "Abnormality of the morphology (structure) of the calvaria (skullcap), that is, of that part of the skull that is made up of the superior portions of the frontal bone, occipital bone, and parietal bones and covers the cranial cavity that contains the brain." [https://orcid.org/0000-0002-0736-9199]
+comment: The calvaria, or skull cap, is the upper part of the skull (cranium) and comprises the frontal, occipital and right and left parietal bones. Occasionally, calvaria is misspelled as 'calvarium' in the medical literature.
+synonym: "Abnormality of calvarium" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of cranial vault" EXACT [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of cranium" BROAD layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of the calvaria" EXACT []
+synonym: "Abnormality of the shape of calvarium" EXACT []
+synonym: "Abnormality of the skull cap" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of the skullcap" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: UMLS:C4025691
+xref: UMLS:C4280561
+is_a: HP:0000929 ! Abnormal skull morphology
+
+[Term]
+id: HP:0002813
+name: Abnormal limb bone morphology
+def: "Any abnormality of bones of the arms or legs." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal shape of limb bone" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of limb bone morphology" EXACT []
+synonym: "Arm and/or leg bone differences" EXACT layperson []
+synonym: "Limb abnormality" EXACT layperson []
+xref: UMLS:C4082761
+is_a: HP:0011844 ! Abnormal appendicular skeleton morphology
+is_a: HP:0040068 ! Abnormality of limb bone
+
+[Term]
+id: HP:0002814
+name: Abnormality of the lower limb
+def: "An abnormality of the leg." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormality of the leg" EXACT []
+synonym: "Abnormality of the lower limb" EXACT layperson []
+synonym: "Lower limb deformities" EXACT layperson []
+xref: SNOMEDCT_US:449715001
+xref: UMLS:C1096086
+is_a: HP:0040064 ! Abnormality of limbs
+
+[Term]
+id: HP:0002900
+name: Hypokalemia
+def: "An abnormally decreased potassium concentration in the blood." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Low blood potassium levels" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+xref: SNOMEDCT_US:166690008
+xref: SNOMEDCT_US:43339004
+xref: UMLS:C0020621
+is_a: HP:0011042 ! Abnormal circulating potassium concentration
+
+[Term]
+id: HP:0002921
+name: Abnormal cerebrospinal fluid morphology
+def: "An abnormality of the cerebrospinal fluid (CSF)." [https://orcid.org/0000-0002-0736-9199]
+comment: The cerebrospinal fluid (CSF) is secreted by the choroid plexus, and flows uninterrupted throughout the central nervous system (the central cerebrospinal canal of the spinal cord and through the four interconnected cerebral ventricles in the brain).
+synonym: "Abnormal CSF findings" EXACT abbreviation []
+synonym: "Abnormality of the cerebrospinal fluid" EXACT []
+synonym: "Abnormality of the CSF" EXACT abbreviation []
+xref: UMLS:C0151583
+is_a: HP:0002011 ! Morphological central nervous system abnormality
+
+[Term]
+id: HP:0002977
+name: Aplasia/Hypoplasia involving the central nervous system
+alt_id: HP:0001323
+def: "Absence or underdevelopment of tissue in the central nervous system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Absent/underdeveloped central nervous system tissue" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Aplasia/Hypoplasia involving the CNS" EXACT abbreviation []
+xref: UMLS:C4025665
+is_a: HP:0002011 ! Morphological central nervous system abnormality
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-31T05:13:00Z
+
+[Term]
+id: HP:0003011
+name: Abnormality of the musculature
+alt_id: HP:0003197
+alt_id: HP:0003708
+alt_id: HP:0040290
+def: "Abnormality originating in one or more muscles, i.e., of the set of muscles of body." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Muscular abnormality" EXACT layperson []
+xref: UMLS:C4021745
+is_a: HP:0033127 ! Abnormality of the musculoskeletal system
+
+[Term]
+id: HP:0003111
+name: Abnormal blood ion concentration
+alt_id: HP:0003253
+def: "Abnormality of the homeostasis (concentration) of a monoatomic ion." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of ion homeostasis" EXACT []
+synonym: "Electrolyte disorders" EXACT layperson []
+synonym: "Electrolyte disturbance" EXACT []
+xref: SNOMEDCT_US:237840007
+xref: UMLS:C1704431
+xref: UMLS:C4025654
+is_a: HP:0032180 ! Abnormal circulating metabolite concentration
+
+[Term]
+id: HP:0003438
+name: Absent Achilles reflex
+alt_id: HP:0007032
+alt_id: HP:0007241
+def: "Absence of the Achilles reflex (also known as the ankle jerk reflex), which can normally be elicited by tapping the tendon is tapped while the foot is dorsiflexed." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Absent ankle reflexes" EXACT layperson []
+xref: SNOMEDCT_US:274818004
+xref: UMLS:C0558845
+is_a: HP:0200101 ! Decreased/absent ankle reflexes
+
+[Term]
+id: HP:0003808
+name: Abnormal muscle tone
+synonym: "Abnormal muscle tone" EXACT layperson []
+xref: UMLS:C0852413
+is_a: HP:0011804 ! Abnormal muscle physiology
+
+[Term]
+id: HP:0004322
+name: Short stature
+alt_id: HP:0001509
+alt_id: HP:0003501
+alt_id: HP:0003507
+alt_id: HP:0003512
+alt_id: HP:0003518
+alt_id: HP:0003519
+alt_id: HP:0008871
+alt_id: HP:0008882
+alt_id: HP:0008888
+alt_id: HP:0008913
+def: "A height below that which is expected according to age and gender norms. Although there is no universally accepted definition of short stature, many refer to \"short stature\" as height more than 2 standard deviations below the mean for age and gender (or below the 3rd percentile for age and gender dependent norms)." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Decreased body height" EXACT layperson []
+synonym: "Height less than 3rd percentile" EXACT []
+synonym: "Short stature" EXACT layperson []
+synonym: "Small stature" EXACT layperson []
+synonym: "Stature below 3rd percentile" EXACT []
+xref: SNOMEDCT_US:237836003
+xref: UMLS:C0349588
+is_a: HP:0000002 ! Abnormality of body height
+is_a: HP:0001510 ! Growth delay
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-02-27T03:19:00Z
+
+[Term]
+id: HP:0004328
+name: Abnormal anterior eye segment morphology
+def: "An abnormality of the anterior segment of the eyeball (which comprises the structures in front of the vitreous humor: the cornea, iris, ciliary body, and lens)." [https://orcid.org/0000-0002-0736-9199]
+comment: The anterior segment comprises the structures in front of the vitreous humor: the cornea, iris, ciliary body, and lens.
+synonym: "Abnormal anterior segment morphology" EXACT []
+synonym: "Abnormality of the anterior segment of the eye" EXACT []
+synonym: "Abnormality of the anterior segment of the eyeball" EXACT []
+synonym: "Abnormality of the anterior segment of the globe" EXACT []
+xref: UMLS:C4025355
+is_a: HP:0012372 ! Abnormal eye morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-02-27T04:23:00Z
+
+[Term]
+id: HP:0004334
+name: Dermal atrophy
+alt_id: HP:0000985
+alt_id: HP:0001077
+def: "Partial or complete wasting (atrophy) of the skin." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Atrophic skin" EXACT []
+synonym: "Skin atrophy" EXACT []
+synonym: "Skin degeneration" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: MEDDRA:10040799 "Skin atrophy"
+xref: SNOMEDCT_US:399979006
+xref: SNOMEDCT_US:400190005
+xref: UMLS:C0151514
+is_a: HP:0008065 ! Aplasia/Hypoplasia of the skin
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-04T06:24:00Z
+
+[Term]
+id: HP:0004364
+name: Abnormal circulating nitrogen compound concentration
+def: "Any deviation from the normal concentration of a nitrogen compound in the blood circulation." [HPO_CONTRIBUTOR:gcarletti]
+comment: Ammonia (NH3), one of the most clinically important nitrogen compounds in human metabolism, is a substance containing nitrogen resulting from the catabolism of protein. It is converted to the less toxic substance urea prior to excretion in urine.
+xref: UMLS:C4025336
+is_a: HP:0430071 ! Abnormal circulating organic compound concentration
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-17T04:51:00Z
+
+[Term]
+id: HP:0004482
+name: Relative macrocephaly
+alt_id: HP:0000257
+alt_id: HP:0001364
+def: "A relatively mild degree of macrocephaly in which the head circumference is not above two standard deviations from the mean, but appears dysproportionately large when other factors such as body stature are taken into account." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Disproportionately large head" EXACT []
+synonym: "Macrocephaly, relative" EXACT []
+synonym: "Relatively large head" EXACT layperson []
+xref: SNOMEDCT_US:3961000119101
+xref: UMLS:C1849075
+is_a: HP:0000256 ! Macrocephaly
+
+[Term]
+id: HP:0005120
+name: Abnormal cardiac atrium morphology
+def: "Any structural abnormality of a cardiac atrium." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cardiac atrium morphology" EXACT []
+synonym: "Abnormality of heart atrium" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: UMLS:C4025246
+is_a: HP:0001627 ! Abnormal heart morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-26T04:12:00Z
+
+[Term]
+id: HP:0007359
+name: Focal-onset seizure
+alt_id: HP:0002358
+alt_id: HP:0040168
+def: "A focal-onset seizure is a type of seizure originating within networks limited to one hemisphere. They may be discretely localized or more widely distributed, and may originate in subcortical structures." [HPO_CONTRIBUTOR:jalbers, PMID:28276060, PMID:28276064]
+comment: In 2017 the ILAE Commission for Classification and Terminology recommended classifying a seizure as having focal or generalized onset only when there is a high degree of confidence (>80%, arbitrarily chosen to parallel the usual allowable beta error) in the accuracy of this determination; see Dialeptic seizure.
+synonym: "Focal onset seizure" EXACT []
+synonym: "Focal seizure" EXACT []
+synonym: "Focal seizures" EXACT plural_form []
+synonym: "Focal-onset seizures" EXACT plural_form []
+synonym: "Partial seizure" EXACT []
+synonym: "Partial seizures" EXACT plural_form []
+synonym: "Seizure affecting one half of brain" EXACT layperson [https://orcid.org/0000-0002-6548-5200]
+xref: SNOMEDCT_US:29753000
+xref: UMLS:C0751495
+is_a: HP:0001250 ! Seizure
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-31T05:27:00Z
+
+[Term]
+id: HP:0007364
+name: Aplasia/Hypoplasia of the cerebrum
+synonym: "Absent/small cerebrum" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Absent/underdeveloped cerebrum" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+xref: UMLS:C4024902
+is_a: HP:0002060 ! Abnormal cerebral morphology
+is_a: HP:0002977 ! Aplasia/Hypoplasia involving the central nervous system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-03-31T05:43:00Z
+
+[Term]
+id: HP:0008065
+name: Aplasia/Hypoplasia of the skin
+synonym: "Absent/small skin" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Absent/underdeveloped skin" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: UMLS:C4024737
+is_a: HP:0011355 ! Localized skin lesion
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-04-02T03:44:00Z
+
+[Term]
+id: HP:0009121
+name: Abnormal axial skeleton morphology
+def: "An abnormality of the axial skeleton, which comprises the skull, the vertebral column, the ribs and the sternum." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of the axial skeleton" RELATED []
+xref: UMLS:C4020785
+xref: UMLS:C4024586
+is_a: HP:0011842 ! Abnormal skeletal morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2008-04-05T11:16:00Z
+
+[Term]
+id: HP:0010438
+name: Abnormal ventricular septum morphology
+alt_id: HP:0001628
+def: "A structural abnormality of the interventricular septum." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal interventricular septum morphology" EXACT [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of the ventricular septum" EXACT []
+synonym: "Ventricular septum abnormality" EXACT []
+xref: Fyler:1815
+xref: UMLS:C4021264
+is_a: HP:0001671 ! Abnormal cardiac septum morphology
+is_a: HP:0001713 ! Abnormal cardiac ventricle morphology
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2009-07-27T11:59:56Z
+
+[Term]
+id: HP:0010647
+name: Abnormal elasticity of skin
+def: "Any abnormal increase or reduction in skin elasticity." [https://orcid.org/0000-0003-1773-4011]
+xref: UMLS:C4023760
+is_a: HP:0011121 ! Abnormal skin morphology
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2010-02-23T11:42:34Z
+
+[Term]
+id: HP:0010674
+name: Abnormal curvature of the vertebral column
+def: "The presence of an abnormal curvature of the vertebral column." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal curve of the backbone" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Abnormal curve of the spine" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Abnormal curving of the spine" EXACT []
+synonym: "Abnormality of the curvature of the vertebral column" EXACT []
+synonym: "Curvature of spine" EXACT []
+synonym: "Curved spine" EXACT []
+xref: UMLS:C4023747
+is_a: HP:0000925 ! Abnormality of the vertebral column
+property_value: dc:creator "sandra1" xsd:string
+creation_date: 2010-02-27T06:28:19Z
+
+[Term]
+id: HP:0010929
+name: Abnormal blood cation concentration
+def: "An abnormality of cation homeostasis." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cation homeostasis" EXACT []
+xref: UMLS:C4023646
+is_a: HP:0003111 ! Abnormal blood ion concentration
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-01-06T10:36:04Z
+
+[Term]
+id: HP:0010930
+name: Abnormal blood monovalent inorganic cation concentration
+def: "An abnormality of monovalent inorganic cation homeostasis." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of monovalent inorganic cation homeostasis" EXACT []
+xref: UMLS:C4023645
+is_a: HP:0010929 ! Abnormal blood cation concentration
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-01-06T10:38:38Z
+
+[Term]
+id: HP:0010935
+name: Abnormality of the upper urinary tract
+def: "An abnormality of the upper urinary tract." [https://orcid.org/0000-0002-0736-9199]
+comment: The upper urinary tract is a subdivision of urinary system which consists of the kidney and the ureters.
+synonym: "Abnormality of the upper urinary tract" EXACT layperson []
+xref: UMLS:C4023641
+is_a: HP:0000079 ! Abnormality of the urinary system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-01-16T11:37:29Z
+
+[Term]
+id: HP:0011025
+name: Abnormal cardiovascular system physiology
+def: "Abnormal functionality of the cardiovascular system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cardiovascular system physiology" EXACT []
+xref: UMLS:C4023587
+is_a: HP:0001626 ! Abnormality of the cardiovascular system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-03-03T10:23:19Z
+
+[Term]
+id: HP:0011042
+name: Abnormal circulating potassium concentration
+def: "An abnormal concentration of potassium." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal blood K concentration" EXACT abbreviation []
+synonym: "Abnormal blood potassium concentration" EXACT []
+synonym: "Abnormality of potassium homeostasis" EXACT []
+xref: UMLS:C4023575
+is_a: HP:0010930 ! Abnormal blood monovalent inorganic cation concentration
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-03-09T11:00:32Z
+
+[Term]
+id: HP:0011121
+name: Abnormal skin morphology
+def: "Any morphological abnormality of the skin." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal skin morphology" EXACT [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormal skin structure" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of skin morphology" EXACT []
+xref: Fyler:4133
+xref: UMLS:C4023528
+is_a: HP:0000951 ! Abnormality of the skin
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2011-06-12T10:03:23Z
+
+[Term]
+id: HP:0011297
+name: Abnormal digit morphology
+def: "A morphological abnormality of a digit, i.e., of a finger or toe." [https://orcid.org/0000-0002-0736-9199]
+subset: hposlim_core
+synonym: "Abnormality of digit" EXACT []
+synonym: "Abnormality of fingers or toes" EXACT layperson []
+synonym: "Digital anomalies" EXACT []
+xref: UMLS:C3550704
+is_a: HP:0002813 ! Abnormal limb bone morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-02-11T07:16:22Z
+
+[Term]
+id: HP:0011329
+name: Abnormality of cranial sutures
+def: "Any anomaly of a cranial suture, that is one of the six membrane-covered openings in the incompletely ossified skull of the fetus or newborn infant." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of cranial sutures" EXACT layperson []
+synonym: "Abnormality of the bregma sutures" EXACT []
+synonym: "Abnormality of the calvarium sutures" EXACT []
+synonym: "Abnormality of the cranial sutures" EXACT []
+synonym: "Abnormality of the skull suture" EXACT []
+xref: UMLS:C4023412
+is_a: HP:0000235 ! Abnormal cranial suture/fontanelle morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-02-25T03:33:56Z
+
+[Term]
+id: HP:0011355
+name: Localized skin lesion
+def: "A lesion of the skin that is located in a specific region rather than being generalized." [https://orcid.org/0000-0003-1773-4011]
+synonym: "Localised skin lesion" EXACT uk_spelling []
+synonym: "Localized skin lesion" EXACT layperson []
+xref: UMLS:C0850826
+is_a: HP:0011121 ! Abnormal skin morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-03-01T02:37:43Z
+
+[Term]
+id: HP:0011389
+name: Functional abnormality of the inner ear
+def: "An abnormality of the function of the inner ear." [HPO_CONTRIBUTOR:DDD_dfitzpatrick]
+comment: The inner ear comprises the cochlea, three semicircular canals and the vestibule (labyrinth), and is directly responsible for hearing. Additionally, the vestibule and semicircular canals function to maintain balance or equilibrium.
+synonym: "Functional abnormality of the inner ear" EXACT layperson []
+xref: UMLS:C4023382
+is_a: HP:0031704 ! Abnormal ear physiology
+property_value: terms:creator https://orcid.org/0000-0002-6996-5279
+creation_date: 2012-03-09T04:58:30Z
+
+[Term]
+id: HP:0011442
+name: Abnormal central motor function
+def: "An anomaly of the control or production of movement in the central nervous system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of central motor function" EXACT []
+xref: UMLS:C4023354
+is_a: HP:0012638 ! Abnormal nervous system physiology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-03-18T02:29:04Z
+
+[Term]
+id: HP:0011443
+name: Abnormality of coordination
+synonym: "Abnormality of coordination" EXACT layperson []
+synonym: "Coordination issue" EXACT layperson []
+xref: UMLS:C4023353
+is_a: HP:0011442 ! Abnormal central motor function
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-03-18T02:40:46Z
+
+[Term]
+id: HP:0011446
+name: Abnormality of mental function
+def: "Cognitive, psychiatric, or memory anomaly." []
+comment: This includes abnormalities in speech, mood, emotions, behavior, and cognition.
+synonym: "Abnormality of higher mental function" EXACT []
+xref: UMLS:C4023352
+is_a: HP:0012638 ! Abnormal nervous system physiology
+property_value: terms:contributor https://orcid.org/0000-0001-7062-8192
+property_value: terms:contributor https://orcid.org/0000-0001-7941-2961
+property_value: terms:contributor https://orcid.org/0000-0001-9221-9226
+property_value: terms:contributor https://orcid.org/0000-0002-0183-1637
+property_value: terms:contributor https://orcid.org/0000-0003-1785-7126
+property_value: terms:contributor https://orcid.org/0000-0003-2291-6952
+property_value: terms:contributor https://orcid.org/0000-0003-4958-6025
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-03-18T04:23:59Z
+
+[Term]
+id: HP:0011458
+name: Abdominal symptom
+def: "A subjective manifestation of disease localized to the abdomen." []
+xref: UMLS:C0740651
+is_a: HP:0025032 ! Abnormality of digestive system physiology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-03-25T05:35:45Z
+
+[Term]
+id: HP:0011675
+name: Arrhythmia
+alt_id: HP:0001656
+alt_id: HP:0001661
+alt_id: HP:0001665
+alt_id: HP:0001666
+alt_id: HP:0001675
+alt_id: HP:0001687
+alt_id: HP:0001721
+alt_id: HP:0004351
+alt_id: HP:0005158
+def: "Any cardiac rhythm other than the normal sinus rhythm. Such a rhythm may be either of sinus or ectopic origin and either regular or irregular. An arrhythmia may be due to a disturbance in impulse formation or conduction or both." [HPO_CONTRIBUTOR:DDD_dbrown, PMID:19063792]
+synonym: "Abnormal heart rate" EXACT layperson []
+synonym: "Arrhythmias" EXACT []
+synonym: "Cardiac arrhythmia" EXACT []
+synonym: "Cardiac arrhythmias" EXACT []
+synonym: "Cardiac rhythm disturbances" EXACT []
+synonym: "Heart rhythm disorders" EXACT layperson []
+synonym: "Irregular heart beat" EXACT layperson []
+synonym: "Irregular heartbeat" EXACT layperson []
+xref: SNOMEDCT_US:102594003
+xref: SNOMEDCT_US:44808001
+xref: SNOMEDCT_US:698247007
+xref: UMLS:C0003811
+xref: UMLS:C0264886
+xref: UMLS:C0522055
+xref: UMLS:C0855329
+xref: UMLS:C1832603
+xref: UMLS:C1842820
+is_a: HP:0030956 ! Abnormality of cardiovascular system electrophysiology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-04-09T12:47:32Z
+
+[Term]
+id: HP:0011729
+name: Abnormality of joint mobility
+def: "An abnormality in the range and ease of motion of joints across their normal range." [https://orcid.org/0000-0002-0736-9199]
+xref: UMLS:C4023216
+is_a: HP:0034430 ! Abnormal joint physiology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-04-18T07:09:28Z
+
+[Term]
+id: HP:0011804
+name: Abnormal muscle physiology
+def: "A functional abnormality of a skeletal muscle." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of muscle physiology" EXACT []
+synonym: "Issue with muscle function" EXACT layperson []
+xref: UMLS:C4023182
+is_a: HP:0003011 ! Abnormality of the musculature
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-04-25T02:00:15Z
+
+[Term]
+id: HP:0011842
+name: Abnormal skeletal morphology
+def: "An abnormality of the form, structure, or size of the skeletal system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of skeletal morphology" EXACT []
+synonym: "Abnormally shaped skeletal" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: UMLS:C4023165
+is_a: HP:0000924 ! Abnormality of the skeletal system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-05-07T08:08:37Z
+
+[Term]
+id: HP:0011843
+name: Abnormal musculoskeletal physiology
+def: "An abnormality of the function of the skeletal system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of musculoskeletal physiology" EXACT []
+xref: UMLS:C4023164
+is_a: HP:0033127 ! Abnormality of the musculoskeletal system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-05-07T08:09:43Z
+
+[Term]
+id: HP:0011844
+name: Abnormal appendicular skeleton morphology
+def: "An abnormality of the appendicular skeletal system, consisting of the of the limbs, shoulder and pelvic girdles." [https://orcid.org/0000-0002-0736-9199]
+xref: UMLS:C4023163
+is_a: HP:0011842 ! Abnormal skeletal morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-05-07T08:12:26Z
+
+[Term]
+id: HP:0011968
+name: Feeding difficulties
+def: "Impaired ability to eat related to problems gathering food and getting ready to suck, chew, or swallow it." [https://orcid.org/0000-0002-6647-5493, PMID:34006516]
+comment: Difficulties with eating and drinking, resulting in decreased oral nutrition
+subset: hposlim_core
+synonym: "Decreased oral intake" EXACT []
+synonym: "Feeding difficulties" EXACT layperson []
+synonym: "Feeding problems" EXACT layperson []
+synonym: "Poor feeding" EXACT layperson []
+xref: SNOMEDCT_US:78164000
+xref: UMLS:C0232466
+is_a: HP:0011458 ! Abdominal symptom
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-07-18T10:25:05Z
+
+[Term]
+id: HP:0011994
+name: Abnormal atrial septum morphology
+def: "An abnormality of the interatrial septum." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal interatrial septum morphology" EXACT [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of the atrial septum" EXACT []
+xref: Fyler:2002
+xref: SNOMEDCT_US:253363004
+xref: UMLS:C0344722
+is_a: HP:0001671 ! Abnormal cardiac septum morphology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2012-07-19T11:34:27Z
+
+[Term]
+id: HP:0012210
+name: Abnormal renal morphology
+alt_id: HP:0000792
+alt_id: HP:0004726
+alt_id: HP:0004735
+alt_id: HP:0008712
+def: "Any structural anomaly of the kidney." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal kidney morphology" EXACT [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormally shaped kidney" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Kidney malformation" EXACT layperson []
+synonym: "Kidney structure issue" EXACT layperson []
+synonym: "Renal malformation" EXACT []
+synonym: "Structural anomalies of the renal tract" EXACT []
+synonym: "Structural kidney abnormalities" EXACT layperson []
+synonym: "Structural renal anomalies" EXACT []
+xref: Fyler:4512
+xref: SNOMEDCT_US:44513007
+xref: UMLS:C0266292
+is_a: HP:0000077 ! Abnormality of the kidney
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2013-03-14T07:41:11Z
+
+[Term]
+id: HP:0012372
+name: Abnormal eye morphology
+alt_id: HP:0000489
+alt_id: HP:0012374
+def: "A structural anomaly of the globe of the eye, or bulbus oculi." [https://orcid.org/0000-0002-0736-9199]
+comment: previously: Abnormal globe morphology
+synonym: "Abnormal eye structure" EXACT layperson []
+synonym: "Abnormality of the globe" EXACT []
+synonym: "Abnormally shaped eye" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+xref: Fyler:4863
+xref: UMLS:C4022925
+is_a: HP:0000478 ! Abnormality of the eye
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2013-10-13T03:44:43Z
+
+[Term]
+id: HP:0012373
+name: Abnormal eye physiology
+def: "A functional anomaly of the eye." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal eye physiology" EXACT layperson []
+synonym: "Abnormal vision physiology" BROAD []
+xref: UMLS:C4022924
+is_a: HP:0000478 ! Abnormality of the eye
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2013-10-13T03:45:37Z
+
+[Term]
+id: HP:0012443
+name: Abnormal brain morphology
+def: "A structural abnormality of the brain, which has as its parts the forebrain, midbrain, and hindbrain." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal shape of brain" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of brain morphology" EXACT []
+synonym: "Abnormality of the brain" EXACT layperson []
+xref: UMLS:C4021085
+is_a: HP:0002011 ! Morphological central nervous system abnormality
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2013-11-23T02:38:00Z
+
+[Term]
+id: HP:0012547
+name: Abnormal involuntary eye movements
+def: "Anomalous movements of the eyes that occur without the subject wanting them to happen." [https://orcid.org/0000-0002-0736-9199]
+xref: UMLS:C4022855
+is_a: HP:0000496 ! Abnormality of eye movement
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2013-12-21T10:37:42Z
+
+[Term]
+id: HP:0012638
+name: Abnormal nervous system physiology
+def: "A functional anomaly of the nervous system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormality of nervous system physiology" EXACT []
+xref: UMLS:C4022811
+is_a: HP:0000707 ! Abnormality of the nervous system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2014-01-19T08:02:46Z
+
+[Term]
+id: HP:0012639
+name: Abnormal nervous system morphology
+def: "A structural anomaly of the nervous system." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal shape of nervous system" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of nervous system morphology" EXACT []
+xref: Fyler:4135
+xref: Fyler:4300
+xref: UMLS:C4022810
+is_a: HP:0000707 ! Abnormality of the nervous system
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2014-01-19T08:03:08Z
+
+[Term]
+id: HP:0012758
+name: Neurodevelopmental delay
+def: "Neurodevelopmental delay (NDD) refers to delays in the maturation of the brain and central nervous system; infants and young children with NDD may experience delays in the development of one or more skills including gross motor abilities, fine-motor coordination, language abilities and ability to solve increasingly complex problems." [https://orcid.org/0000-0002-6670-9157, PMID:31783983]
+comment: Though the definitions of NDD vary broadly in the literature, all are used to signify a delay in one or more developmental domains compared to typical development.
+synonym: "NDD" EXACT abbreviation []
+xref: UMLS:C4022738
+is_a: HP:0012759 ! Neurodevelopmental abnormality
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2014-04-03T12:16:19Z
+
+[Term]
+id: HP:0012759
+name: Neurodevelopmental abnormality
+def: "A deviation from normal of the neurological development of a child, which may include any or all of the aspects of the development of personal, social, gross or fine motor, and cognitive abilities." [HPO_CONTRIBUTOR:KI_phemming]
+comment: This term should be used to describe abnormalities with onset in the developmental period.
+xref: UMLS:C4022737
+is_a: HP:0012638 ! Abnormal nervous system physiology
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+creation_date: 2014-04-03T12:20:28Z
+
+[Term]
+id: HP:0025031
+name: Abnormality of the digestive system
+comment: Any anomaly of the digestive system, a collection of organs that is made up of the gastrointestinal tract and the liver, pancreas, and gallbladder. The gastrointestinal tract is a series of hollow organs joined in a long, twisting tube from the mouth to the anus, including the mouth, esophagus, stomach, small intestine, large intestine and anus.
+is_a: HP:0000118 ! Phenotypic abnormality
+property_value: dc:date "2016-08-27T13:44:32Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0025032
+name: Abnormality of digestive system physiology
+def: "A functional anomaly of the digestive system." []
+is_a: HP:0025031 ! Abnormality of the digestive system
+property_value: dc:date "2016-08-27T13:58:05Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0025783
+name: Diagnostic behavioral phenotype
+def: "The Human Phenotype Ontology provides terms to describe specific phenotypic abnormalities rather than disease diagnoses. Nevertheless, it is common for descriptions such as 'Autism' to be used to describe individuals affected with Mendelian forms of neurodevelopmental disease and many other conditions. If possible, we recommend annotation using specific terms in other branchs of the Atypical behavior subontology, but if this is not possible, then terms from this branch may be used." []
+is_a: HP:0000708 ! Atypical behavior
+property_value: dc:creator https://orcid.org/0000-0002-0736-9199
+property_value: dc:date "2024-08-03T10:05:59Z" xsd:dateTime
+
+[Term]
+id: HP:0025792
+name: Abnormal cognitive process
+is_a: HP:0011446 ! Abnormality of mental function
+property_value: dc:creator https://orcid.org/0000-0002-0736-9199
+property_value: dc:date "2024-08-07T17:25:08Z" xsd:dateTime
+
+[Term]
+id: HP:0030680
+name: Abnormal cardiovascular system morphology
+alt_id: HP:0001632
+alt_id: HP:0002564
+alt_id: HP:0002565
+def: "Any structural anomaly of the heart and blood vessels." []
+synonym: "Abnormality of cardiovascular system morphology" EXACT []
+synonym: "Cardiovascular malformations" EXACT []
+xref: UMLS:C4049796
+is_a: HP:0001626 ! Abnormality of the cardiovascular system
+
+[Term]
+id: HP:0030956
+name: Abnormality of cardiovascular system electrophysiology
+def: "An anomaly of the electrical conduction physiology of the heart." []
+is_a: HP:0011025 ! Abnormal cardiovascular system physiology
+property_value: dc:date "2017-03-17T17:47:04Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0031704
+name: Abnormal ear physiology
+def: "Any functional anomaly of the ear." []
+is_a: HP:0000598 ! Abnormality of the ear
+property_value: dc:date "2017-12-18T00:20:24Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0031816
+name: Abnormal oral morphology
+def: "Any structural anomaly of the mouth, which is also known as the oral cavity." []
+is_a: HP:0000153 ! Abnormality of the mouth
+property_value: dc:date "2018-04-29T14:55:47Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0031826
+name: Abnormal reflex
+def: "Any anomaly of a reflex, i.e., of an automatic response mediated by the nervous system (a reflex does not need the intervention of conscious thought to occur)." []
+is_a: HP:0100022 ! Abnormality of movement
+property_value: dc:date "2018-05-02T01:05:40Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0031936
+name: Delayed ability to walk
+def: "A failure to achieve the ability to walk at an appropriate developmental stage. Most children learn to walk in a series of stages, and learn to walk short distances independently between 12 and 15 months." []
+synonym: "Delayed walking" EXACT []
+is_a: HP:0002194 ! Delayed gross motor development
+property_value: dc:date "2018-07-04T21:00:51Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0032180
+name: Abnormal circulating metabolite concentration
+def: "An abnormal level of an analyte measured in the blood." []
+is_a: HP:0001939 ! Abnormality of metabolism/homeostasis
+property_value: dc:date "2019-01-12T13:45:59Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0033127
+name: Abnormality of the musculoskeletal system
+def: "An anomaly of the musculoskeletal system, which consists of the bones of the skeleton, muscles, cartilage, tendons, ligaments, joints, and other connective tissue. The musculoskeletal system supports the weight of the body, maintains body position and produces movements of the body or of parts of the body." []
+is_a: HP:0000118 ! Phenotypic abnormality
+property_value: dc:date "2020-09-05T13:35:03Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0034345
+name: Mendelian inheritance
+def: "A mode of inheritance of diseases whose pathophysiology can be traced back to deleterious variants in a single gene. The inheritance patterns of these single-gene (monogenic) diseases are often referred to as Mendelian in honor of Gregor Mendel." []
+comment: Mendelian, or monogenic, inheritance of human diseases refers to patterns of transmission of recognizable disease entities. In many cases variability of clinical manifestations is observed and may be related to variation in other genes, environmental factors, or other unknown causes.
+is_a: HP:0000005 ! Mode of inheritance
+property_value: dc:date "2022-09-04T14:25:17Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0034430
+name: Abnormal joint physiology
+is_a: HP:0011843 ! Abnormal musculoskeletal physiology
+property_value: dc:date "2022-11-24T00:18:11Z" xsd:dateTime
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0034434
+name: Abnormal communication
+alt_id: HP:5200128
+def: "Presence of any form of communication (e.g., verbal or non-verbal) that does not align with cultural expectations or developmental level." []
+is_a: HP:0025792 ! Abnormal cognitive process
+property_value: dc:date "2022-11-26T13:19:28Z" xsd:dateTime
+property_value: terms:contributor https://orcid.org/0000-0001-5395-5036
+property_value: terms:contributor https://orcid.org/0000-0001-6886-767X
+property_value: terms:contributor https://orcid.org/0000-0001-8423-2623
+property_value: terms:contributor https://orcid.org/0000-0001-9112-5148
+property_value: terms:contributor https://orcid.org/0000-0001-9114-8737
+property_value: terms:contributor https://orcid.org/0000-0002-0375-6247
+property_value: terms:contributor https://orcid.org/0000-0002-2414-5605
+property_value: terms:contributor https://orcid.org/0000-0002-4142-7153
+property_value: terms:contributor https://orcid.org/0000-0002-4487-3589
+property_value: terms:contributor https://orcid.org/0000-0002-6670-9157
+property_value: terms:contributor https://orcid.org/0000-0002-9593-5508
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:0040064
+name: Abnormality of limbs
+synonym: "Abnormal limbs" EXACT layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Abnormality of limbs" EXACT layperson []
+synonym: "Dysmelia" RELATED [https://orcid.org/0000-0002-0736-9199]
+synonym: "Limb anomaly" EXACT [https://orcid.org/0000-0001-5208-3432]
+xref: SNOMEDCT_US:445144002
+xref: UMLS:C0239337
+xref: UMLS:C4073131
+is_a: HP:0000118 ! Phenotypic abnormality
+property_value: terms:creator https://orcid.org/0000-0002-5316-1399
+
+[Term]
+id: HP:0040068
+name: Abnormality of limb bone
+synonym: "Abnormality of limb bone" EXACT layperson []
+xref: UMLS:C4022456
+is_a: HP:0000924 ! Abnormality of the skeletal system
+is_a: HP:0040064 ! Abnormality of limbs
+property_value: terms:creator https://orcid.org/0000-0002-5316-1399
+
+[Term]
+id: HP:0040194
+name: Increased head circumference
+def: "An abnormally increased head circumference in a growing child. Head circumference is measured with a nonelastic tape and comprises the distance from above the eyebrows and ears and around the back of the head. The measured HC is then plotted on an appropriate growth chart." []
+synonym: "Increased head circumference" EXACT layperson []
+xref: UMLS:C4083076
+is_a: HP:0000240 ! Abnormality of skull size
+
+[Term]
+id: HP:0040195
+name: Decreased head circumference
+def: "An abnormally reduced head circumference in a growing child. Head circumference is measured with a nonelastic tape and comprises the distance from above the eyebrows and ears and around the back of the head. The measured HC is then plotted on an appropriate growth chart. Microcephaly is defined as a head circumference (HC) that is great than two standard deviations below the mean of age- and gender-matched population based samples. Severe microcephaly is defined with an HC that is three standard deviations below the mean." [PMID:26505062]
+comment: Although HC measures skull size, it typically also reflects overall brain volume and has been described as a widely used proxy of neural growth and brain size. Brain size outside of normal values is an important risk factor for cognitive and motor delay. Microcephaly at birth has been termed primary microcephaly and that acquired after birth is secondary microcephaly.
+synonym: "Decreased head circumference" EXACT layperson []
+xref: SNOMEDCT_US:271611007
+xref: UMLS:C0424688
+is_a: HP:0000240 ! Abnormality of skull size
+
+[Term]
+id: HP:0100022
+name: Abnormality of movement
+alt_id: HP:0001294
+def: "An abnormality of movement with a neurological basis characterized by changes in coordination and speed of voluntary movements." [https://orcid.org/0000-0002-0736-9199]
+comment: Movement disorders are characterized by the phenotypic abnormalities including abnormal involuntary movements, akathisia, akinesia, athetosis, ataxia, ballismus, bradykinesia, chorea, dyskinesia, dystonia, and myoclonus tics, tremor, spasms, and stereotypy.
+synonym: "Abnormality of movement" EXACT layperson []
+synonym: "Movement disorder" EXACT layperson []
+synonym: "Unusual movement" EXACT layperson []
+xref: SNOMEDCT_US:60342002
+xref: UMLS:C0026650
+is_a: HP:0012638 ! Abnormal nervous system physiology
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2010-05-28T11:48:50Z
+
+[Term]
+id: HP:0100543
+name: Cognitive impairment
+alt_id: HP:0002128
+alt_id: HP:0002129
+alt_id: HP:0002302
+alt_id: HP:0002337
+alt_id: HP:0002441
+alt_id: HP:0006972
+alt_id: HP:0006998
+alt_id: HP:0007211
+def: "Abnormal cognition is characterized by deficits in thinking, reasoning, or remembering." []
+comment: An individual with cognitive impairment may experience difficulties in remembering, learning new things, concentrating, or making decisions.
+synonym: "Abnormality of cognition" EXACT layperson []
+synonym: "Cognitive abnormality" EXACT layperson []
+synonym: "Cognitive defects" EXACT layperson []
+synonym: "Cognitive deficits" EXACT layperson []
+synonym: "Cognitive impairment" EXACT layperson []
+synonym: "Intellectual impairment" EXACT layperson []
+xref: SNOMEDCT_US:386806002
+xref: UMLS:C0338656
+xref: UMLS:C0683322
+is_a: HP:0011446 ! Abnormality of mental function
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2010-12-20T06:50:32Z
+
+[Term]
+id: HP:0100547
+name: Abnormal forebrain morphology
+def: "An abnormality of the forebrain, which has as its parts the telencephalon, diencephalon, lateral ventricles and third ventricle." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Abnormal shape of forebrain" EXACT layperson [https://orcid.org/0000-0001-5208-3432]
+synonym: "Abnormality of forebrain morphology" EXACT []
+synonym: "Abnormality of the forebrain" EXACT []
+xref: UMLS:C4020967
+is_a: HP:0012443 ! Abnormal brain morphology
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2010-12-21T02:12:53Z
+
+[Term]
+id: HP:0100679
+name: Lack of skin elasticity
+synonym: "Tight skin" RELATED layperson []
+xref: SNOMEDCT_US:297957009
+xref: UMLS:C0558242
+xref: UMLS:C4021998
+is_a: HP:0010647 ! Abnormal elasticity of skin
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2010-12-30T01:48:15Z
+
+[Term]
+id: HP:0100886
+name: Abnormality of globe location
+def: "An abnormality in the placement of the ocular globe (eyeball)." [https://orcid.org/0009-0006-4530-3154]
+synonym: "Abnormality of eyeball location" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of eyeball position" EXACT layperson [https://orcid.org/0000-0001-5889-4463]
+synonym: "Abnormality of globe position" EXACT [https://orcid.org/0000-0001-5889-4463]
+xref: UMLS:C4021946
+is_a: HP:0012372 ! Abnormal eye morphology
+property_value: terms:creator https://orcid.org/0009-0006-4530-3154
+creation_date: 2011-12-13T04:25:29Z
+
+[Term]
+id: HP:0200101
+name: Decreased/absent ankle reflexes
+synonym: "Decreased or absent ankle reflexes" RELATED layperson [https://orcid.org/0000-0002-5316-1399]
+synonym: "Decreased/absent ankle reflexes" EXACT layperson []
+xref: UMLS:C1850816
+is_a: HP:0002522 ! Areflexia of lower limbs
+property_value: terms:creator https://orcid.org/0000-0002-5316-1399
+creation_date: 2013-06-05T11:58:29Z
+
+[Term]
+id: HP:0430071
+name: Abnormal circulating organic compound concentration
+def: "Any deviation of the concentration of an orrganic compound from the normal range. An organic compound is defined as any compound that contains a carbon atom." []
+is_a: HP:0032180 ! Abnormal circulating metabolite concentration
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+property_value: terms:date "2024-01-30T05:58:49Z" xsd:dateTime
+
+[Term]
+id: HP:4000072
+name: Abnormal language feature
+def: "The presence of any atypical form of expressive language." []
+is_a: HP:0034434 ! Abnormal communication
+property_value: dc:date "2022-03-02T16:12:30Z" xsd:dateTime
+property_value: terms:contributor https://orcid.org/0000-0001-8430-6039
+property_value: terms:contributor https://orcid.org/0000-0002-2592-4715
+property_value: terms:contributor https://orcid.org/0000-0002-9593-5508
+property_value: terms:contributor https://orcid.org/0000-0003-3777-1389
+property_value: terms:creator https://orcid.org/0000-0002-0736-9199
+
+[Term]
+id: HP:5201015
+name: Craniofacial cleft
+def: "Congenital abnormality with cleft (gap or opening) in the craniofacial bones. Craniofacial cleft includes facial cleft, orofacial clef, and cleft of the jaw." [https://orcid.org/0000-0002-4142-7153]
+is_a: HP:0000234 ! Abnormality of the head
+property_value: terms:creator https://orcid.org/0000-0002-4142-7153
+

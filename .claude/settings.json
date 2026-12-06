@@ -1,0 +1,12 @@
+{
+  "model": "opus",
+  "effortLevel": "high",
+  "switchModelsOnFlag": true,
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "allow": ["Workflow"],
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
+  }
+}

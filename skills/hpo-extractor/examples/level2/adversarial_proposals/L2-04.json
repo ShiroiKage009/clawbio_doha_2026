@@ -1,0 +1,52 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-04",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written proposals with injected errors (level-2 validator check); no model",
+    "model": null,
+    "effort": null
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0001629",
+      "hpo_label": "Ventricular septal defect",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "ventricular septal defect seen on echocardiography"
+    },
+    {
+      "hpo_id": "HP:0000316",
+      "hpo_label": "Hypertelorism",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "He has hypertelorism"
+    },
+    {
+      "hpo_id": "HP:0001159",
+      "hpo_label": "Syndactyly",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "no syndactyly"
+    },
+    {
+      "hpo_id": "HP:0001629",
+      "hpo_label": "Ventricular septal defect",
+      "status": "observed",
+      "subject": "relative",
+      "relative": "brother",
+      "quote": "ventricular septal defect"
+    },
+    {
+      "hpo_id": "HP:0001629",
+      "hpo_label": "Atrial septal defect",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "a ventricular septal defect seen"
+    }
+  ]
+}

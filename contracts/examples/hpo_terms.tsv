@@ -1,0 +1,7 @@
+#contract=hpo-terms/1.0
+case_id	subject	relative	hpo_id	hpo_label	status	quote	quote_start	quote_end	report_sha256	hpo_release	producer_skill	producer_version	model	effort
+CASE001	proband		HP:0001159	Syndactyly	observed	syndactyly of the left hand	80	107	5f28bbb29e44d2af75c915cefc218b869ec026bb8a2974c90928244d7e53acbd	2026-09-01	hpo-extractor	0.1.0	claude-fable-5-2	high
+CASE001	proband		HP:0001363	Craniosynostosis	observed	craniosynostosis	112	128	5f28bbb29e44d2af75c915cefc218b869ec026bb8a2974c90928244d7e53acbd	2026-09-01	hpo-extractor	0.1.0	claude-fable-5-2	high
+CASE001	proband		HP:0000486	Strabismus	observed	Strabismus was noted at 2 years	130	161	5f28bbb29e44d2af75c915cefc218b869ec026bb8a2974c90928244d7e53acbd	2026-09-01	hpo-extractor	0.1.0	claude-fable-5-2	high
+CASE001	proband		HP:0001250	Seizure	excluded	no history of seizures	172	194	5f28bbb29e44d2af75c915cefc218b869ec026bb8a2974c90928244d7e53acbd	2026-09-01	hpo-extractor	0.1.0	claude-fable-5-2	high
+CASE001	relative	mother	HP:0000316	Hypertelorism	observed	the mother has hypertelorism	212	240	5f28bbb29e44d2af75c915cefc218b869ec026bb8a2974c90928244d7e53acbd	2026-09-01	hpo-extractor	0.1.0	claude-fable-5-2	high

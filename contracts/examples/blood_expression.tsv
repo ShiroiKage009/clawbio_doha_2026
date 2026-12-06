@@ -1,0 +1,7 @@
+#contract=blood-expression/1.0
+case_id	gene_id	gene_symbol	ensembl_gene_id	blood_status	tpm	source	source_release	retrieved
+CASE001	HGNC:99999901	FAKE1	ENSG99999999901	expressed	12.5	synthetic whole-blood reference	synthetic-1	2026-12-05
+CASE001	HGNC:99999902	FAKE2	ENSG99999999902	not_expressed	0.0	synthetic whole-blood reference	synthetic-1	2026-12-05
+CASE001	HGNC:99999903	FAKE3	ENSG99999999903	expressed	8.1	synthetic whole-blood reference	synthetic-1	2026-12-05
+CASE001	ENSG99999999904	FAKE-CLONE.4	ENSG99999999904	expressed	3.3	synthetic whole-blood reference	synthetic-1	2026-12-05
+CASE001	HGNC:99999905	FAKE5		unknown		synthetic whole-blood reference	synthetic-1	2026-12-05

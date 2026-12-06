@@ -1,0 +1,37 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-07",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "phenotype-extractor subagent, blind level-2 run",
+    "model": "claude-opus-5-5",
+    "effort": "high"
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0001290",
+      "hpo_label": "Generalized hypotonia",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "generalized hypotonia since birth"
+    },
+    {
+      "hpo_id": "HP:0007359",
+      "hpo_label": "Focal-onset seizure",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Focal seizures started at 6 months"
+    },
+    {
+      "hpo_id": "HP:0000518",
+      "hpo_label": "Cataract",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Lens examination showed no cataract"
+    }
+  ],
+  "unmapped": []
+}

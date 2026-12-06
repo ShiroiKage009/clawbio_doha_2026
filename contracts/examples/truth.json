@@ -1,0 +1,75 @@
+{
+  "contract": "truth/1.0",
+  "case_id": "CASE001",
+  "seed": 20261205,
+  "genome_build": "GRCh38",
+  "planted": true,
+  "gene_id": "HGNC:99999901",
+  "gene_symbol": "FAKE1",
+  "moi": "AD",
+  "variants": [
+    {
+      "variant_key": "1-12345-A-G",
+      "genotypes": {
+        "PROBAND": "0/1",
+        "FATHER": "0/0",
+        "MOTHER": "0/0"
+      },
+      "clinvar": {
+        "status": "present",
+        "variation_id": "999999901",
+        "classification": "Likely pathogenic",
+        "checked": "2026-12-05",
+        "release": null
+      }
+    }
+  ],
+  "hpo_terms": {
+    "observed": [
+      {
+        "id": "HP:0001159",
+        "label": "Syndactyly"
+      },
+      {
+        "id": "HP:0001363",
+        "label": "Craniosynostosis"
+      },
+      {
+        "id": "HP:0000486",
+        "label": "Strabismus"
+      }
+    ],
+    "excluded": [
+      {
+        "id": "HP:0001250",
+        "label": "Seizure"
+      }
+    ]
+  },
+  "rna_signal": {
+    "outlier_type": "splicing",
+    "sample_id": "PROBAND",
+    "contig": "1",
+    "start": 12300,
+    "end": 12999
+  },
+  "source": {
+    "phenopacket_id": "synthetic-0001",
+    "template_vcf": "synthetic_trio.vcf.gz",
+    "source_paper": {
+      "type": "pmid",
+      "id": "999999901",
+      "published": "2026-03-14"
+    },
+    "gene_first_disease_report": {
+      "type": "pmid",
+      "id": "999999903",
+      "published": "2019-06"
+    },
+    "note": "Synthetic example; no real phenopacket, genome or publication."
+  },
+  "producer": {
+    "skill": "synthetic-case-builder",
+    "version": "0.1.0"
+  }
+}

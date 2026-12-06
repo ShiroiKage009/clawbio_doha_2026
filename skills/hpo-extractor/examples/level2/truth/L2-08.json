@@ -1,0 +1,28 @@
+{
+  "case_id": "L2-08",
+  "report": "reports/L2-08.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0002650",
+        "hpo_label": "Scoliosis"
+      },
+      {
+        "hpo_id": "HP:0001382",
+        "hpo_label": "Joint hypermobility"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0000252",
+        "hpo_label": "Microcephaly"
+      },
+      {
+        "hpo_id": "HP:0000175",
+        "hpo_label": "Cleft palate"
+      }
+    ]
+  },
+  "relatives": []
+}

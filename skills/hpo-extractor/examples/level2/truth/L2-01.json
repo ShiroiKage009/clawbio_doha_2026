@@ -1,0 +1,35 @@
+{
+  "case_id": "L2-01",
+  "report": "reports/L2-01.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0001263",
+        "hpo_label": "Global developmental delay"
+      },
+      {
+        "hpo_id": "HP:0002069",
+        "hpo_label": "Bilateral tonic-clonic seizure"
+      },
+      {
+        "hpo_id": "HP:0001252",
+        "hpo_label": "Hypotonia"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0000252",
+        "hpo_label": "Microcephaly"
+      }
+    ]
+  },
+  "relatives": [
+    {
+      "relative": "father",
+      "hpo_id": "HP:0001249",
+      "hpo_label": "Intellectual disability",
+      "status": "observed"
+    }
+  ]
+}

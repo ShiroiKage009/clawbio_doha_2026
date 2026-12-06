@@ -1,0 +1,44 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-05",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written proposals with injected errors (level-2 validator check); no model",
+    "model": null,
+    "effort": null
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0001363",
+      "hpo_label": "Craniosynostosis",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "craniosynostosis"
+    },
+    {
+      "hpo_id": "HP:0000487",
+      "hpo_label": "Congenital strabismus",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Strabismus was noted at 2 years"
+    },
+    {
+      "hpo_id": "HP:0000365",
+      "hpo_label": "Hearing impairment",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Hearing was normal"
+    },
+    {
+      "hpo_id": "HP:0001249",
+      "hpo_label": "Intellectual disability",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "no intellectual disability"
+    }
+  ]
+}

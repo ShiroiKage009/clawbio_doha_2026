@@ -1,0 +1,89 @@
+{
+  "surveyed": "2026-12-05",
+  "surveyed_by": "main session, step 0.1 (PLAN.md 10.5); read-only, starting from SETUP_REPORT.md",
+  "matches_setup_report": "yes, with one correction: the report names X:\\WSL for the disk, swap and Defender exclusion; the disk and swap are in X:\\claw_bio_hackathon_2026\\WSL (moved in plan v3.5), and the exclusion points there. X:\\WSL still holds an empty Ubuntu-24.04 folder with shortcut.ico, left by the setup; harmless",
+  "windows": {
+    "os": "Windows 11 Pro 10.0.26300 (build 26300), QEMU/KVM guest",
+    "cpu": "AMD EPYC 7773X 64-Core Processor, 16 logical processors",
+    "ram_gb": 64,
+    "wslconfig": {
+      "memory": "56GB",
+      "processors": 14,
+      "swap": "32GB",
+      "swapFile": "X:\\claw_bio_hackathon_2026\\WSL\\swap.vhdx",
+      "defaultVhdSize": "7300GB",
+      "vmIdleTimeout": 2147483647,
+      "instanceIdleTimeout": -1
+    },
+    "distro_disk": "X:\\claw_bio_hackathon_2026\\WSL\\Ubuntu-24.04\\ext4.vhdx (dynamic, 6.4 GB used on 2026-12-05)",
+    "drives_free_gb": {"C": 220.0, "X": 8185.2},
+    "power": "High performance plan; sleep and hibernate after: never (AC and DC); firmware offers no S1-S3",
+    "windows_update_policy": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU: NoAutoUpdate=0, AUOptions=2 (notify before download), NoAutoRebootWithLoggedOnUsers=1. Applied by the user",
+    "defender_exclusions": ["X:\\claw_bio_hackathon_2026\\WSL"],
+    "vm_snapshot": "none; the user decided against one (2026-12-05)"
+  },
+  "linux": {
+    "os": "Ubuntu 24.04.5 LTS, kernel 6.18.58.1-microsoft-standard-WSL2, WSL 2, PID 1 systemd",
+    "user": "bio (uid 1000; groups sudo, docker; passwordless sudo)",
+    "cpus": 14,
+    "cpu_model": "AMD EPYC 7773X 64-Core Processor (1 thread per core)",
+    "ram_gib": 54,
+    "swap_gib": 32,
+    "gpu": "none usable for compute (/dev/dxg present, no CUDA driver or nvidia-smi)",
+    "filesystem": {
+      "root": "/dev/sdd ext4, 7.1 TB, 6.8 TB free on 2026-12-05",
+      "/data/refs": "on root ext4", "/data/inputs": "on root ext4", "/data/runs": "on root ext4",
+      "/data/work": "on root ext4", "/data/containers": "on root ext4", "/data/scratch": "on root ext4",
+      "note": "All /data folders share one ext4 filesystem on one virtual disk; none is under /mnt"
+    },
+    "limits": {"nofile": 1048576, "inotify_max_user_watches": 524288},
+    "wsl_conf": "[boot] systemd=true; [user] default=bio; [interop] appendWindowsPath=false"
+  },
+  "software": {
+    "docker": "Docker Engine 29.10.1, rootful (daemon as root, user in docker group), data root /data/containers/docker, overlayfs, cgroup v2, enabled under systemd",
+    "singularity_apptainer": "not installed",
+    "java": "OpenJDK 21.0.13.1",
+    "nextflow": "26.10.7 build 15252",
+    "nf_core_tools": "4.2.2",
+    "python": "3.12.16 (uv-managed); system python3 3.12.3",
+    "uv": "0.13.13",
+    "r": "not installed (not needed: R tools run in pipeline containers)",
+    "git": "2.43.0; git-lfs 3.4.1",
+    "tmux": "3.4",
+    "claude_code": "2.1.337",
+    "gh": "2.106.1, not signed in",
+    "samtools_bcftools": "1.19.2 / 1.19",
+    "transfer_tools": "curl, wget, aria2c",
+    "nextflow_env": "NXF_HOME=/data/containers/nextflow NXF_WORK=/data/work NXF_TEMP=/data/scratch TMPDIR=/data/scratch"
+  },
+  "network": {
+    "reachability": "All 35 hosts of the setup check (/data/runs/netcheck-20261205-211205.tsv) plus data.monarchinitiative.org, ftp-trace.ncbi.nlm.nih.gov (GIAB), ftp.ebi.ac.uk, ENA portal API, ftp.sra.ebi.ac.uk, krishna.gs.washington.edu (CADD), ghcr.io, hgdownload.soe.ucsc.edu, LitVar2, PubTator3, Europe PMC, CELLxGENE Census, IMPC (www.ebi.ac.uk/mi/impc) and the Alliance API host answered over HTTPS on 2026-12-05",
+    "throughput_single_stream_MBps": {
+      "ftp.ncbi.nlm.nih.gov": 10.7,
+      "github.com release asset": 9.3,
+      "data.monarchinitiative.org": 20.1,
+      "Exomiser Globus host (g-879a9f.f5dc97.75bc.dn.glob.us)": 0.1,
+      "ftp.ensembl.org over HTTPS": 0.05
+    },
+    "throughput_note": "Measured 2026-12-05 with 25-40 s transfers. Two parallel Monarch streams ran at about 25 MB/s each. Ensembl over HTTPS and the Globus host were very slow in every test; prefer mirrors (Monarch for Exomiser) and recheck Ensembl before queuing large Ensembl files. Planning figure for other hosts: 10 MB/s per stream"
+  },
+  "allocation": {
+    "nextflow_resource_limits": {"cpus": 12, "memory": "48.GB", "time": "240.h"},
+    "headroom": "2 CPUs and about 6 GiB RAM left for the OS, Docker and the agent",
+    "process_high_label": "12 CPUs and 72 GB requested by the nf-core label; capped to 12 CPUs and 48 GB here, so the heaviest tasks run at the cap. A task that genuinely needs more than 48 GB will fail at the cap and must be checked against the tool's documentation before the run",
+    "concurrent_heavy_jobs": 1,
+    "concurrent_samples": "one trio (raredisease runs one family per run); RNA alignment one sample at a time at 12 CPUs",
+    "disk_budget": "see conf/downloads.tsv for the manifest total; filled in at the end of step 0.2"
+  },
+  "full_scale_assessment": {
+    "disk": "Fits at full scale: 6.8 TB free, far above any plausible manifest total plus working space",
+    "cpu_ram": "At the plan's Minimum tier (14 CPUs and 54 GiB inside WSL). Every level-2 validation is planned at full scale, but heavy runs are slower than on a larger host and run one at a time",
+    "per_skill": {
+      "nfcore-raredisease-wrapper": "full GIAB trio planned at full scale; memory per task capped at 48 GB; the aligner-index build and the full trio need a time estimate before launch",
+      "nfcore-drop-wrapper": "public blood cohort with 50 or more samples planned at full scale; alignment of the cohort runs one sample at a time",
+      "exomiser-prioritizer": "full scale; Exomiser documents 8 GB RAM for a genome and 100 GB free disk",
+      "other skills": "light; full scale"
+    },
+    "not_verified": "Memory needs of individual tools (aligner index build, STAR genome generation, DeepVariant) were not checked against their documentation in this survey; check each before its launch"
+  }
+}

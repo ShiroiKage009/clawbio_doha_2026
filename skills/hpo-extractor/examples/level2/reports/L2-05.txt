@@ -1,0 +1,4 @@
+Synthetic report L2-05 for hpo-extractor validation. Not a real patient.
+
+History: A 3-year-old boy operated on for craniosynostosis at 8 months. Strabismus was noted at 2 years.
+Hearing was normal on formal testing. There is no intellectual disability.

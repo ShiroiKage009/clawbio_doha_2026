@@ -1,0 +1,28 @@
+{
+  "case_id": "L2-03",
+  "report": "reports/L2-03.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0000639",
+        "hpo_label": "Nystagmus"
+      },
+      {
+        "hpo_id": "HP:0000518",
+        "hpo_label": "Cataract"
+      },
+      {
+        "hpo_id": "HP:0000407",
+        "hpo_label": "Sensorineural hearing impairment"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0001250",
+        "hpo_label": "Seizure"
+      }
+    ]
+  },
+  "relatives": []
+}

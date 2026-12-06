@@ -1,0 +1,9 @@
+# Size exemptions of scripts/repository_check.py (PLAN.md 10.9, step 0.6).
+# Each file was tracked by upstream ClawBio before this project started and is byte-identical
+# to its version at upstream commit 43addedb (the step 0.3 baseline). This project did not add it.
+# A listed file passes the size rule only while its sha256 matches; the list excuses nothing else.
+path	sha256	reason
+img/clawbio-peter-steinberger-intro.mp4	aa0574f70f9eae976a2cf8264936c8718b33793406a53387349a9d8f0ea19b27	upstream ClawBio 43addedb, 20576357 bytes
+img/david-nutrigx-demo.mp4	4b2e8415e57a01a5920dc15c7eb6d0d0fbceab10ae5ace48abbb81f582f4509f	upstream ClawBio 43addedb, 22007451 bytes
+img/westminster-hackathon.png	bcb54257d72ab658163fa714285e7c3bf3fdd3478a6065b380b2850b78da24b0	upstream ClawBio 43addedb, 9923747 bytes
+skills/genome-compare/data/manuel_corpas_23andme.txt.gz	4dca2c9863d9b9cb85a50d9852a6cb3bc1ea5ed76992242959cc3e7451b21041	upstream ClawBio 43addedb, 5030091 bytes

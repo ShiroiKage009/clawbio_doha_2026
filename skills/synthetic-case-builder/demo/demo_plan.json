@@ -1,0 +1,32 @@
+{
+  "plan_version": "1",
+  "note": "Synthetic demo plan: three cases on the synthetic template trio. FAKE genes and their HGNC identifiers are the reserved example identifiers of contracts/index.json; positions are synthetic.",
+  "template_vcf": "synthetic_template_trio.vcf",
+  "template_ped": "synthetic_template_trio.ped",
+  "cases": [
+    {
+      "case_id": "DEMO-DENOVO",
+      "phenopacket": "phenopackets/synthetic-pp-0001.json",
+      "pattern": "de_novo",
+      "gene_id": "HGNC:99999901",
+      "gene_symbol": "FAKE1",
+      "variants": [{"variant_key": "1-1500000-C-T"}]
+    },
+    {
+      "case_id": "DEMO-COMPHET",
+      "phenopacket": "phenopackets/synthetic-pp-0002.json",
+      "pattern": "ar_comp_het",
+      "gene_id": "HGNC:99999902",
+      "gene_symbol": "FAKE2",
+      "variants": [{"variant_key": "2-1400000-G-A"}, {"variant_key": "2-1400250-CT-C"}]
+    },
+    {
+      "case_id": "DEMO-XR",
+      "phenopacket": "phenopackets/synthetic-pp-0003.json",
+      "pattern": "xr",
+      "gene_id": "HGNC:99999903",
+      "gene_symbol": "FAKE3",
+      "variants": [{"variant_key": "X-3000000-A-G"}]
+    }
+  ]
+}

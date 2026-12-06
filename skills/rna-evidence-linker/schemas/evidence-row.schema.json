@@ -1,0 +1,2120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:evidence-row:1.0",
+  "title": "Evidence row",
+  "description": "One line of evidence.jsonl: one independent item of evidence for one candidate (gene, inheritance mode, variants) on one evidence line. Producers describe; the integrator alone decides overlap with the base score (PLAN.md 6.2, 7.3).",
+  "x-contract": "evidence-row/1.0",
+  "x-status": "frozen",
+  "x-format": "jsonl",
+  "x-file": "evidence.jsonl",
+  "x-written-by": [
+    "literature-evidence",
+    "phenotype-expression-matcher",
+    "rna-evidence-linker"
+  ],
+  "x-read-by": [
+    "monogenic-evidence-integrator"
+  ],
+  "x-unique": [
+    "evidence_id"
+  ],
+  "x-lines": {
+    "literature": [
+      "same_variant",
+      "similar_variants",
+      "same_gene_other_patients",
+      "model_organism",
+      "gene_function"
+    ],
+    "rna": [
+      "observed_outlier"
+    ],
+    "expression": [
+      "celltype_match"
+    ]
+  },
+  "x-variant-level-lines": [
+    "same_variant",
+    "similar_variants"
+  ],
+  "x-not-in-schema": [
+    "A file source is checked against the file it cites by the rules of the contract that file states: that the quote is a line of it, or the value at the pointer; and whatever that contract requires of a row that cites it. Those rules belong to the cited contract and change with it, not with this one.",
+    "A cited line, and a cited JSON document, belongs to the row's case and genome build; a line of a reference table made outside a case may be cited by any case.",
+    "A source that cannot be checked is an error, never passed over: a file that was not given, a cited contract the reader has no schema for, a line that cannot be read. A reader needs no schema, and runs no rule, of a contract that no source of the row cites.",
+    "A public_table source is checked against the file by its checksum; the quote, and the header above it, is a whole line of the file; and one tab-separated cell of the quoted line is the row's gene: its symbol, its identifier, or the Ensembl identifier on a line of the candidates table the row also cites. A cell that is such an Ensembl identifier followed by a dot and a version number names the gene too; a symbol with a suffix does not.",
+    "A public_table source does not cite a file that states a contract (a first line #contract=, or a JSON document with a contract field): such a file is cited as a file source, by the rules of its contract.",
+    "A recorded call cut-off equals that of the cited line of the outlier table; this is a rule of that table's contract."
+  ],
+  "x-basis-tags": {
+    "clinvar_assertion": {
+      "line": "same_variant",
+      "meaning": "The row records ClinVar's own classification of the variant in variant_keys, not a patient or an experiment the reader saw. Its value is always 0: the label is shown and never counted (PLAN.md 7.3).",
+      "base_overlap": "Never counted. Where Exomiser used the label it is PP5 or BP6 on that variant, or clinvar_whitelist true."
+    },
+    "published_patient_same_variant": {
+      "line": "same_variant",
+      "meaning": "The same variant reported as causal in an unrelated patient with an overlapping phenotype.",
+      "base_overlap": "Not in the base. A published patient is not the ClinVar label, even when ClinVar also lists the variant."
+    },
+    "functional_assay_same_variant": {
+      "line": "same_variant",
+      "meaning": "The same variant shown to be damaging, or not, in a functional assay, including a multiplexed assay. Cited from a publication or from a database of assay results; a ClinVar record alone is the label, not the assay.",
+      "base_overlap": "Not in the base. Exomiser does not assign PS3 or BS3."
+    },
+    "same_amino_acid_change": {
+      "line": "similar_variants",
+      "meaning": "A causal variant with the same amino-acid change through a different nucleotide change.",
+      "base_overlap": "PS1 when the similar variant is in ClinVar."
+    },
+    "same_residue_variant": {
+      "line": "similar_variants",
+      "meaning": "A causal variant with a different change at the same residue.",
+      "base_overlap": "PM5 when the similar variant is in ClinVar."
+    },
+    "same_splice_site_variant": {
+      "line": "similar_variants",
+      "meaning": "A causal variant at the same splice site.",
+      "base_overlap": "PS1 for splice variants when the similar variant is in ClinVar."
+    },
+    "variant_cluster": {
+      "line": "similar_variants",
+      "meaning": "A cluster or hot spot of causal variants around the position.",
+      "base_overlap": "PM1, which Exomiser derives from ClinVar variants around the position."
+    },
+    "same_domain_variant": {
+      "line": "similar_variants",
+      "meaning": "Causal variants in the same protein domain, without a cluster at the position.",
+      "base_overlap": "Not in the base. PM1 covers only a ClinVar hot spot."
+    },
+    "paralogue_equivalent_variant": {
+      "line": "similar_variants",
+      "meaning": "A causal variant at the equivalent position of a paralogue.",
+      "base_overlap": "Not in the base."
+    },
+    "similar_variant_in_clinvar": {
+      "line": "similar_variants",
+      "meaning": "Status, not a kind: the similar variant has a pathogenic or likely pathogenic record in ClinVar on the source's retrieval date.",
+      "base_overlap": "The base may hold it through PS1, PM5 or PM1."
+    },
+    "similar_variant_not_in_clinvar": {
+      "line": "similar_variants",
+      "meaning": "Status, not a kind: the producer looked the similar variant up in ClinVar on the retrieval date and found no pathogenic or likely pathogenic record.",
+      "base_overlap": "Not in the base."
+    },
+    "other_patient_same_gene": {
+      "line": "same_gene_other_patients",
+      "meaning": "An unrelated patient or family with a different variant in the gene and an overlapping phenotype. One row per family.",
+      "base_overlap": "human_pheno_score and PP4, for reports the phenotype data release already holds; compare the source's published date with phenotype_data_date."
+    },
+    "mouse_model": {
+      "line": "model_organism",
+      "meaning": "A mouse model, knockout or knockdown whose phenotype matches the patient's. The only tag of its row.",
+      "base_overlap": "mouse_pheno_score, for models the phenotype data release already holds."
+    },
+    "zebrafish_model": {
+      "line": "model_organism",
+      "meaning": "A zebrafish model, mutant or morphant whose phenotype matches the patient's. The only tag of its row.",
+      "base_overlap": "fish_pheno_score, for models the phenotype data release already holds."
+    },
+    "other_model_organism": {
+      "line": "model_organism",
+      "meaning": "A model in any other species: rat, fly, worm, frog, yeast and others.",
+      "base_overlap": "Not in the base. Exomiser has no sub-score for other species."
+    },
+    "cell_model": {
+      "line": "model_organism",
+      "meaning": "A cell-level model: patient cells, a cell line, an organoid.",
+      "base_overlap": "Not in the base."
+    },
+    "rescue_experiment": {
+      "line": "model_organism",
+      "meaning": "A rescue experiment, in any system: restoring the gene corrects the phenotype.",
+      "base_overlap": "Not in the base."
+    },
+    "direct_function": {
+      "line": "gene_function",
+      "meaning": "Direct experimental evidence that ties the gene's function to the phenotype's known biology.",
+      "base_overlap": "Not in the base."
+    },
+    "direct_interaction": {
+      "line": "gene_function",
+      "meaning": "An experimentally shown physical interaction with a partner tied to the phenotype's biology.",
+      "base_overlap": "Not in the base. ppi_score is network proximity, not the experiment."
+    },
+    "interactome_proximity": {
+      "line": "gene_function",
+      "meaning": "Proximity in an interaction network to phenotype-matched genes, with no direct experiment.",
+      "base_overlap": "ppi_score."
+    },
+    "rna_splicing_outlier": {
+      "line": "observed_outlier",
+      "meaning": "An observed splicing outlier in the gene.",
+      "base_overlap": "Not in the base. Observed, not predicted."
+    },
+    "rna_expression_outlier": {
+      "line": "observed_outlier",
+      "meaning": "An observed expression outlier of the gene.",
+      "base_overlap": "Not in the base. Observed, not predicted."
+    },
+    "rna_allelic_outlier": {
+      "line": "observed_outlier",
+      "meaning": "Observed mono-allelic or imbalanced expression at a heterozygous variant.",
+      "base_overlap": "Not in the base. Observed, not predicted."
+    },
+    "rna_no_outlier": {
+      "line": "observed_outlier",
+      "meaning": "The gene's splicing was tested in the proband's RNA sample, with read support over the gene at the cut-offs the row records, and nothing was called: the row cites the line of the outlier table that says so. Never positive; negative only together with splice_prediction.",
+      "base_overlap": "Not in the base. Observed, not predicted."
+    },
+    "splice_prediction": {
+      "line": "observed_outlier",
+      "meaning": "A splice effect is predicted for the one variant in variant_keys: the row cites that variant's line of the candidates table, which carries the splice score at or above the cut-off the row records. An empty score is 'not scored' and supports nothing. Alone the tag describes a prediction, and the row's value is 0; with an observed tag it says what the observation was tested against.",
+      "base_overlap": "variant_score, PP3 or BP4. A prediction is never counted."
+    },
+    "celltype_expression": {
+      "line": "celltype_match",
+      "meaning": "The gene is expressed and enriched in cell types linked to the patient's phenotypes.",
+      "base_overlap": "Not in the base."
+    },
+    "anatomy_expression": {
+      "line": "celltype_match",
+      "meaning": "The same through the anatomy fallback: expression in tissues linked to the phenotype by ontology (PLAN.md 5: HPO to anatomy terms), measured in an atlas slice or in a public tissue-expression table. A counted row cites the slice's manifest or one line of the table.",
+      "base_overlap": "Not in the base."
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "evidence_id",
+    "case_id",
+    "gene_id",
+    "gene_symbol",
+    "moi",
+    "variant_keys",
+    "modality",
+    "line",
+    "basis",
+    "value",
+    "tier",
+    "assessable",
+    "rationale",
+    "sources",
+    "producer"
+  ],
+  "properties": {
+    "contract": {
+      "const": "evidence-row/1.0"
+    },
+    "evidence_id": {
+      "description": "Identifier of the row, unique in the file and stable between runs on the same input.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "case_id": {
+      "description": "Case identifier. Null, or the empty string, when the skill ran outside a case; readers treat the two alike.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?:[A-Za-z0-9][A-Za-z0-9_.-]*)?$"
+    },
+    "gene_id": {
+      "$ref": "#/$defs/gene_id"
+    },
+    "gene_symbol": {
+      "$ref": "#/$defs/gene_symbol"
+    },
+    "moi": {
+      "description": "Inheritance mode of the candidate the row was gathered for, as in candidates.tsv. ANY applies to every mode of the gene.",
+      "$ref": "#/$defs/moi"
+    },
+    "genome_build": {
+      "description": "Build of the variant keys. May be left out; then it is GRCh38.",
+      "$ref": "#/$defs/genome_build_or_grch37"
+    },
+    "variant_keys": {
+      "description": "The candidate's variants the row is about; on the two variant-level lines, the variants that were searched, also when nothing was found. Empty for gene-level evidence, and where a row is not assessable because the candidate names no variant. A row on the RNA line names at most one variant, and exactly one when its value is not zero: a candidate with two variants has one RNA row for each.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variant_key"
+      },
+      "uniqueItems": true
+    },
+    "modality": {
+      "enum": [
+        "literature",
+        "rna",
+        "expression"
+      ]
+    },
+    "line": {
+      "description": "Evidence line (PLAN.md 7.2).",
+      "enum": [
+        "same_variant",
+        "similar_variants",
+        "same_gene_other_patients",
+        "model_organism",
+        "gene_function",
+        "observed_outlier",
+        "celltype_match"
+      ]
+    },
+    "basis": {
+      "description": "What kind of evidence the row rests on. Every tag describes the whole row.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/basis_tag"
+      },
+      "uniqueItems": true
+    },
+    "value": {
+      "description": "Direction and share of full support: +1 full support, -1 full evidence against, 0 none.",
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "tier": {
+      "description": "Strength the producer gives this item alone. Null only when value is 0.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/tier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assessable": {
+      "description": "False when the evidence could not be evaluated. Such a row contributes zero and is never negative.",
+      "type": "boolean"
+    },
+    "not_assessable_reason": {
+      "description": "Why the evidence could not be evaluated. Present exactly when assessable is false.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "rationale": {
+      "description": "One sentence a reader can check against the sources.",
+      "type": "string",
+      "minLength": 1
+    },
+    "read_support": {
+      "description": "Only on the RNA line, and needed for evidence against (PLAN.md 7.2: 'only if the gene is well covered in blood'): each read-support statistic of the cited line of the outlier table that the producer compared, with its scope and the cut-off applied. The cited line must meet every entry, and at least one entry must be at gene level: reads on one junction do not show that the gene is covered. The cut-offs are the producer's defaults; no contract holds their values.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statistic",
+          "scope",
+          "cutoff"
+        ],
+        "properties": {
+          "statistic": {
+            "description": "Name of a read-support column of the cited line.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "scope": {
+            "description": "What the statistic counts reads over, as the cited table marks the column: the gene, or one junction.",
+            "enum": [
+              "gene",
+              "junction"
+            ]
+          },
+          "cutoff": {
+            "description": "The line supports the row only when its value of that column is at least this. Above zero: a cut-off of zero is no requirement.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "splice_cutoff": {
+      "description": "Needed with the tag splice_prediction, and only there: the splice score of the cited line of the candidates table that the producer compared, and the cut-off it applied (PLAN.md 7.2: 'the variant was predicted to disrupt splicing'). The cited line's score must be at least the cut-off. The cut-off is the producer's default; no contract holds its value.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "score_name",
+        "cutoff"
+      ],
+      "properties": {
+        "score_name": {
+          "description": "Name of a splice score column of the cited line.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "cutoff": {
+          "description": "Above zero: a score of zero is not a predicted effect.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "call_cutoffs": {
+      "description": "Needed on an RNA row with a positive value, and only there: for each called-outlier tag of the row, the cut-offs of the call it rests on, copied from the cited line of the outlier table. The cited line's must equal them. The integrator holds a ceiling and a floor of its own for them, as it holds floors for read support; no contract holds their values.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "p_statistic",
+          "p_at_most",
+          "effect_statistic",
+          "effect_at_least"
+        ],
+        "properties": {
+          "tag": {
+            "description": "The called-outlier tag of the row that this call stands behind.",
+            "enum": [
+              "rna_splicing_outlier",
+              "rna_expression_outlier",
+              "rna_allelic_outlier"
+            ]
+          },
+          "p_statistic": {
+            "description": "Name of the adjusted p-value of the cited line that the call was made on.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "p_at_most": {
+            "description": "The cut-off the writer of the outlier table applied to that adjusted p-value: a call needs a value at or below it. Below 1: a cut-off of 1 excludes nothing.",
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMaximum": 1
+          },
+          "effect_statistic": {
+            "description": "Name of the effect statistic, as the cited line gives it; null where the line has none.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "effect_at_least": {
+            "description": "The cut-off the writer applied to the absolute effect: a call needs an effect at or above it. Null when the writer applied none. Above 0: a cut-off of 0 excludes nothing.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "effect_at_least": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "effect_at_least"
+              ]
+            },
+            "then": {
+              "properties": {
+                "effect_statistic": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "producer": {
+      "$ref": "#/$defs/producer"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "modality": {
+            "const": "literature"
+          }
+        },
+        "required": [
+          "modality"
+        ]
+      },
+      "then": {
+        "properties": {
+          "line": {
+            "enum": [
+              "same_variant",
+              "similar_variants",
+              "same_gene_other_patients",
+              "model_organism",
+              "gene_function"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modality": {
+            "const": "rna"
+          }
+        },
+        "required": [
+          "modality"
+        ]
+      },
+      "then": {
+        "properties": {
+          "line": {
+            "enum": [
+              "observed_outlier"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modality": {
+            "const": "expression"
+          }
+        },
+        "required": [
+          "modality"
+        ]
+      },
+      "then": {
+        "properties": {
+          "line": {
+            "enum": [
+              "celltype_match"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "same_variant"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "clinvar_assertion",
+                "published_patient_same_variant",
+                "functional_assay_same_variant"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "similar_variants"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "same_amino_acid_change",
+                "same_residue_variant",
+                "same_splice_site_variant",
+                "variant_cluster",
+                "same_domain_variant",
+                "paralogue_equivalent_variant",
+                "similar_variant_in_clinvar",
+                "similar_variant_not_in_clinvar"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "same_gene_other_patients"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "other_patient_same_gene"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "model_organism"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "mouse_model",
+                "zebrafish_model",
+                "other_model_organism",
+                "cell_model",
+                "rescue_experiment"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "gene_function"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "direct_function",
+                "direct_interaction",
+                "interactome_proximity"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "rna_splicing_outlier",
+                "rna_expression_outlier",
+                "rna_allelic_outlier",
+                "rna_no_outlier",
+                "splice_prediction"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "celltype_match"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "items": {
+              "enum": [
+                "celltype_expression",
+                "anatomy_expression"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "assessable": {
+            "const": false
+          }
+        },
+        "required": [
+          "assessable"
+        ]
+      },
+      "then": {
+        "required": [
+          "not_assessable_reason"
+        ],
+        "properties": {
+          "value": {
+            "const": 0
+          },
+          "tier": {
+            "type": "null"
+          },
+          "not_assessable_reason": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "not_assessable_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "basis": {
+            "minItems": 1
+          },
+          "sources": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "verified": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          },
+          "line": {
+            "const": "similar_variants"
+          }
+        },
+        "required": [
+          "value",
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "allOf": [
+              {
+                "contains": {
+                  "enum": [
+                    "similar_variant_in_clinvar",
+                    "similar_variant_not_in_clinvar"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "not": {
+                    "enum": [
+                      "similar_variant_in_clinvar",
+                      "similar_variant_not_in_clinvar"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "assessable": {
+            "const": true
+          },
+          "line": {
+            "enum": [
+              "same_variant",
+              "similar_variants"
+            ]
+          }
+        },
+        "required": [
+          "assessable",
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "variant_keys": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "same_variant"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "maxItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "clinvar_assertion"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "const": 0
+          },
+          "sources": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "clinvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          },
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "published_patient_same_variant"
+              ]
+            }
+          }
+        },
+        "required": [
+          "value",
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "pmid",
+                    "pmcid",
+                    "doi"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          },
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "functional_assay_same_variant"
+              ]
+            }
+          }
+        },
+        "required": [
+          "value",
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "pmid",
+                    "pmcid",
+                    "doi",
+                    "database"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "mouse_model"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "maxItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "zebrafish_model"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "maxItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "enum": [
+              "similar_variants",
+              "same_gene_other_patients",
+              "model_organism",
+              "gene_function",
+              "celltype_match"
+            ]
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          },
+          "value": {
+            "not": {
+              "const": 0
+            }
+          }
+        },
+        "required": [
+          "line",
+          "value"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "file"
+                },
+                "contract": {
+                  "type": "string",
+                  "pattern": "^outliers/"
+                }
+              },
+              "required": [
+                "type",
+                "contract"
+              ]
+            }
+          },
+          "variant_keys": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "splice_prediction"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "required": [
+          "splice_cutoff"
+        ],
+        "properties": {
+          "sources": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "file"
+                },
+                "contract": {
+                  "type": "string",
+                  "pattern": "^candidates/"
+                }
+              },
+              "required": [
+                "type",
+                "contract"
+              ]
+            }
+          },
+          "variant_keys": {
+            "minItems": 1
+          },
+          "splice_cutoff": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "splice_cutoff": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "published_patient_same_variant"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "else": {
+        "properties": {
+          "read_support": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          },
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "celltype_expression"
+              ]
+            }
+          }
+        },
+        "required": [
+          "value",
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "file"
+                },
+                "contract": {
+                  "type": "string",
+                  "pattern": "^atlas-slice/"
+                }
+              },
+              "required": [
+                "type",
+                "contract"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "not": {
+              "const": 0
+            }
+          },
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "anatomy_expression"
+              ]
+            }
+          }
+        },
+        "required": [
+          "value",
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "anyOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "type": {
+                      "const": "file"
+                    },
+                    "contract": {
+                      "type": "string",
+                      "pattern": "^atlas-slice/"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "contract"
+                  ]
+                }
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "type": {
+                      "const": "public_table"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "variant_keys": {
+            "maxItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          },
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "line",
+          "value"
+        ]
+      },
+      "then": {
+        "required": [
+          "call_cutoffs"
+        ],
+        "properties": {
+          "call_cutoffs": {
+            "type": "array"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "call_cutoffs": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "rna_splicing_outlier"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_splicing_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_splicing_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "rna_expression_outlier"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_expression_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_expression_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "rna_allelic_outlier"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_allelic_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "call_cutoffs": {
+            "contains": {
+              "properties": {
+                "tag": {
+                  "const": "rna_allelic_outlier"
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          },
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "line",
+          "value"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "contains": {
+              "enum": [
+                "rna_splicing_outlier",
+                "rna_expression_outlier",
+                "rna_allelic_outlier"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "contains": {
+              "enum": [
+                "rna_no_outlier"
+              ]
+            }
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "maximum": 0
+          },
+          "basis": {
+            "not": {
+              "contains": {
+                "enum": [
+                  "rna_splicing_outlier",
+                  "rna_expression_outlier",
+                  "rna_allelic_outlier"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "line": {
+            "const": "observed_outlier"
+          },
+          "value": {
+            "type": "number",
+            "exclusiveMaximum": 0
+          }
+        },
+        "required": [
+          "line",
+          "value"
+        ]
+      },
+      "then": {
+        "required": [
+          "read_support"
+        ],
+        "properties": {
+          "read_support": {
+            "type": "array",
+            "contains": {
+              "properties": {
+                "scope": {
+                  "const": "gene"
+                }
+              },
+              "required": [
+                "scope"
+              ]
+            }
+          },
+          "basis": {
+            "allOf": [
+              {
+                "contains": {
+                  "const": "rna_no_outlier"
+                }
+              },
+              {
+                "contains": {
+                  "const": "splice_prediction"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "gene_id": {
+      "description": "The join key between files: the HGNC identifier with its prefix and no leading zero (HGNC:3689); for a gene HGNC does not list, the Ensembl gene identifier (ENSG00000073169).",
+      "type": "string",
+      "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"
+    },
+    "gene_symbol": {
+      "description": "Gene symbol as the writer had it. For people to read; never the join key when gene_id is present.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "moi": {
+      "description": "Inheritance mode in Exomiser's codes: AD and AR autosomal dominant and recessive, XD and XR X-linked dominant and recessive, MT mitochondrial, ANY when no mode was applied.",
+      "enum": [
+        "AD",
+        "AR",
+        "XD",
+        "XR",
+        "MT",
+        "ANY"
+      ]
+    },
+    "variant_key": {
+      "description": "CONTIG-POS-REF-ALT for sequence alleles, CONTIG-POS-END-REF-<ALT> for symbolic alleles. Contig without chr; 1-based VCF position; one ALT; left-aligned and parsimonious.",
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)-[1-9][0-9]*-(?:[ACGTN]+-[ACGTN]+|[1-9][0-9]*-[ACGTN]+-<[A-Z0-9:_]+>)$"
+    },
+    "genome_build_or_grch37": {
+      "description": "GRCh38, the project's build. GRCh37 is accepted in this file only so that the hg19 examples bundled with Exomiser and nf-core/drop can be parsed; a reader must refuse to mix builds.",
+      "enum": [
+        "GRCh38",
+        "GRCh37"
+      ]
+    },
+    "date": {
+      "description": "ISO 8601 calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+    },
+    "partial_date": {
+      "description": "ISO 8601 date, reduced to YYYY-MM or YYYY when the day or month is not known.",
+      "type": "string",
+      "pattern": "^(?:[0-9]{4}|[0-9]{4}-(?:0[1-9]|1[0-2])|[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01]))$"
+    },
+    "semver": {
+      "description": "Semantic version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "tier": {
+      "description": "Strength tier (PLAN.md 7.1). The odds of each tier are in the integrator's defaults file, not here.",
+      "enum": [
+        "supporting",
+        "moderate",
+        "strong",
+        "very_strong"
+      ]
+    },
+    "basis_tag": {
+      "description": "Kind of evidence; the list is fixed by this contract. See x-basis-tags.",
+      "enum": [
+        "clinvar_assertion",
+        "published_patient_same_variant",
+        "functional_assay_same_variant",
+        "same_amino_acid_change",
+        "same_residue_variant",
+        "same_splice_site_variant",
+        "variant_cluster",
+        "same_domain_variant",
+        "paralogue_equivalent_variant",
+        "similar_variant_in_clinvar",
+        "similar_variant_not_in_clinvar",
+        "other_patient_same_gene",
+        "mouse_model",
+        "zebrafish_model",
+        "other_model_organism",
+        "cell_model",
+        "rescue_experiment",
+        "direct_function",
+        "direct_interaction",
+        "interactome_proximity",
+        "rna_splicing_outlier",
+        "rna_expression_outlier",
+        "rna_allelic_outlier",
+        "rna_no_outlier",
+        "splice_prediction",
+        "celltype_expression",
+        "anatomy_expression"
+      ]
+    },
+    "source": {
+      "description": "One source behind the row. A row with a non-zero value needs at least one, and each must have passed the producer's check.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "published",
+        "quote",
+        "locator",
+        "retrieved",
+        "verified"
+      ],
+      "properties": {
+        "type": {
+          "description": "pmid, pmcid and doi name a publication; clinvar a ClinVar Variation ID; database a record of the database named in 'database' (never ClinVar under any spelling of its name, which has its own type); url a web page; file a contract file named by its file name, with its checksum and contract: one whole line of a TSV file, or the value at a JSON pointer of a JSON file; public_table one whole line of a public tab-separated table that no contract describes (a tissue-expression table of GTEx or HPA, PLAN.md 5), pinned by the name of its database, its release and the checksum of the file.",
+          "enum": [
+            "pmid",
+            "pmcid",
+            "doi",
+            "clinvar",
+            "database",
+            "url",
+            "file",
+            "public_table"
+          ]
+        },
+        "id": {
+          "description": "The identifier in its canonical form: no prefix such as 'PMID ', no leading zero. For a file or a public table, the file's name without any folder.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "description": "SHA-256 of the file the quote was read from; needed when type is file or public_table. For a public table: of the plain-text table whose line is quoted, after unpacking where the provider ships an archive.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "header": {
+          "description": "Only for a public table, where the file has one: the whole line that names its columns, which stands above the quoted line in the file. It lets a reader tell which cell of the quoted line is the gene, the tissue and the value.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "contract": {
+          "description": "Contract and version of that file, as the file itself states them on its first line or in its 'contract' field; needed when type is file.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z]+(?:-[a-z]+)*/[0-9]+\\.[0-9]+$"
+        },
+        "pointer": {
+          "description": "For a JSON contract file: the JSON pointer (RFC 6901) of the quoted value. Null or absent for a line of a TSV file.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+        },
+        "database": {
+          "description": "Name of the database; needed when type is database or public_table.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "release": {
+          "description": "Release or version of the database or file, where it has one; needed when type is public_table.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "url": {
+          "description": "Where the text was fetched from.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https?://\\S+$"
+        },
+        "published": {
+          "description": "The earliest date on which the item this source is cited for was publicly available; null when unknown. For a primary report: its online-first or preprint date where that is earlier than its print date. For a source that restates an earlier report (a review, a database entry curated from a paper): the date of the report it restates, not its own. For a database record that is itself the first report: the date the record was created. Of several sources that report one item, the earliest decides whether the base can already hold it. The integrator compares the date with the Exomiser data dates (PLAN.md 7.3). A reduced date stands for every day it could be: a source is later than a date only if its first possible day is, and earlier only if its last possible day is. Null shows neither.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/partial_date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quote": {
+          "description": "Text found verbatim in the fetched source: a passage of a paper, the field of a record, one whole line of a TSV file or of a public table without its line ending, or the JSON text of the value at 'pointer' (keys sorted, no spaces, UTF-8 as it is).",
+          "type": "string",
+          "minLength": 1
+        },
+        "locator": {
+          "description": "Where in the source the quote is: section and paragraph, field name, or row.",
+          "type": "string",
+          "minLength": 1
+        },
+        "retrieved": {
+          "description": "Date the source text was fetched.",
+          "$ref": "#/$defs/date"
+        },
+        "verified": {
+          "description": "True when code resolved the identifier and found the quote verbatim in the fetched text. Never set by the agent that proposed the claim.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "pmid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^[1-9][0-9]*$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "pmcid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^PMC[1-9][0-9]*$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "doi"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^10\\.[0-9]{4,9}/\\S+$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "clinvar"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^[1-9][0-9]*$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "url"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^https?://\\S+$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "database"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "database"
+            ],
+            "properties": {
+              "database": {
+                "type": "string",
+                "not": {
+                  "pattern": "[Cc][Ll][Ii][Nn][Vv][Aa][Rr]"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "else": {
+            "properties": {
+              "pointer": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "sha256",
+              "contract"
+            ],
+            "properties": {
+              "id": {
+                "pattern": "^[^/\\\\\\s][^/\\\\]*$"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "contract": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "public_table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "database",
+              "release",
+              "sha256"
+            ],
+            "properties": {
+              "id": {
+                "pattern": "^[^/\\\\\\s][^/\\\\]*$"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "release": {
+                "type": "string"
+              },
+              "database": {
+                "type": "string",
+                "not": {
+                  "pattern": "[Cc][Ll][Ii][Nn][Vv][Aa][Rr]"
+                }
+              },
+              "contract": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "public_table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "else": {
+            "properties": {
+              "header": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "producer": {
+      "description": "What wrote the row. model and effort are both null for rows written by code alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "version",
+        "model",
+        "effort"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "model": {
+          "description": "Exact model identifier behind an agent-read row, else null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "effort": {
+          "description": "Reasoning effort the model ran at, else null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "model": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effort": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "effort": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  }
+}

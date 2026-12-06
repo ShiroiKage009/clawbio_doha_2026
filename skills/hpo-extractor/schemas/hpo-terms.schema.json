@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:hpo-terms:1.0",
+  "title": "HPO term row",
+  "description": "One row of hpo_terms.tsv: one accepted HPO term for the proband or a relative, with the quote that supports it. The proband's rows are the same terms as the Phenopacket's.",
+  "x-contract": "hpo-terms/1.0",
+  "x-status": "frozen",
+  "x-format": "tsv",
+  "x-file": "hpo_terms.tsv",
+  "x-written-by": [
+    "hpo-extractor",
+    "synthetic-case-builder"
+  ],
+  "x-read-by": [
+    "exomiser-prioritizer",
+    "literature-evidence",
+    "gene-knowledge-lookup",
+    "phenotype-expression-matcher"
+  ],
+  "x-columns": [
+    "case_id",
+    "subject",
+    "relative",
+    "hpo_id",
+    "hpo_label",
+    "status",
+    "quote",
+    "quote_start",
+    "quote_end",
+    "report_sha256",
+    "hpo_release",
+    "producer_skill",
+    "producer_version",
+    "model",
+    "effort"
+  ],
+  "x-tsv": {
+    "contract_line": true,
+    "header": true,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": null
+  },
+  "x-unique": [
+    "case_id",
+    "subject",
+    "relative",
+    "hpo_id"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "subject",
+    "relative",
+    "hpo_id",
+    "hpo_label",
+    "status",
+    "quote",
+    "quote_start",
+    "quote_end",
+    "report_sha256",
+    "hpo_release",
+    "producer_skill",
+    "producer_version",
+    "model",
+    "effort"
+  ],
+  "properties": {
+    "case_id": {
+      "description": "Case identifier; empty when the file was made outside a case.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "subject": {
+      "description": "Whose finding it is. Only proband rows are in the Phenopacket; family history is kept apart.",
+      "enum": [
+        "proband",
+        "relative"
+      ]
+    },
+    "relative": {
+      "description": "Which relative, in the report's own words (mother, maternal uncle); empty for the proband.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "hpo_id": {
+      "$ref": "#/$defs/hpo_id"
+    },
+    "hpo_label": {
+      "description": "Label of the term in the release named in hpo_release.",
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "description": "observed, or excluded when the report says the finding is absent.",
+      "enum": [
+        "observed",
+        "excluded"
+      ]
+    },
+    "quote": {
+      "description": "The span of the report that supports the term, verbatim. Empty when the terms did not come from a report.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "quote_start": {
+      "description": "Offset of the quote's first character in the report: the file's bytes decoded as UTF-8, counted in Unicode code points from 0, with no line-ending translation and no normalisation (a CR LF pair is two characters).",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "quote_end": {
+      "description": "Offset just past the quote's last character, counted the same way.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "report_sha256": {
+      "description": "SHA-256 of the bytes of the report file the offsets refer to.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hpo_release": {
+      "description": "Date of the HPO release the term was checked in.",
+      "$ref": "#/$defs/date"
+    },
+    "producer_skill": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "producer_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "model": {
+      "description": "Model that proposed the term, else empty.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "effort": {
+      "description": "Effort the model ran at, else empty.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "quote": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "quote_start": {
+            "type": "integer"
+          },
+          "quote_end": {
+            "type": "integer"
+          },
+          "report_sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "quote_start": {
+            "type": "null"
+          },
+          "quote_end": {
+            "type": "null"
+          },
+          "report_sha256": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "subject": {
+            "const": "relative"
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "then": {
+        "properties": {
+          "relative": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "relative": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "model": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effort": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "effort": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "date": {
+      "description": "ISO 8601 calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+    },
+    "hpo_id": {
+      "description": "HPO term identifier.",
+      "type": "string",
+      "pattern": "^HP:[0-9]{7}$"
+    },
+    "semver": {
+      "description": "Semantic version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "description": "SHA-256 of the file's bytes, lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:atlas-slice:1.0",
+  "title": "Atlas slice manifest",
+  "description": "atlas_slice.json: the manifest of one single-cell atlas slice. The slice itself is an AnnData .h5ad file, an external binary format; the manifest says where it came from, what was asked for, and which columns hold what.",
+  "x-contract": "atlas-slice/1.0",
+  "x-status": "frozen",
+  "x-format": "json",
+  "x-file": "atlas_slice.json",
+  "x-written-by": [
+    "cellxgene-census-fetch"
+  ],
+  "x-read-by": [
+    "phenotype-expression-matcher"
+  ],
+  "x-not-checked": [
+    "The contents of the .h5ad file. check_atlas_slice compares the file's checksum and size with the manifest; the counts and column names are the writer's statement, to be compared with the file by the reader, which has the library to open it."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "source",
+    "organism",
+    "query",
+    "file",
+    "n_cells",
+    "n_genes",
+    "matrix",
+    "obs_columns",
+    "var_columns",
+    "cell_counts",
+    "producer"
+  ],
+  "properties": {
+    "contract": {
+      "const": "atlas-slice/1.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "release",
+        "retrieved"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "release": {
+          "description": "The pinned release of the atlas.",
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieved": {
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "organism": {
+      "type": "string",
+      "minLength": 1
+    },
+    "query": {
+      "description": "What was asked for. An empty tissue list means any tissue; null genes means every gene.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cell_types",
+        "tissues",
+        "genes"
+      ],
+      "properties": {
+        "cell_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/term"
+          },
+          "minItems": 1
+        },
+        "tissues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/term"
+          }
+        },
+        "genes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ensembl_gene_id"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "filter": {
+          "description": "The filter expression sent to the atlas, verbatim.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "format",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "format": {
+          "const": "h5ad"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "n_cells": {
+      "description": "Cells in the slice. 0 means the query matched nothing, which a reader treats as not assessable.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_genes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "matrix": {
+      "description": "What the main matrix holds.",
+      "enum": [
+        "raw_counts",
+        "normalized",
+        "log_normalized"
+      ]
+    },
+    "obs_columns": {
+      "description": "Names of the per-cell columns in the file, by role.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cell_type_id",
+        "cell_type_label"
+      ],
+      "properties": {
+        "cell_type_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cell_type_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tissue_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tissue_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "donor_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "var_columns": {
+      "description": "Names of the per-gene columns in the file, by role.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ensembl_gene_id"
+      ],
+      "properties": {
+        "ensembl_gene_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gene_symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cell_counts": {
+      "description": "Cells per requested cell type, including those with none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell_type_id",
+          "n_cells"
+        ],
+        "properties": {
+          "cell_type_id": {
+            "type": "string"
+          },
+          "n_cells": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "producer": {
+      "$ref": "#/$defs/producer"
+    }
+  },
+  "$defs": {
+    "ensembl_gene_id": {
+      "description": "Ensembl gene identifier without a version suffix.",
+      "type": "string",
+      "pattern": "^ENSG[0-9]{11}$"
+    },
+    "date": {
+      "description": "ISO 8601 calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+    },
+    "semver": {
+      "description": "Semantic version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "description": "SHA-256 of the file's bytes, lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relative_path": {
+      "description": "Path relative to the file that names it, with forward slashes; never absolute, never leaving its folder.",
+      "type": "string",
+      "pattern": "^(?![/~\\\\])(?![A-Za-z]:)(?!(?:.*/)?\\.\\.(?:/|$))\\S(?:.*\\S)?$"
+    },
+    "term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*:[A-Za-z0-9_]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "producer": {
+      "description": "The skill and version that wrote the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "version"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    }
+  }
+}

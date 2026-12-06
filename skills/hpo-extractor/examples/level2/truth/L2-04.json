@@ -1,0 +1,31 @@
+{
+  "case_id": "L2-04",
+  "report": "reports/L2-04.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0001629",
+        "hpo_label": "Ventricular septal defect"
+      },
+      {
+        "hpo_id": "HP:0000316",
+        "hpo_label": "Hypertelorism"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0001159",
+        "hpo_label": "Syndactyly"
+      }
+    ]
+  },
+  "relatives": [
+    {
+      "relative": "brother",
+      "hpo_id": "HP:0001629",
+      "hpo_label": "Ventricular septal defect",
+      "status": "observed"
+    }
+  ]
+}

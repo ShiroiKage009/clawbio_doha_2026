@@ -1,0 +1,44 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-02",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written proposals with injected errors (level-2 validator check); no model",
+    "model": null,
+    "effort": null
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0004322",
+      "hpo_label": "Short stature",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "girl with short stature"
+    },
+    {
+      "hpo_id": "HP:0002650",
+      "hpo_label": "Scoliosis",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Spine X-ray shows scoliosis"
+    },
+    {
+      "hpo_id": "HP:0000175",
+      "hpo_label": "Cleft palate",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "no cleft palate"
+    },
+    {
+      "hpo_id": "HP:0004322",
+      "hpo_label": "Short stature",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Her mother also has short stature"
+    }
+  ]
+}

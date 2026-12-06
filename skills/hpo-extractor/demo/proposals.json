@@ -1,0 +1,27 @@
+{
+  "proposals_version": "1",
+  "case_id": "DEMO-HPO-1",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written recorded proposal for the demo; no model was called",
+    "model": null,
+    "effort": null
+  },
+  "unmapped": [],
+  "terms": [
+    {"hpo_id": "HP:0001263", "hpo_label": "Global developmental delay", "status": "observed", "subject": "proband", "relative": null, "quote": "global developmental delay"},
+    {"hpo_id": "HP:0001290", "hpo_label": "Generalized hypotonia", "status": "observed", "subject": "proband", "relative": null, "quote": "generalized hypotonia"},
+    {"hpo_id": "HP:0001252", "hpo_label": "Hypotonia", "status": "observed", "subject": "proband", "relative": null, "quote": "hypotonia"},
+    {"hpo_id": "HP:0007359", "hpo_label": "Focal seizure", "status": "observed", "subject": "proband", "relative": null, "quote": "Focal seizures began at age 3"},
+    {"hpo_id": "HP:0001250", "hpo_label": "Seizure", "status": "observed", "subject": "proband", "relative": null, "quote": "Focal seizures"},
+    {"hpo_id": "HP:0000365", "hpo_label": "Hearing impairment", "status": "observed", "subject": "proband", "relative": null, "quote": "hearing loss"},
+    {"hpo_id": "HP:0000252", "hpo_label": "Microcephaly", "status": "excluded", "subject": "proband", "relative": null, "quote": "Microcephaly was not observed"},
+    {"hpo_id": "HP:0000487", "hpo_label": "Congenital strabismus", "status": "observed", "subject": "proband", "relative": null, "quote": "Strabismus was noted at 2 years"},
+    {"hpo_id": "HP:0000316", "hpo_label": "Hypertelorism", "status": "observed", "subject": "proband", "relative": null, "quote": "Her mother has hypertelorism"},
+    {"hpo_id": "HP:0001250", "hpo_label": "Seizures", "status": "observed", "subject": "relative", "relative": "maternal uncle", "quote": "A maternal uncle has seizures"},
+    {"hpo_id": "HP:0001249", "hpo_label": "Intellectual disability", "status": "observed", "subject": "proband", "relative": null, "quote": "intellectual disability"},
+    {"hpo_id": "HP:0004322", "hpo_label": "Microcephaly", "status": "excluded", "subject": "proband", "relative": null, "quote": "Microcephaly"},
+    {"hpo_id": "HP:9999999", "hpo_label": "Fake demo term", "status": "observed", "subject": "proband", "relative": null, "quote": "developmental assessment"},
+    {"hpo_id": "HP:0000006", "hpo_label": "Autosomal dominant inheritance", "status": "observed", "subject": "proband", "relative": null, "quote": "A maternal uncle has seizures"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-06",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written proposals with injected errors (level-2 validator check); no model",
+    "model": null,
+    "effort": null
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0001270",
+      "hpo_label": "Motor delay",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "motor delay"
+    },
+    {
+      "hpo_id": "HP:0001251",
+      "hpo_label": "Ataxia",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "She now has ataxia"
+    },
+    {
+      "hpo_id": "HP:0000639",
+      "hpo_label": "Nystagmus",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "nystagmus was not seen"
+    },
+    {
+      "hpo_id": "HP:0001251",
+      "hpo_label": "Ataxia",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "A maternal aunt developed ataxia"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# Config of the demo (--demo passes it as --config).
+#
+# The example evidence rows are copies of the contract examples, whose RNA call names a
+# synthetic effect statistic. The integrator counts a call only on a statistic its
+# defaults name for that kind of call, so the demo names this one for splicing calls, with
+# the floor the defaults give deltaPsi.
+# Without this file the row is reported as not counted (no_default_for_statistic).
+rna_call:
+  effect_floors:
+    rna_splicing_outlier:
+      "synthetic change in splicing ratio": 0.1
+sources:
+  "rna_call.effect_floors.rna_splicing_outlier.synthetic change in splicing ratio": "project prior, for the demo only: a synthetic statistic of the contract examples, held to the floor of deltaPsi."

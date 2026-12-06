@@ -1,0 +1,447 @@
+{
+  "contracts": [
+    {
+      "name": "case",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "yaml",
+      "file": "case.yaml",
+      "schema": "schemas/case.schema.json",
+      "schema_sha256": "46bb1d0a82ae594489bba4c45ee88eee3006d797582d084d07314fff55a93ee6",
+      "schema_fingerprint": "ab0c4d9d7e554f9d1c87f009935a22cd270ecc6b12f6abe367626522553a8e89",
+      "rules": [
+        "_check_case"
+      ],
+      "rules_sha256": "946024ba46bd8903c9e3f6d24eca9f7e93947709528195b19a204b5df8615f37",
+      "example": "examples/case.yaml",
+      "written_by": [
+        "user"
+      ],
+      "read_by": [
+        "monogenic-case-orchestrator"
+      ]
+    },
+    {
+      "name": "phenopacket",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "json",
+      "file": "phenopacket.json",
+      "schema": "schemas/phenopacket.schema.json",
+      "schema_sha256": "c0577d55c37b959ed377bd29e3d662ca6bdd1ba00f68d76c35c46e41513c59b5",
+      "schema_fingerprint": "dc1133f59c085cd876288935b32aa866f08f029159f59128b4731e2440e71a44",
+      "rules": [],
+      "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "example": "examples/phenopacket.json",
+      "written_by": [
+        "hpo-extractor",
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "exomiser-prioritizer",
+        "literature-evidence",
+        "gene-knowledge-lookup",
+        "phenotype-expression-matcher"
+      ]
+    },
+    {
+      "name": "hpo-terms",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "tsv",
+      "file": "hpo_terms.tsv",
+      "schema": "schemas/hpo-terms.schema.json",
+      "schema_sha256": "112316491b06b35945f78b9efbf775f6ad9937d0f4920a8d78cc86f0f8f572e3",
+      "schema_fingerprint": "1826a5d9376148a9fb454f0e418287754ddf9f95cc928f8fcd86eceef3e18be2",
+      "rules": [
+        "_check_hpo_terms",
+        "check_hpo_quotes"
+      ],
+      "rules_sha256": "bf891fe0abd1d1309af00a2f585e0bee098d15f3ebd1004d2c14b469290509fc",
+      "example": "examples/hpo_terms.tsv",
+      "written_by": [
+        "hpo-extractor",
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "exomiser-prioritizer",
+        "literature-evidence",
+        "gene-knowledge-lookup",
+        "phenotype-expression-matcher"
+      ],
+      "extra_examples": [
+        "examples/report.txt"
+      ]
+    },
+    {
+      "name": "variant-calls",
+      "version": "0.9",
+      "patch": 0,
+      "status": "provisional",
+      "format": "json",
+      "file": "variant_calls.json",
+      "schema": "schemas/variant-calls.schema.json",
+      "schema_sha256": "f193ae023519dba5325089cbc9969e59de7ff17fa48c94efff4544b5f4ed556b",
+      "schema_fingerprint": "f88495604f8420a87fb64ccb6c6d677c62d7fca36e5e5d44ee5b00aefde06836",
+      "rules": [
+        "_PRIMARY_CONTIG",
+        "_check_variant_calls",
+        "read_vcf_header",
+        "check_variant_calls"
+      ],
+      "rules_sha256": "f4a58eeef819aa5c88dfe32cf325ffecdce1e7c69cf4d66ec1e1f1d8eee5ac56",
+      "example": "examples/variant_calls.json",
+      "written_by": [
+        "nfcore-raredisease-wrapper",
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "exomiser-prioritizer"
+      ],
+      "extra_examples": [
+        "examples/calls.snv_indel.vcf",
+        "examples/calls.sv.vcf"
+      ]
+    },
+    {
+      "name": "pedigree",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "ped",
+      "file": "family.ped",
+      "schema": "schemas/pedigree.schema.json",
+      "schema_sha256": "38d6e1277a92cf078b7976aec2cbe51965a01d68c2972fefab59c9e69567aeca",
+      "schema_fingerprint": "46300ac767c05db1a8f399de59520e360f14812b63aa7f830e09e4a943076ddd",
+      "rules": [],
+      "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "example": "examples/family.ped",
+      "written_by": [
+        "nfcore-raredisease-wrapper",
+        "synthetic-case-builder",
+        "user"
+      ],
+      "read_by": [
+        "exomiser-prioritizer"
+      ]
+    },
+    {
+      "name": "qc",
+      "version": "0.9",
+      "patch": 0,
+      "status": "provisional",
+      "format": "json",
+      "file": "qc.json",
+      "schema": "schemas/qc.schema.json",
+      "schema_sha256": "f2ccc434e897437f52726ce7b343b2b53fe5e68a56c18d9938c8474bdc98eddd",
+      "schema_fingerprint": "b4a831c513002fab825426a4778e7615e5c481f8f697581b57de0201b0afe9a6",
+      "rules": [
+        "_QC_KINDS_PER_SAMPLE",
+        "_check_qc",
+        "check_qc"
+      ],
+      "rules_sha256": "9ece6b81cfbdf6e8a67ae77de170e5540affa5abd289cfdf6658a85abf0372a3",
+      "example": "examples/qc.json",
+      "written_by": [
+        "nfcore-raredisease-wrapper",
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "exomiser-prioritizer"
+      ]
+    },
+    {
+      "name": "must-review",
+      "version": "0.9",
+      "patch": 0,
+      "status": "provisional",
+      "format": "tsv",
+      "file": "must_review.tsv",
+      "schema": "schemas/must-review.schema.json",
+      "schema_sha256": "381cf515c318f6c40c313b51563f8d950aff368ce530130334bf298bc7f4e6db",
+      "schema_fingerprint": "b77af3aa56b1666f5ebf8c1af64ae1593e89e6ea99978f7483f6b959c0edbc64",
+      "rules": [
+        "_check_must_review"
+      ],
+      "rules_sha256": "9b664043bf5c71447f2831a3ca3012a8d395a74f62263c8e265617ab68c5707a",
+      "example": "examples/must_review.tsv",
+      "written_by": [
+        "nfcore-raredisease-wrapper",
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "monogenic-evidence-integrator"
+      ]
+    },
+    {
+      "name": "base-scores",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "tsv",
+      "file": "base_scores.tsv",
+      "schema": "schemas/base-scores.schema.json",
+      "schema_sha256": "f48cccc6608a5cce870875207d7396cbce9fd2a0564d2d24bb886c0928d75872",
+      "schema_fingerprint": "7e9b3c9d6cfb10cff1ce41e789283a9bb0170e6d33eeba45330ed3c70c71767b",
+      "rules": [
+        "_check_base_scores",
+        "variant_facts",
+        "base_took_human_data",
+        "_one_build",
+        "join_evidence_to_base"
+      ],
+      "rules_sha256": "472b94cdd10a0c62a1cd643cb43565fdcec70abc2479b488b1fdf6c724f98fea",
+      "example": "examples/base_scores.tsv",
+      "written_by": [
+        "exomiser-prioritizer"
+      ],
+      "read_by": [
+        "monogenic-evidence-integrator"
+      ]
+    },
+    {
+      "name": "candidates",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "tsv",
+      "file": "candidates.tsv",
+      "schema": "schemas/candidates.schema.json",
+      "schema_sha256": "cf66c97b6743e364e35d339be4c1f0173fb4b56133e1df778b915dd2e06b6a3a",
+      "schema_fingerprint": "fc41f88e24196cf590dc6e9673853428b759000a886c6a302df96d192aee5a6f",
+      "rules": [
+        "_candidate_gene_ids",
+        "check_splice_prediction",
+        "_candidates_support",
+        "missing_evidence"
+      ],
+      "rules_sha256": "31e9c93643b1b424a4b7b559e74c2843368a28e0654b57d138db70f6cfaa128a",
+      "example": "examples/candidates.tsv",
+      "written_by": [
+        "exomiser-prioritizer",
+        "user"
+      ],
+      "read_by": [
+        "literature-evidence",
+        "gene-knowledge-lookup",
+        "phenotype-expression-matcher",
+        "rna-evidence-linker",
+        "monogenic-evidence-integrator"
+      ]
+    },
+    {
+      "name": "gene-facts",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "json",
+      "file": "gene_facts.json",
+      "schema": "schemas/gene-facts.schema.json",
+      "schema_sha256": "de93b90104a95b77e93efb2fa6301076419ff9b6f3b752886c14be789856ef89",
+      "schema_fingerprint": "3bd7f3487006059acb420e150f02e52aa9e5bd14965b3d282cb603a9f07990ee",
+      "rules": [],
+      "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "example": "examples/gene_facts.json",
+      "written_by": [
+        "gene-knowledge-lookup"
+      ],
+      "read_by": [
+        "literature-evidence"
+      ]
+    },
+    {
+      "name": "atlas-slice",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "json",
+      "file": "atlas_slice.json",
+      "schema": "schemas/atlas-slice.schema.json",
+      "schema_sha256": "992df1fbed83228672765a20533a91a3a8b727dda2efbf067a470202d6c73527",
+      "schema_fingerprint": "783dc7a584bf9ba4f53739b88168164d9071d68ac694b0a2646de7f08d1e0917",
+      "rules": [
+        "check_atlas_slice",
+        "_atlas_slice_support"
+      ],
+      "rules_sha256": "4ac5a34c1ee582ba3549f8e748659c348850715f50918e35671dd3572eec006b",
+      "example": "examples/atlas_slice.json",
+      "written_by": [
+        "cellxgene-census-fetch"
+      ],
+      "read_by": [
+        "phenotype-expression-matcher"
+      ],
+      "extra_examples": [
+        "examples/atlas_slice.h5ad"
+      ]
+    },
+    {
+      "name": "blood-expression",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "tsv",
+      "file": "blood_expression.tsv",
+      "schema": "schemas/blood-expression.schema.json",
+      "schema_sha256": "12dea57a60f3f7730929f219fd6c26bb8961b32f31654c01e09381b1eefc27bf",
+      "schema_fingerprint": "3914edf3d83ba6f273437f19ab5343ddc56054f543bf5dcf33d3a7b8903a9f27",
+      "rules": [],
+      "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "example": "examples/blood_expression.tsv",
+      "written_by": [
+        "phenotype-expression-matcher"
+      ],
+      "read_by": [
+        "rna-evidence-linker"
+      ]
+    },
+    {
+      "name": "outliers",
+      "version": "0.9",
+      "patch": 0,
+      "status": "provisional",
+      "format": "tsv",
+      "file": "outliers.tsv",
+      "schema": "schemas/outliers.schema.json",
+      "schema_sha256": "4c6a08cd516dd3608efb9f438d8debab21e78f5ae3c05eef79ab26360d0cc4d6",
+      "schema_fingerprint": "931aecdb9e57d87f51d98fb7cf21e9c24c35ef957a22777d44381e5970b25298",
+      "rules": [
+        "_check_outliers",
+        "_OUTLIER_TAG_KIND",
+        "_OUTLIER_CALL_FIELDS",
+        "_outlier_gene_ids",
+        "_outlier_table",
+        "_outliers_support"
+      ],
+      "rules_sha256": "299ee29c2eb0911a46c85d799e3869772d1a723865dfa2120f61a21cbba2acbd",
+      "example": "examples/outliers.tsv",
+      "written_by": [
+        "nfcore-drop-wrapper"
+      ],
+      "read_by": [
+        "rna-evidence-linker"
+      ]
+    },
+    {
+      "name": "evidence-row",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "jsonl",
+      "file": "evidence.jsonl",
+      "schema": "schemas/evidence-row.schema.json",
+      "schema_sha256": "5cb49869cb04424f9a43a4479014ece6bf19e0cb59e1745438381b8ff391421e",
+      "schema_fingerprint": "c77053b6b356ae7f0dd30b198faca454abeb15447f34c5b2e97a4c43439e63c4",
+      "rules": [
+        "canonical_json",
+        "_resolve_pointer",
+        "check_file_sources"
+      ],
+      "rules_sha256": "ac12e842089597354b9599cbb849a7681d20370bb19ef64b1644222fe758497f",
+      "example": "examples/evidence.jsonl",
+      "written_by": [
+        "literature-evidence",
+        "phenotype-expression-matcher",
+        "rna-evidence-linker"
+      ],
+      "read_by": [
+        "monogenic-evidence-integrator"
+      ],
+      "extra_examples": [
+        "examples/synthetic_rna_tissue_consensus.tsv"
+      ]
+    },
+    {
+      "name": "truth",
+      "version": "1.0",
+      "patch": 0,
+      "status": "frozen",
+      "format": "json",
+      "file": "truth.json",
+      "schema": "schemas/truth.schema.json",
+      "schema_sha256": "69b61ba85ceb9d196f01b66b1eed06fce72c7139dd220793b229f48a7d9b11f9",
+      "schema_fingerprint": "b0e2df797d92759a0fc4e6c6ec9939812557b252ce38c1fa901d4271ad2a3dab",
+      "rules": [],
+      "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "example": "examples/truth.json",
+      "written_by": [
+        "synthetic-case-builder"
+      ],
+      "read_by": [
+        "tests",
+        "benchmark"
+      ]
+    }
+  ],
+  "shared_rules_sha256": "c8711a363d76ab720b8947034dd9504794efb763ae3660b3060804ceb28da912",
+  "example_identifiers": {
+    "note": "Identifiers reserved for the examples. None resolved on the date in 'checked': HGNC through rest.genenames.org/fetch/hgnc_id, PubMed, NCBI Gene, ClinVar and OMIM through NCBI E-utilities esummary, Ensembl through rest.ensembl.org/lookup/id, the cell type and tissue terms through www.ebi.ac.uk/ols4/api/ontologies/<cl|uberon>/terms?obo_id=, the DOI prefix through doi.org/api/handles. Each service was also asked for one identifier that exists and returned it.",
+    "checked": "2026-12-06",
+    "hgnc": [
+      "HGNC:99999901",
+      "HGNC:99999902",
+      "HGNC:99999903",
+      "HGNC:99999904",
+      "HGNC:99999905",
+      "HGNC:99999906",
+      "HGNC:99999907",
+      "HGNC:99999908"
+    ],
+    "pmid": [
+      "999999901",
+      "999999902",
+      "999999903",
+      "999999904",
+      "999999905",
+      "999999906",
+      "999999907",
+      "999999908"
+    ],
+    "ncbi_gene": [
+      "999999901",
+      "999999902",
+      "999999903",
+      "999999904",
+      "999999905",
+      "999999906",
+      "999999907",
+      "999999908"
+    ],
+    "clinvar": [
+      "999999901",
+      "999999902",
+      "999999903"
+    ],
+    "omim": [
+      "OMIM:999999",
+      "OMIM:999998"
+    ],
+    "ensembl_gene": [
+      "ENSG99999999901",
+      "ENSG99999999902",
+      "ENSG99999999903",
+      "ENSG99999999904",
+      "ENSG99999999905",
+      "ENSG99999999906",
+      "ENSG99999999907",
+      "ENSG99999999908"
+    ],
+    "ensembl_transcript": [
+      "ENST99999999901",
+      "ENST99999999902",
+      "ENST99999999903",
+      "ENST99999999904"
+    ],
+    "cell_type": [
+      "CL:9999998",
+      "CL:9999999"
+    ],
+    "tissue": [
+      "UBERON:9999999"
+    ],
+    "doi_prefix": "10.0000/"
+  }
+}

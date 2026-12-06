@@ -1,0 +1,5 @@
+Synthetic report L2-07 for hpo-extractor validation. Not a real patient.
+
+History: An infant girl with generalized hypotonia since birth. Focal seizures started at 6 months.
+An MRI was requested to rule out hydrocephalus. Lens examination showed no cataract.
+There is no family history of seizures.

@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:variant-calls:0.9",
+  "title": "Variant calls manifest",
+  "description": "variant_calls.json: the manifest that travels with a case's annotated VCFs and its pedigree. VCF and PED are external formats; this manifest says what the files are, and the reference reader checks their headers against it.",
+  "x-contract": "variant-calls/0.9",
+  "x-status": "provisional",
+  "x-format": "json",
+  "x-file": "variant_calls.json",
+  "x-written-by": [
+    "nfcore-raredisease-wrapper",
+    "synthetic-case-builder"
+  ],
+  "x-read-by": [
+    "exomiser-prioritizer"
+  ],
+  "x-header-requirements": [
+    "First line ##fileformat=VCFv4.x.",
+    "##contig lines present; primary contigs named chr1 to chr22, chrX, chrY, chrM, as in both GRCh38 reference files this project uses.",
+    "Sample columns equal the file's 'samples' list; every sample is an individual_id of the pedigree; the proband is in the pedigree and marked affected.",
+    "##FORMAT GT declared, and every INFO and FORMAT field the manifest lists."
+  ],
+  "x-not-in-schema": [
+    "No two files have the same path, and no two the same variant_class and selection.",
+    "The proband is a sample of at least one file."
+  ],
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: the ranked SNV, SV and mitochondrial VCFs, the annotated mobile-element VCFs and the Stranger repeat VCF each start with ##fileformat=VCFv4.1 or VCFv4.2, name contigs with the chr prefix and the mitochondrion chrM, declare FORMAT GT, hold the three samples of the pipeline's PED file as columns and no record with more than one ALT; check_variant_calls accepts a manifest written over them and that PED file; each ranked file comes as a clinical and a research file. Still unseen: a run on a whole genome (the test reference has eight contigs and no chrY); a clinical small-variant, structural or mobile-element file with records in it (those three were empty, and the empty small-variant file declares no RankScore; the mitochondrial one held 16 records); the output of germlinecnvcaller, which the test profile skips; the wrapper that will write this manifest, and so which INFO fields it declares.",
+  "x-not-checked": [
+    "That records are left-aligned, split to one ALT each and match the reference: 'normalised' is the writer's statement.",
+    "What the annotation fields contain, and that the calls are right.",
+    "Which INFO fields the records carry: a header declares more than the records hold. In the run compared, CSQ is on 33 of the 35 structural records and GeneticModels on 94 of the 602 small-variant records.",
+    "That a file holds any record: the clinical small-variant and structural files of the run compared held none. An empty file is no statement about the case."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "case_id",
+    "genome_build",
+    "contig_style",
+    "reference",
+    "proband_id",
+    "pedigree",
+    "files",
+    "producer"
+  ],
+  "properties": {
+    "contract": {
+      "const": "variant-calls/0.9"
+    },
+    "case_id": {
+      "$ref": "#/$defs/case_id"
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build"
+    },
+    "contig_style": {
+      "description": "How the VCFs name contigs: chr1 to chr22, chrX, chrY, chrM. Variant keys drop the prefix and write MT.",
+      "const": "chr"
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "description": "File name of the reference FASTA the calls were made on.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "proband_id": {
+      "$ref": "#/$defs/sample_id"
+    },
+    "pedigree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "variant_class",
+          "selection",
+          "samples",
+          "callers",
+          "normalised",
+          "info_fields",
+          "format_fields"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/relative_path"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "variant_class": {
+            "enum": [
+              "snv_indel",
+              "sv_cnv",
+              "repeat_expansion",
+              "mitochondrial",
+              "mobile_element"
+            ],
+            "x-source": "nf-core/raredisease 4.0.0 file names: snv_indel <case>_snv_ranked_<selection>.vcf.gz; sv_cnv <case>_sv_ranked_<selection>.vcf.gz, which also holds the structural calls on chrM; mitochondrial <case>_mt_ranked_<selection>.vcf.gz; mobile_element <case>_me_pli_<selection>.vcf.gz; repeat_expansion <case>_repeat_expansion_stranger.vcf.gz"
+          },
+          "selection": {
+            "description": "Which of the pipeline's two sets the file is: 'research' holds every variant, 'clinical' only those in the genes of the list the pipeline was given. Null for a file that comes in one set only. A class and a selection are listed once, so that a reader can say which file it read.",
+            "enum": [
+              "clinical",
+              "research",
+              null
+            ],
+            "x-source": "the last part of the file name. nf-core/raredisease 4.0.0 docs/output.md: filter_vep 'is used to subset the variants based on a list of HGNC ID:s'; 'You will always get the complete VCF together with the clinical VCF.'"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/sample_id"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "x-source": "for small variants, the values of INFO FOUND_IN (deepvariant and mutect2 in the run compared); for the other classes, the tools the pipeline ran"
+          },
+          "normalised": {
+            "description": "The writer's statement that records are left-aligned and split to one ALT each.",
+            "type": "boolean"
+          },
+          "info_fields": {
+            "description": "INFO fields a reader may rely on.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "format_fields": {
+            "description": "FORMAT fields a reader may rely on, besides GT.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "producer": {
+      "$ref": "#/$defs/producer"
+    }
+  },
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "genome_build": {
+      "description": "The project's genome build.",
+      "const": "GRCh38"
+    },
+    "semver": {
+      "description": "Semantic version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "description": "SHA-256 of the file's bytes, lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relative_path": {
+      "description": "Path relative to the file that names it, with forward slashes; never absolute, never leaving its folder.",
+      "type": "string",
+      "pattern": "^(?![/~\\\\])(?![A-Za-z]:)(?!(?:.*/)?\\.\\.(?:/|$))\\S(?:.*\\S)?$"
+    },
+    "producer": {
+      "description": "The skill and version that wrote the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "version"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    }
+  }
+}

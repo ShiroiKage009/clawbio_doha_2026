@@ -1,0 +1,6 @@
+Synthetic report L2-02 for hpo-extractor validation. Not a real patient.
+
+Referral: An 11-year-old girl with short stature, below the third centile. Spine X-ray shows scoliosis.
+The palate is intact and there is no cleft palate.
+
+Family history: Her mother also has short stature.

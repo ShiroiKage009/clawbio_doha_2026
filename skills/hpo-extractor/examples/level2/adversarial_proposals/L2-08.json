@@ -1,0 +1,52 @@
+{
+  "proposals_version": "1",
+  "case_id": "L2-08",
+  "subject_id": "PROBAND",
+  "producer": {
+    "agent": "hand-written proposals with injected errors (level-2 validator check); no model",
+    "model": null,
+    "effort": null
+  },
+  "terms": [
+    {
+      "hpo_id": "HP:0002650",
+      "hpo_label": "Scoliosis",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "boy with scoliosis"
+    },
+    {
+      "hpo_id": "HP:0001382",
+      "hpo_label": "Joint hypermobility",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "joint hypermobility"
+    },
+    {
+      "hpo_id": "HP:0001388",
+      "hpo_label": "Joint laxity",
+      "status": "observed",
+      "subject": "proband",
+      "relative": null,
+      "quote": "joint hypermobility"
+    },
+    {
+      "hpo_id": "HP:0000252",
+      "hpo_label": "Microcephaly",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "Microcephaly was not observed"
+    },
+    {
+      "hpo_id": "HP:0000175",
+      "hpo_label": "Cleft palate",
+      "status": "excluded",
+      "subject": "proband",
+      "relative": null,
+      "quote": "no cleft lip or palate"
+    }
+  ]
+}

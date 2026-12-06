@@ -1,0 +1,6 @@
+Synthetic report L2-01 for hpo-extractor validation. Not a real patient.
+
+History: A 4-year-old boy with global developmental delay. He had his first bilateral tonic-clonic seizure at 18 months.
+Examination showed hypotonia. Head circumference is within normal limits and there is no microcephaly.
+
+Family history: His father has intellectual disability.

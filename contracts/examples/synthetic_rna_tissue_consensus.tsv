@@ -1,0 +1,7 @@
+Gene	Gene name	Tissue	nTPM
+ENSG99999999901	FAKE1	synthetic tissue A	4.1
+ENSG99999999901	FAKE1	synthetic tissue B	0.5
+ENSG99999999902	FAKE2	synthetic tissue A	0.0
+ENSG99999999902	FAKE2	synthetic tissue B	0.2
+ENSG99999999903	FAKE3	synthetic tissue A	38.5
+ENSG99999999903	FAKE3	synthetic tissue B	1.2

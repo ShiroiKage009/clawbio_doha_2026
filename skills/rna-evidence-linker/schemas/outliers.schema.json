@@ -1,0 +1,587 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:outliers:0.9",
+  "title": "RNA outlier test row",
+  "description": "One row of outliers.tsv: the outcome of one RNA outlier test for one gene in one sample, called or not. The file holds the tested set of the samples it covers: every gene the tool tested in a sample has a row for each kind of outlier it was tested for, so that 'tested, nothing called' is a row and never an absence. Whether a row is called is decided by the writer from its own cut-offs, which every row records; the tool's own flags are not copied. This project's own layout, filled from the results of nf-core/drop.",
+  "x-contract": "outliers/0.9",
+  "x-status": "provisional",
+  "x-format": "tsv",
+  "x-file": "outliers.tsv",
+  "x-written-by": [
+    "nfcore-drop-wrapper"
+  ],
+  "x-read-by": [
+    "rna-evidence-linker"
+  ],
+  "x-columns": [
+    "case_id",
+    "sample_id",
+    "sample_role",
+    "gene_mapped",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "other_gene_names",
+    "outlier_type",
+    "is_outlier",
+    "padj_used",
+    "padj_cutoff",
+    "effect_cutoff",
+    "genome_build",
+    "contig",
+    "start",
+    "end",
+    "strand",
+    "variant_key",
+    "effect_size",
+    "effect_metric",
+    "p_value",
+    "padj",
+    "p_value_gene",
+    "padj_gene",
+    "junction_counts",
+    "junction_total_counts",
+    "gene_split_reads",
+    "raw_counts",
+    "norm_counts",
+    "ref_count",
+    "alt_count",
+    "tool",
+    "tool_version"
+  ],
+  "x-tsv": {
+    "contract_line": true,
+    "header": true,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": null
+  },
+  "x-unique": [
+    "case_id",
+    "sample_id",
+    "outlier_type",
+    "gene_id",
+    "gene_symbol",
+    "contig",
+    "start",
+    "end",
+    "variant_key"
+  ],
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/drop 1.0.0 test profile on this machine (DROP chr21 demo data, hg19): every x-source that names a DROP column names one of OUTRIDER_results.tsv, FRASER's results_gene_all.tsv or MAE_results_all_<annotation>.tsv.gz. Still open before 1.0: gene_split_reads, which no DROP table holds and which the writer has to compute from the saved FRASER dataset, shown on real data; a run at default cut-offs, to confirm that results_gene_all.tsv then still holds every tested gene and sample; the export of the full expression table from OUTRIDER_results_all.Rds, because OUTRIDER_results.tsv holds only the rows DROP calls aberrant (all of them in the test profile, which runs with ae_padj_cutoff 1 and ae_z_score_cutoff 0); and the mapping of FRASER's and MAE's gene names to identifiers on a full annotation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "sample_id",
+    "sample_role",
+    "gene_mapped",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "other_gene_names",
+    "outlier_type",
+    "is_outlier",
+    "padj_used",
+    "padj_cutoff",
+    "effect_cutoff",
+    "genome_build",
+    "contig",
+    "start",
+    "end",
+    "strand",
+    "variant_key",
+    "effect_size",
+    "effect_metric",
+    "p_value",
+    "padj",
+    "p_value_gene",
+    "padj_gene",
+    "junction_counts",
+    "junction_total_counts",
+    "gene_split_reads",
+    "raw_counts",
+    "norm_counts",
+    "ref_count",
+    "alt_count",
+    "tool",
+    "tool_version"
+  ],
+  "properties": {
+    "case_id": {
+      "description": "Case identifier; empty when the file was made outside a case.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sample_id": {
+      "description": "The RNA sample.",
+      "$ref": "#/$defs/sample_id",
+      "x-source": "OUTRIDER `sampleID`; FRASER `sampleID`; MAE `ID`"
+    },
+    "sample_role": {
+      "description": "proband: the case's proband. relative: another member of the case's family. other: a sample with no role in a case. Only proband rows can become evidence. The writer takes the roles from its own arguments; cohort controls are not exported.",
+      "enum": [
+        "proband",
+        "relative",
+        "other"
+      ]
+    },
+    "gene_mapped": {
+      "description": "True: gene_id holds the gene's identifier. False: the writer could not map the tool's gene name to an identifier; gene_id is empty and gene_symbol holds the name as the tool gave it. A row that is not mapped never supports evidence against a gene: under another name the same gene may have a called outlier.",
+      "type": "boolean"
+    },
+    "gene_id": {
+      "description": "The gene: its Ensembl identifier without version or suffix (ENSG00000215458.8_5 becomes ENSG00000215458), or its HGNC identifier where the writer can map it. Empty only when gene_mapped is false.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/gene_id"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "OUTRIDER `geneID`, cut at the first dot. FRASER `hgncSymbol` and MAE `gene_name` are symbols: the writer maps them through the annotation the run used (the run writes a gene_name_mapping table with gene_id and gene_name)."
+    },
+    "gene_symbol": {
+      "description": "Gene name as the tool gave it; needed when gene_mapped is false.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/gene_symbol"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "OUTRIDER `hgncSymbol`; FRASER `hgncSymbol`; MAE `gene_name`"
+    },
+    "ensembl_gene_id": {
+      "description": "Ensembl gene identifier, where the writer has it; the way to match a table keyed by HGNC identifiers.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ensembl_gene_id"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "OUTRIDER `geneID`, cut at the first dot; else the annotation's mapping"
+    },
+    "other_gene_names": {
+      "description": "Other names the tool gives for the gene of this row, or other genes it reports the same event under. A called outlier that lists a gene here counts as a called outlier of that gene when evidence against is checked.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gene_symbol"
+      },
+      "uniqueItems": true,
+      "x-source": "MAE `other_names`, split at commas; FRASER `hgncSymbol` of the other rows of the sample that report the same junction (results_per_junction.tsv joins such names with ';')"
+    },
+    "outlier_type": {
+      "description": "The kind of outlier the gene was tested for.",
+      "enum": [
+        "splicing",
+        "expression",
+        "allelic"
+      ],
+      "x-source": "which DROP module the row comes from: aberrant splicing (FRASER), aberrant expression (OUTRIDER) or mono-allelic expression (MAE)"
+    },
+    "is_outlier": {
+      "description": "The writer's own call, never the tool's flag (OUTRIDER's aberrant, MAE's MAE): true exactly when the adjusted p-value named in padj_used is at most padj_cutoff and, where effect_cutoff is given, the absolute effect_size is at least effect_cutoff. False: the gene was tested for this kind in this sample and the cut-offs were not met.",
+      "type": "boolean"
+    },
+    "padj_used": {
+      "description": "Which adjusted p-value the call was made on: padj, the row's own test, or padj_gene, FRASER's gene-level test.",
+      "enum": [
+        "padj",
+        "padj_gene"
+      ]
+    },
+    "padj_cutoff": {
+      "description": "The cut-off the writer applied to that adjusted p-value. Below 1: a cut-off of 1 excludes nothing, and a file that records it is refused. The writer's default; no contract holds its value.",
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 1
+    },
+    "effect_cutoff": {
+      "description": "The cut-off the writer applied to the absolute effect_size; empty when it applied none. Above 0: a cut-off of 0 excludes nothing.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build_or_grch37"
+    },
+    "contig": {
+      "description": "Contig of the event, named as in a variant key: the tool's name without its chr prefix.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/contig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "FRASER `seqnames`; MAE `contig`"
+    },
+    "start": {
+      "description": "First base of the event, 1-based: the junction FRASER reports for the gene, the variant of an allelic test.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-source": "FRASER `start`; MAE `position`"
+    },
+    "end": {
+      "description": "Last base of the event, 1-based and included.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-source": "FRASER `end`; MAE `position`"
+    },
+    "strand": {
+      "description": "Strand of the event.",
+      "enum": [
+        "+",
+        "-",
+        null
+      ],
+      "x-source": "FRASER `strand`"
+    },
+    "variant_key": {
+      "description": "The heterozygous variant of an allelic test.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/variant_key"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "MAE `contig`, `position`, `refAllele` and `altAllele`"
+    },
+    "effect_size": {
+      "description": "Size of the effect, in the statistic named in effect_metric. Empty where the tool gives none.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-source": "the writer's choice among OUTRIDER `zScore` or `l2fc`; FRASER `deltaPsi`; MAE `log2FC` or `altRatio`"
+    },
+    "effect_metric": {
+      "description": "Name of the statistic in effect_size, as the tool's column names it; needed with an effect size.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-source": "the name of the column effect_size was read from"
+    },
+    "p_value": {
+      "description": "Nominal p-value of the row's own test: the gene for expression, the reported junction for splicing, the variant for an allelic test.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/unit_interval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "OUTRIDER `pValue`; FRASER `pValue`; MAE `pvalue`"
+    },
+    "padj": {
+      "description": "Adjusted p-value of the row's own test.",
+      "$ref": "#/$defs/unit_interval",
+      "x-source": "OUTRIDER `padjust`; FRASER `padjust`; MAE `padj`"
+    },
+    "p_value_gene": {
+      "description": "Splicing only: FRASER's gene-level p-value.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/unit_interval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "FRASER `pValueGene`"
+    },
+    "padj_gene": {
+      "description": "Splicing only: FRASER's gene-level adjusted p-value.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/unit_interval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-source": "FRASER `padjustGene`"
+    },
+    "junction_counts": {
+      "description": "Splicing: FRASER's count (k) for the one junction or site this row reports, in this sample. One junction's reads: not the gene's coverage, and not coverage at a variant. Which junction of the gene FRASER reports is not documented in the sources read.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-read-support": "junction",
+      "x-source": "FRASER `counts`"
+    },
+    "junction_total_counts": {
+      "description": "Splicing: FRASER's total count (n) for the same junction or site in this sample.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-read-support": "junction",
+      "x-source": "FRASER `totalCounts`"
+    },
+    "gene_split_reads": {
+      "description": "Splicing: the split reads of this sample summed over every junction of the gene that FRASER counted. The gene-level read support that evidence against needs. Empty when the writer could not compute it; the row then supports no evidence against.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-read-support": "gene",
+      "x-provisional": true,
+      "x-source": "computed by the writer from the split-read counts of the FRASER dataset the run saves; not a column of a DROP table"
+    },
+    "raw_counts": {
+      "description": "Expression: the sample's raw read count for the gene.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "OUTRIDER `rawcounts`"
+    },
+    "norm_counts": {
+      "description": "Expression: the sample's normalised count for the gene. DROP reports no TPM.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "OUTRIDER `normcounts`"
+    },
+    "ref_count": {
+      "description": "Allelic: reads with the reference allele.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "MAE `refCount`"
+    },
+    "alt_count": {
+      "description": "Allelic: reads with the alternative allele.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-source": "MAE `altCount`"
+    },
+    "tool": {
+      "description": "Tool that made the test.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_version": {
+      "description": "Its version.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "gene_mapped": {
+            "const": true
+          }
+        },
+        "required": [
+          "gene_mapped"
+        ]
+      },
+      "then": {
+        "properties": {
+          "gene_id": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "gene_id": {
+            "type": "null"
+          },
+          "ensembl_gene_id": {
+            "type": "null"
+          },
+          "gene_symbol": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outlier_type": {
+            "const": "splicing"
+          }
+        },
+        "required": [
+          "outlier_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "contig": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "end": {
+            "type": "integer"
+          },
+          "junction_counts": {
+            "type": "integer"
+          },
+          "junction_total_counts": {
+            "type": "integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "padj_used": {
+            "const": "padj"
+          },
+          "p_value_gene": {
+            "type": "null"
+          },
+          "padj_gene": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "padj_used": {
+            "const": "padj_gene"
+          }
+        },
+        "required": [
+          "padj_used"
+        ]
+      },
+      "then": {
+        "properties": {
+          "padj_gene": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect_size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "effect_size"
+        ]
+      },
+      "then": {
+        "properties": {
+          "effect_metric": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "x-not-in-schema": [
+    "is_outlier is true exactly when the adjusted p-value named in padj_used is at most padj_cutoff and, where effect_cutoff is given, the absolute effect_size is at least effect_cutoff. A row without an effect_size is not called when an effect_cutoff was applied.",
+    "What an evidence row that cites this table needs. For evidence: a called line of the proband, of the row's gene, for each kind its tags name. Against: a splicing line of the proband that was not called, mapped to the gene's identifier, that meets every read-support cut-off the row records, at least one of them on a column marked x-read-support 'gene'; and no called outlier of the proband under the gene's identifier, its symbol or a name in other_gene_names."
+  ],
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "gene_id": {
+      "description": "The join key between files: the HGNC identifier with its prefix and no leading zero (HGNC:3689); for a gene HGNC does not list, the Ensembl gene identifier (ENSG00000073169).",
+      "type": "string",
+      "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"
+    },
+    "gene_symbol": {
+      "description": "Gene symbol as the writer had it. For people to read; never the join key when gene_id is present.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "ensembl_gene_id": {
+      "description": "Ensembl gene identifier without a version suffix.",
+      "type": "string",
+      "pattern": "^ENSG[0-9]{11}$"
+    },
+    "variant_key": {
+      "description": "CONTIG-POS-REF-ALT for sequence alleles, CONTIG-POS-END-REF-<ALT> for symbolic alleles. Contig without chr; 1-based VCF position; one ALT; left-aligned and parsimonious.",
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)-[1-9][0-9]*-(?:[ACGTN]+-[ACGTN]+|[1-9][0-9]*-[ACGTN]+-<[A-Z0-9:_]+>)$"
+    },
+    "contig": {
+      "description": "Contig as in a variant key: 1 to 22, X, Y, MT; no chr prefix.",
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)$"
+    },
+    "genome_build_or_grch37": {
+      "description": "GRCh38, the project's build. GRCh37 is accepted in this file only so that the hg19 examples bundled with Exomiser and nf-core/drop can be parsed; a reader must refuse to mix builds.",
+      "enum": [
+        "GRCh38",
+        "GRCh37"
+      ]
+    },
+    "unit_interval": {
+      "description": "A number from 0 to 1, both included.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

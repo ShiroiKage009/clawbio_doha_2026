@@ -1,0 +1,8 @@
+Synthetic report for the hpo-extractor demo. Not a real patient.
+
+History: The proband is a 6-year-old girl referred for developmental assessment.
+She has global developmental delay and generalized hypotonia since infancy.
+Focal seizures began at age 3. There is no history of hearing loss.
+Microcephaly was not observed. Strabismus was noted at 2 years.
+
+Family history: Her mother has hypertelorism. A maternal uncle has seizures.

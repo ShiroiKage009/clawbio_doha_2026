@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:synthetic-case-builder:plan:1",
+  "title": "synthetic-case-builder plan",
+  "description": "The skill's own input: which cases to build, from which phenopackets and template trio, and what to plant in each. Not an interchange contract. Paths are relative to the plan file. What a case plants ends up in truth.json, whose contract (truth/1.0) checks it again.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan_version", "template_vcf", "template_ped", "cases"],
+  "properties": {
+    "plan_version": {"const": "1"},
+    "seed": {"description": "Overrides the defaults file; --seed overrides both.", "type": "integer", "minimum": 0},
+    "template_vcf": {"description": "Template trio VCF, plain or gzip, relative to the plan file.", "type": "string", "minLength": 1},
+    "template_ped": {"description": "PED file of the template trio: three individuals, one child with both parents.", "type": "string", "minLength": 1},
+    "note": {"type": "string"},
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_id", "phenopacket", "pattern", "gene_id", "gene_symbol", "variants"],
+        "properties": {
+          "case_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+          "phenopacket": {"description": "Phenopacket (GA4GH 2.0 JSON, the phenopacket/1.0 profile), relative to the plan file.", "type": "string", "minLength": 1},
+          "pattern": {"enum": ["ad", "de_novo", "ar_hom", "ar_comp_het", "xr", "xd", "none"]},
+          "gene_id": {"type": ["string", "null"], "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"},
+          "gene_symbol": {"type": ["string", "null"], "pattern": "^\\S+$"},
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variant_key"],
+              "properties": {
+                "variant_key": {"description": "CONTIG-POS-REF-ALT on GRCh38, contig without chr; sequence alleles only.", "type": "string"},
+                "clinvar": {"description": "As truth/1.0 'clinvar'; when left out the status is not_checked.", "type": "object"}
+              }
+            }
+          },
+          "rna_signal": {"description": "As truth/1.0 'rna_signal'. The builder plants no RNA; a signal planted elsewhere is recorded here.", "type": ["object", "null"]},
+          "source_paper": {"description": "As truth/1.0 source.source_paper.", "type": ["object", "null"]},
+          "gene_first_disease_report": {"description": "As truth/1.0 source.gene_first_disease_report.", "type": ["object", "null"]},
+          "note": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}

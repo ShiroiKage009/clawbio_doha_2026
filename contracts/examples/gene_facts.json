@@ -1,0 +1,99 @@
+{
+  "contract": "gene-facts/1.0",
+  "case_id": "CASE001",
+  "generated": "2026-12-05",
+  "genes": [
+    {
+      "gene_id": "HGNC:99999901",
+      "gene_symbol": "FAKE1",
+      "ensembl_gene_id": "ENSG99999999901",
+      "lookups": [
+        {
+          "database": "IMPC",
+          "status": "found",
+          "release": "synthetic-1",
+          "retrieved": "2026-12-05",
+          "detail": null
+        },
+        {
+          "database": "IntAct",
+          "status": "not_found",
+          "release": "synthetic-1",
+          "retrieved": "2026-12-05",
+          "detail": null
+        },
+        {
+          "database": "MaveDB",
+          "status": "not_queried",
+          "release": null,
+          "retrieved": null,
+          "detail": "No protein change was supplied."
+        }
+      ],
+      "facts": [
+        {
+          "fact_id": "FAKE1.impc.1",
+          "category": "model_phenotype",
+          "species": "mouse",
+          "statement": "Synthetic record text: fused digits; abnormal cranial suture morphology",
+          "data": {
+            "zygosity": "homozygote",
+            "phenotype_terms": [
+              "synthetic term 1",
+              "synthetic term 2"
+            ]
+          },
+          "variant_key": null,
+          "hpo_ids": [
+            "HP:0001159",
+            "HP:0001363"
+          ],
+          "source": {
+            "database": "IMPC",
+            "record_id": "FAKE:0000001",
+            "url": null,
+            "release": "synthetic-1",
+            "retrieved": "2026-12-05",
+            "published": "2021-02-10"
+          }
+        },
+        {
+          "fact_id": "FAKE1.impc.2",
+          "category": "model_viability",
+          "species": "mouse",
+          "statement": "Synthetic record text: homozygous viable",
+          "data": {},
+          "variant_key": null,
+          "hpo_ids": [],
+          "source": {
+            "database": "IMPC",
+            "record_id": "FAKE:0000001",
+            "url": null,
+            "release": "synthetic-1",
+            "retrieved": "2026-12-05",
+            "published": null
+          }
+        }
+      ]
+    },
+    {
+      "gene_id": "HGNC:99999902",
+      "gene_symbol": "FAKE2",
+      "ensembl_gene_id": "ENSG99999999902",
+      "lookups": [
+        {
+          "database": "IMPC",
+          "status": "error",
+          "release": null,
+          "retrieved": "2026-12-05",
+          "detail": "Synthetic example of a failed query."
+        }
+      ],
+      "facts": []
+    }
+  ],
+  "producer": {
+    "skill": "gene-knowledge-lookup",
+    "version": "0.1.0"
+  }
+}

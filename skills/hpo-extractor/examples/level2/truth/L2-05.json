@@ -1,0 +1,28 @@
+{
+  "case_id": "L2-05",
+  "report": "reports/L2-05.txt",
+  "hpo_release": "2025-05-06",
+  "proband": {
+    "observed": [
+      {
+        "hpo_id": "HP:0001363",
+        "hpo_label": "Craniosynostosis"
+      },
+      {
+        "hpo_id": "HP:0000486",
+        "hpo_label": "Strabismus"
+      }
+    ],
+    "excluded": [
+      {
+        "hpo_id": "HP:0000365",
+        "hpo_label": "Hearing impairment"
+      },
+      {
+        "hpo_id": "HP:0001249",
+        "hpo_label": "Intellectual disability"
+      }
+    ]
+  },
+  "relatives": []
+}

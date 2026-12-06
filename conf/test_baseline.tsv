@@ -1,0 +1,19 @@
+# Baseline failures of ClawBio's own suite at upstream 43addedb (step 0.3, 2026-12-05).
+# Environment: plain 'uv sync' (no extras), Python 3.12.16, 14 CPUs.
+# Command: uv run pytest -n 8 -q -p no:cacheprovider  (testpaths)  -> 11 failed, 8994 passed, 270 skipped, 3 xfailed
+#          uv run pytest tests/ -n 8 -q -p no:cacheprovider          -> 0 failed, 1002 passed, 5 skipped, 2 xfailed
+# Serial rerun of the 11: 4 still fail (marked 'serial'); 7 pass serially and fail only under -n 8 (marked 'xdist-only').
+# Added 2026-12-06: upstream tests that fail only under machine load (Hypothesis too_slow health check), marked 'load'; they pass when rerun alone.
+# Gate 1 (PLAN.md 11.3) passes when the same commands show no failure outside this list.
+clawbio/tests/test_package_api.py::test_package_exports_documented_symbols	xdist-only
+clawbio/tests/test_package_api.py::test_package_exports_same_runner_implementation	xdist-only
+clawbio/tests/test_package_api.py::test_list_skills_returns_registry_with_known_skill	xdist-only
+clawbio/tests/test_package_api.py::test_run_skill_unknown_skill_returns_structured_failure	xdist-only
+clawbio/tests/test_package_api.py::test_upload_profile_works_with_fixture	xdist-only
+clawbio/tests/test_packaging.py::test_public_api_surface	xdist-only
+clawbio/common/tests/test_skill_manifest.py::test_network_hosts_round_trip_through_the_sentence	xdist-only
+skills/data-extractor/tests/test_extractor.py::test_cv_calibration_import	serial
+skills/affinity-proteomics/tests/test_affinity_proteomics.py::test_demo_outputs_do_not_record_the_checkout_path	serial
+skills/busco-assessor/tests/test_busco_assessor.py::test_demo_output_matches_snapshot	serial
+skills/drug-repurposing-screen/tests/test_drug_repurposing_screen.py::test_demo_output_matches_snapshot	serial
+tests/agent_evals/test_run_summary.py::test_a_run_without_its_date_or_scope_is_always_rejected	load

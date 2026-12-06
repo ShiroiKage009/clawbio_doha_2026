@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:hpo-extractor:proposals:1",
+  "title": "hpo-extractor proposals",
+  "description": "Terms an agent or a model proposes for one report, before the validator checks them. Skill-local; not an interchange contract. Each term carries the verbatim span of the report it rests on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposals_version", "terms"],
+  "properties": {
+    "proposals_version": {"const": "1"},
+    "case_id": {
+      "description": "Case identifier; null or absent outside a case.",
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "subject_id": {
+      "description": "The proband's sample identifier, written as the Phenopacket's subject.id.",
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "report_sha256": {
+      "description": "SHA-256 of the report's bytes the proposer read. When given, it must equal the checksum of the report the validator is handed.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "producer": {
+      "description": "Who proposed the terms. model and effort are copied to every row of hpo_terms.tsv.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "agent": {"type": ["string", "null"]},
+        "model": {"type": ["string", "null"], "minLength": 1},
+        "effort": {"type": ["string", "null"], "minLength": 1}
+      },
+      "if": {"properties": {"model": {"type": "string"}}, "required": ["model"]},
+      "then": {"required": ["effort"], "properties": {"effort": {"type": "string"}}}
+    },
+    "unmapped": {
+      "description": "Findings the proposer saw and could not map to a term, in the report's words. Reported, never validated.",
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hpo_id", "hpo_label", "status", "subject", "quote"],
+        "properties": {
+          "hpo_id": {"description": "Proposed HPO identifier. Its format is checked per term, so one bad identifier rejects one term, not the file.", "type": "string"},
+          "hpo_label": {"description": "The label the proposer meant: the term's name or a synonym in the release.", "type": "string"},
+          "status": {"enum": ["observed", "excluded"]},
+          "subject": {"enum": ["proband", "relative"]},
+          "relative": {"description": "Which relative, in the report's words; null for the proband.", "type": ["string", "null"]},
+          "quote": {"description": "The span of the report that supports the term, copied character for character.", "type": "string"},
+          "occurrence": {"description": "Which occurrence of the quote in the report, from 1, when the same text occurs more than once.", "type": "integer", "minimum": 1},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

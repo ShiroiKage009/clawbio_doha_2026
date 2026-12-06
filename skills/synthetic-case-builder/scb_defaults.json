@@ -1,0 +1,47 @@
+{
+  "_about": "Tunables of synthetic-case-builder. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source.",
+  "seed": {
+    "value": 20261206,
+    "source": "project prior: the date the skill was built. Each case draws from a generator seeded with sha256(seed|case_id), so a case does not depend on the other cases of the plan or their order."
+  },
+  "spike_depth_min": {
+    "value": 25,
+    "source": "project prior. Lowest read depth (FORMAT DP) drawn for a spiked genotype, uniformly between min and max."
+  },
+  "spike_depth_max": {
+    "value": 45,
+    "source": "project prior. The mosdepth total mean of the proband in the nf-core/raredisease 4.0.0 test-profile run here was 43.25 (contracts/README.md, 'What the real raredisease output showed')."
+  },
+  "het_alt_allele_fraction": {
+    "value": 0.5,
+    "source": "project prior: expected fraction of ALT reads (FORMAT AD) at a heterozygous germline site; each read is ALT with this probability."
+  },
+  "spike_qual": {
+    "value": 50,
+    "source": "project prior. QUAL of a spiked record."
+  },
+  "spike_gq": {
+    "value": 50,
+    "source": "project prior. FORMAT GQ of a spiked genotype."
+  },
+  "male_x_style": {
+    "value": "diploid",
+    "source": "nf-core/raredisease 4.0.0 test-profile run here, amusingmarmoset_snv_ranked_research.vcf.gz: the male proband's and father's chrX genotypes are written 1/1 and 0/0 (DeepVariant through GLnexus). 'haploid' writes 1 and 0, which GENMOD 3.10.2's README also allows for one-copy chromosomes."
+  },
+  "par_x_bed_grch38": {
+    "value": [[10000, 44821], [94821, 133871], [222346, 226276], [226351, 1949345], [2132994, 2137388], [2137488, 2781479], [155701383, 156030895]],
+    "source": "GRCh38_PAR.bed of the DeepVariant case-study test data (https://storage.googleapis.com/deepvariant/case-study-testdata/GRCh38_PAR.bed, conf/downloads.tsv item par-bed), chrX rows, read 2026-12-06. BED intervals: 0-based start, end excluded. X-linked patterns refuse a variant inside them."
+  },
+  "qc_mean_coverage": {
+    "value": 30.0,
+    "source": "project prior. Coverage value written to qc.json; a synthetic case has no reads, so the number is set by construction and labelled so."
+  },
+  "qc_contamination": {
+    "value": 0.0,
+    "source": "project prior. Contamination value written to qc.json, set by construction."
+  },
+  "template_vcf_normalised": {
+    "value": false,
+    "source": "project prior. variant_calls.json 'normalised' is the writer's statement; the builder cannot check left-alignment of the template's records without the reference, so it does not claim it unless told."
+  }
+}

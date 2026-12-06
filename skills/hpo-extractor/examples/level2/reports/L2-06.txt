@@ -1,0 +1,6 @@
+Synthetic report L2-06 for hpo-extractor validation. Not a real patient.
+
+History: A 5-year-old girl with motor delay who walked at 2 years. She now has ataxia.
+Eye movements are full and nystagmus was not seen.
+
+Family history: A maternal aunt developed ataxia in her twenties.

@@ -1,0 +1,3 @@
+Synthetic report L2-08 for hpo-extractor validation. Not a real patient.
+
+History: A 14-year-old boy with scoliosis and joint hypermobility. Microcephaly was not observed. No cleft palate.

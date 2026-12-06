@@ -1,0 +1,190 @@
+diff --git a/.gitignore b/.gitignore
+index 89bb7d6f..471e9b09 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -39,7 +39,10 @@ skills/proteomics-de/output_diann_test/
+ skills/proteomics-de/output_maxquant_test/
+ .venv/
+ .cursor/
+-.claude/
++.claude/*
++!.claude/settings.json
++!.claude/agents/
++!.claude/workflows/
+ .claire/
+ brief.md
+ 
+diff --git a/clawbio/cli.py b/clawbio/cli.py
+index 2d9d5aec..002a7f7d 100644
+--- a/clawbio/cli.py
++++ b/clawbio/cli.py
+@@ -1350,6 +1350,43 @@ SKILLS = {
+         "extra_path_flags": {"--reference", "--columns"},
+         "accepts_genotypes": False,
+     },
++    "monogenic-evidence-integrator": {
++        "script": SKILLS_DIR / "monogenic-evidence-integrator" / "monogenic_evidence_integrator.py",
++        "demo_args": ["--demo"],
++        "description": "Monogenic evidence integrator — base score plus RNA, literature and expression evidence rows into a capped final score, ranked genes and an evidence trail",
++        "allowed_extra_flags": {"--candidates", "--evidence", "--must-review", "--config"},
++        "extra_path_flags": {"--candidates", "--evidence", "--must-review", "--config"},
++        "accepts_genotypes": False,
++    },
++    "synthetic-cases": {
++        "script": SKILLS_DIR / "synthetic-case-builder" / "synthetic_case_builder.py",
++        "demo_args": ["--demo"],
++        "description": "Synthetic rare-disease trio cases with a known answer: spiked VCF, PED, Phenopacket, QC and truth.json",
++        "allowed_extra_flags": {"--seed", "--template-vcf", "--template-ped", "--config", "--verify"},
++        "allowed_extra_flags_without_values": {"--verify"},
++        "extra_path_flags": {"--template-vcf", "--template-ped", "--config"},
++        "accepts_genotypes": False,
++    },
++    "hpo-extractor": {
++        "script": SKILLS_DIR / "hpo-extractor" / "hpo_extractor.py",
++        "demo_args": ["--demo"],
++        "description": "Medical report to the proband's observed and excluded HPO terms: validates proposed terms against the report and a pinned HPO release, writes a Phenopacket and hpo_terms.tsv",
++        "allowed_extra_flags": {
++            "--proposals", "--extract", "--provider", "--model", "--effort", "--base-url", "--timeout",
++            "--hpo-obo", "--refs-dir", "--case-id", "--subject-id", "--config",
++        },
++        "allowed_extra_flags_without_values": {"--extract"},
++        "extra_path_flags": {"--proposals", "--hpo-obo", "--refs-dir", "--config"},
++        "accepts_genotypes": False,
++    },
++    "rna-evidence": {
++        "script": SKILLS_DIR / "rna-evidence-linker" / "rna_evidence_linker.py",
++        "demo_args": ["--demo"],
++        "description": "RNA evidence linker: joins blood RNA outlier calls (outliers.tsv) to candidate variants and writes evidence rows on the RNA line",
++        "allowed_extra_flags": {"--outliers", "--candidates", "--blood-expression", "--config", "--retrieved"},
++        "extra_path_flags": {"--outliers", "--candidates", "--blood-expression", "--config"},
++        "accepts_genotypes": False,
++    },
+ }
+ 
+ 
+diff --git a/docs/data-handling.md b/docs/data-handling.md
+index f7b33d5b..e7441345 100644
+--- a/docs/data-handling.md
++++ b/docs/data-handling.md
+@@ -70,6 +70,7 @@ air-gapped deployment must exclude them or supply its own annotation source.
+ |-------|---------|--------------|------|------------|
+ | `gi-annotation`, `gi-chromatin`, `gi-enhancer`, `gi-expression`, `gi-promoter`, `gi-splice` | api.genomicintelligence.ai (or `GI_BASE_URL`) | The entire nucleotide sequence from your FASTA, in the request body, through `clawbio/gi/gi_client.py`. | Every non-demo run. Fails without a key; there is no local fallback. | `GI_API_KEY` |
+ | `galaxy-bridge` | usegalaxy.org by default, or `GALAXY_URL` (usegalaxy.eu is the other documented server) | Only with `--run`: your input file is uploaded to a history on that Galaxy server and the tool runs there. Without `--run` the skill only fetches the public tool catalogue (class 1). | `--run` only | `GALAXY_API_KEY` |
++| `hpo-extractor` | With `--extract`: api.openai.com (`--provider openai`) or localhost:11434 (`--provider ollama`), or the `--base-url` you give. Once per references root: github.com and its release-asset host, for the pinned HPO release `hp.obo` (class 1) | With `--extract`, the whole medical report you pass as `--input`, as free text in the prompt, to the provider you name. Without `--extract` (validating proposed terms, and `--demo`) nothing of yours is sent; only the public `hp.obo` is downloaded if it is not cached. | `--extract` only; there is no default provider. The HPO download happens when the release is not yet cached; `--hpo-obo` or a filled cache makes the run offline | OpenAI: `OPENAI_API_KEY` (or `LLM_API_KEY`). Local Ollama: none |
+ | `flow-bio` | app.flow.bio (or `FLOW_URL`) | Queries against your own Flow account and, if you use the upload path, the sample files you name. | On run | `FLOW_TOKEN`, or `FLOW_USERNAME` and `FLOW_PASSWORD` |
+ 
+ Each `gi-*` SKILL.md carries the same warning the client enforces: do not submit
+diff --git a/pyproject.toml b/pyproject.toml
+index 6caf74ea..1ddb532c 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -78,6 +78,15 @@ otlp = [
+ # Declared here so `uv sync --all-extras` in CI can run their test suites;
+ # each SKILL.md already documents pysam>=0.22 for local installs (#406).
+ region-fetch = ["pysam>=0.22"]
++# skills/synthetic-case-builder validates every file it writes against its contract
++# schemas at run time (PLAN.md 5.1: a skill that validates at run time declares jsonschema).
++synthetic-case-builder = ["jsonschema>=4.26.0"]
++# skills/hpo-extractor validates proposals and its contract files against their schemas at
++# run time (PLAN.md 5.1).
++hpo-extractor = ["jsonschema>=4.26.0"]
++# skills/rna-evidence-linker validates its three inputs and every evidence row it writes
++# against its own contract schema copies at run time (PLAN.md 5.1).
++rna-evidence-linker = ["jsonschema>=4.26.0"]
+ # Light imaging dependencies for skills/cell-detection, so `uv sync --all-extras`
+ # can run its tests: 76 of its 80 tests need only these. cellpose itself is
+ # deliberately absent, because torch's default Linux wheels pull the CUDA
+@@ -92,6 +101,9 @@ labstep = ["labstep>=3.0"]
+ galaxy-bridge = ["bioblend>=1.2"]
+ affinity-proteomics = ["statsmodels>=0.14"]
+ drug-repurposing-screen = ["pyarrow>=26.0.1"]
++# skills/monogenic-evidence-integrator validates its input files against its
++# contract schemas at run time (PLAN.md 5.1); jsonschema is otherwise a dev-only package.
++monogenic-evidence-integrator = ["jsonschema>=4.26.0"]
+ # Scanpy/Leiden for skills/spatial-transcriptomics. Squidpy is not on this
+ # extra: 1.4–1.6 all pull spatialdata + dask + s3fs into `uv sync --all-extras`
+ # for every CI job. Spatial statistics (Moran's I, neighbourhood enrichment,
+@@ -159,6 +171,7 @@ dev = [
+     "pypdf>=7.1.1,<8",
+     "inline-snapshot>=0.37.0",
+     "pytest-xdist>=3.8.0",
++    "jsonschema>=4.26.0",
+ ]
+ 
+ [tool.hatch.version]
+diff --git a/uv.lock b/uv.lock
+index 58495278..b281a314 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -671,6 +671,9 @@ fine-mapping = [
+ galaxy-bridge = [
+     { name = "bioblend" },
+ ]
++hpo-extractor = [
++    { name = "jsonschema" },
++]
+ just-prs = [
+     { name = "fastmcp" },
+     { name = "typer" },
+@@ -678,6 +681,9 @@ just-prs = [
+ labstep = [
+     { name = "labstep" },
+ ]
++monogenic-evidence-integrator = [
++    { name = "jsonschema" },
++]
+ otlp = [
+     { name = "opentelemetry-exporter-otlp-proto-http" },
+ ]
+@@ -688,6 +694,9 @@ prs-abstain = [
+ region-fetch = [
+     { name = "pysam" },
+ ]
++rna-evidence-linker = [
++    { name = "jsonschema" },
++]
+ scrna = [
+     { name = "celltypist" },
+     { name = "scanpy", extra = ["scrublet"] },
+@@ -696,11 +705,15 @@ spatial = [
+     { name = "leidenalg" },
+     { name = "scanpy" },
+ ]
++synthetic-case-builder = [
++    { name = "jsonschema" },
++]
+ 
+ [package.dev-dependencies]
+ dev = [
+     { name = "hypothesis" },
+     { name = "inline-snapshot" },
++    { name = "jsonschema" },
+     { name = "pypdf" },
+     { name = "pytest" },
+     { name = "pytest-xdist" },
+@@ -717,6 +730,10 @@ requires-dist = [
+     { name = "fastmcp", marker = "extra == 'just-prs'", specifier = ">=4.2.5,<5" },
+     { name = "google-auth", marker = "extra == 'bigquery'", specifier = ">=2.63.1,<3" },
+     { name = "google-cloud-bigquery", marker = "extra == 'bigquery'", specifier = ">=3.47.0,<4" },
++    { name = "jsonschema", marker = "extra == 'hpo-extractor'", specifier = ">=4.26.0" },
++    { name = "jsonschema", marker = "extra == 'monogenic-evidence-integrator'", specifier = ">=4.26.0" },
++    { name = "jsonschema", marker = "extra == 'rna-evidence-linker'", specifier = ">=4.26.0" },
++    { name = "jsonschema", marker = "extra == 'synthetic-case-builder'", specifier = ">=4.26.0" },
+     { name = "labstep", marker = "extra == 'labstep'", specifier = ">=3.0" },
+     { name = "leidenalg", marker = "extra == 'spatial'", specifier = ">=0.10" },
+     { name = "matplotlib", specifier = ">=3.11.2" },
+@@ -744,12 +761,13 @@ requires-dist = [
+     { name = "tifffile", marker = "extra == 'cell-detection'", specifier = ">=2026.11.16" },
+     { name = "typer", marker = "extra == 'just-prs'", specifier = ">=0.29.2,<1" },
+ ]
+-provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "just-prs", "labstep", "otlp", "prs-abstain", "region-fetch", "scrna", "spatial"]
++provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "hpo-extractor", "just-prs", "labstep", "monogenic-evidence-integrator", "otlp", "prs-abstain", "region-fetch", "rna-evidence-linker", "scrna", "spatial", "synthetic-case-builder"]
+ 
+ [package.metadata.requires-dev]
+ dev = [
+     { name = "hypothesis", specifier = ">=6.170.17" },
+     { name = "inline-snapshot", specifier = ">=0.37.0" },
++    { name = "jsonschema", specifier = ">=4.26.0" },
+     { name = "pypdf", specifier = ">=7.1.1,<8" },
+     { name = "pytest", specifier = ">=9.2.0" },
+     { name = "pytest-xdist", specifier = ">=3.8.0" },

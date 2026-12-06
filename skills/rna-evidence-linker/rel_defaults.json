@@ -1,0 +1,107 @@
+{
+  "_about": "Tunables of rna-evidence-linker. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source. No contract holds any of these numbers (contracts/README.md, 'RNA evidence and the tested set'): each evidence row records the cut-offs that were applied. Rule decisions that are not numbers are under '_decisions', each with its rationale and source.",
+  "splice_candidate_min": {
+    "value": 0.2,
+    "source": "PLAN.md 5.2, skill 9: 'A splicing candidate is a variant with SpliceAI of 0.2 or more' (Walker 2023, https://doi.org/10.1016/j.ajhg.2023.06.002). The paper, section 'Model for establishing thresholds for splicing prediction tools': 'the optimal threshold for assigning PP3 to variants outside the donor/acceptor ±1,2 dinucleotides was determined to be ≥0.2', and Table 1, row '≥0.2': 'moderate evidence (spliceogenicity)'; read on the PubMed Central page of PMC10357475 on 2026-12-06 by the paper-reader agent. Recorded in splice_cutoff on every row of evidence against."
+  },
+  "splice_against_max": {
+    "value": 0.1,
+    "source": "PLAN.md 5.2, skill 9: '0.1 or less argues against a splice effect' (Walker 2023). The paper, same section: 'The optimal threshold for assigning BP4 was determined to be ≤0.1', and Table 1, row '>0.1 and <0.2': 'uninformative'; read on the PubMed Central page of PMC10357475 on 2026-12-06 by the paper-reader agent. Used to label the prediction in the report and the rationale; observed RNA evidence outranks it (PLAN.md 5.2), so it never blocks a called outlier."
+  },
+  "read_support": {
+    "value": [
+      {"statistic": "gene_split_reads", "cutoff": 100},
+      {"statistic": "junction_total_counts", "cutoff": 20}
+    ],
+    "source": "project prior, not calibrated. Each entry names a read-support column of outliers.tsv (x-read-support in the outliers schema, which gives its scope) and the least value the proband's splicing line must have before 'tested, nothing called' is read as a statement; below it the row is not assessable (contracts/README.md, 'Below the coverage cut-off'). One entry must be at gene level and one at junction level, and one line must meet them all. Gene level: 100 split reads over the gene is five times the 20 reads nf-core/drop 1.0.0 asks of one intron in at least one sample before it tests the intron (as_min_expression_in_one_sample, default 20: 'The minimal read count in at least one sample required for an intron to pass the filter'; nextflow_schema.json of the pipeline at tag 1.0.0, commit 20388350d242746f8e799b28c3ae80421627b077, read 2026-12-06); the multiple is not calibrated. Junction level (0.1.1, final review finding 1): junction_total_counts is FRASER's totalCounts (n) of the junction the line reports; 20 is that same pipeline default, asked here of the proband's own sample instead of any one sample, and it is the junction cut-off the contract's example row against records (contracts/examples/evidence.jsonl, FAKE3), an illustration. Without it a row against could cite a junction with no reads in the proband: in the real table of the nf-core/drop test run 73 of the 165 gene lines of sample HG00106 have counts 0 and totalCounts 0, and 39 have totalCounts of 20 or more. Every entry is recorded in read_support of a row against, where monogenic-evidence-integrator applies its own floor per statistic and scope."
+  },
+  "junction_flank_bp": {
+    "value": 250,
+    "source": "project prior, not calibrated. A variant is at a junction when its REF span lies within this many bases of the junction's first or last base (FRASER start and end, 1-based: the two splice sites the junction joins), on either side of that base. Distance to an end replaced overlap with the whole span in 0.1.1 (final review, finding 1): the junctions of the real FRASER gene table are intron-sized ranges with a median width of 34,198 bases for sample HG00106, so a variant inside the span is usually far from both splice sites. 250 bases holds a variant in the exon or the intron next to a splice site. Walker 2023 gives no outer distance for its thresholds (it scored with SpliceAI's 'maximum distance of 10,000 nucleotides'), so the paper is not the source. The same window serves evidence for (position) and evidence against (contracts/README.md, 'One limit stays')."
+  },
+  "junction_max_span_bp": {
+    "value": 100000,
+    "source": "project prior, not calibrated (0.1.1, final review findings 1 and 3). A reported junction longer than this is not read as a junction of one gene: it supports no evidence against, whatever its reads, and a variant inside it, away from its ends, does not fit it by position. At its ends a called junction of any length can still fit. Measured on results_gene_all.tsv of the nf-core/drop 1.0.0 test run on this machine (hg19, chr21, 1,320 lines of 8 samples, FRASER run with as_skip_filter true): 527 lines report a junction over 100,000 bases, of which 494 are not annotated (annotatedJunction 'none'), 390 have a total count of 0 and 13 have 20 or more; one junction of 2,445,977 bases is listed under 25 gene names in one sample. Of the 308 lines with a total count of 20 or more, nine in ten are at most 49,774 bases wide and the widest is 219,935. A gene with a real intron over the limit loses evidence against at that intron and evidence for a variant deep inside it; whether default filtering removes the megabase junctions is to be read from skill 8's run at default cut-offs."
+  },
+  "against_requires_nearby_junction": {
+    "value": true,
+    "source": "contracts/README.md, 'One limit stays': 'Checking that a tested junction lies near the variant is skill 9's duty, from the positions on the outlier lines.' When true, a covered gene whose tested junction has no end within junction_flank_bp of the variant gives a not-assessable row, never evidence against. False switches off the distance check only; the junction's own reads and its span are always required."
+  },
+  "against_when_blood_unknown": {
+    "value": true,
+    "source": "project prior (final review, finding 6). PLAN.md 7.2 allows evidence against 'only if the gene is well covered in blood', and the contract's table names the negative row 'expressed'. This skill reads 'well covered' from the proband's own reads (read_support, gene and junction level), which measure this sample, and reads the public reference (blood_expression.tsv) only as a veto: blood_status not_expressed makes the gene not assessable whatever the reads. With blood_status unknown, no line for the gene or no table at all, the proband's reads decide when this is true. False makes such a gene not assessable: evidence against then also needs a reference that says expressed."
+  },
+  "positive": {
+    "value": {
+      "splicing": {"tier": "strong", "value": 1.0, "value_position_only": 0.5, "value_inside_junction": 0.5},
+      "expression": {"value": 1.0, "tier": "moderate"},
+      "allelic": {"value": 1.0, "tier": "supporting"}
+    },
+    "source": "project prior. PLAN.md 7.2 caps the RNA line at strong for, and defines full support (+1) as an outlier 'that fits the candidate variant's position and predicted effect'; which tier one observation gets is this project's prior, to be tested in stage 2 (PLAN.md 7.1: 'Which line gets which tier is this project's starting prior'). A splicing outlier at the variant is the most direct observation; an expression outlier is gene-level and fits only through the variant's predicted effect; an allelic outlier at the variant itself does not say which allele carries the defect. Splicing is graded by fit since 0.1.1 (final review, finding 3; evidence-row/1.0: value is the 'share of full support'). value: a junction end within junction_flank_bp of the variant and a predicted splice effect (SpliceAI at or above splice_candidate_min, or a consequence in splice_effect_consequences). value_position_only: a junction end at the variant and no predicted splice effect; the observation still counts because observed RNA evidence outranks prediction (PLAN.md 5.2), at half because one of the two parts of full support is missing. value_inside_junction: the variant lies inside the called junction, farther than the flank from both ends, in a junction of at most junction_max_span_bp, and a splice effect is predicted (an exon skipped around the variant, or a new exon); half because the table does not show which splice site moved. Inside a junction with no predicted splice effect fits nothing. The two halves are not calibrated."
+  },
+  "splice_effect_consequences": {
+    "value": ["exon_loss_variant", "splice_acceptor_variant", "splice_donor_variant"],
+    "source": "project prior. Consequences that count as a predicted splice effect for the fit of a called splicing outlier (never for evidence against, which needs the score: evidence-row/1.0, splice_cutoff). Walker 2023 calibrated its SpliceAI thresholds on variants outside the canonical sites (Table 3, PP3: 'only use for variants located outside of the donor/acceptor ±1,2 dinucleotide positions'; read on the PubMed Central page of PMC10357475 on 2026-12-06 by the paper-reader agent), so at those sites the annotator's own consequence is the prediction; and indels arrive without a score here, because the open SpliceAI files hold SNVs only (PLAN.md 13). A lost exon is missing from the transcript, which RNA shows as a junction that skips it. Names are taken from x-jannovar-terms of the candidates schema, kept there by a test."
+  },
+  "negative": {
+    "value": {"value": -0.5, "tier": "moderate"},
+    "source": "project prior. PLAN.md 7.2: cap against moderate, 'only if the gene is well covered in blood and the variant was predicted to disrupt splicing'. Half the cap: no outlier in blood can also follow from splicing specific to another tissue or from a junction FRASER did not test (contracts/README.md, 'One limit stays')."
+  },
+  "tier_caps": {
+    "value": {"for": "strong", "against": "moderate", "order": ["supporting", "moderate", "strong", "very_strong"]},
+    "source": "PLAN.md 7.2, row 'RNA, Observed outlier': cap for 'Strong', cap against 'Moderate'. The order is that of the table of tier odds in PLAN.md 7.1 (supporting 2.08, moderate 4.33, strong 18.7, very strong 350); the names are the tiers of the evidence-row schema, kept equal by a test. A tier in 'positive' above the cap for, or the tier of 'negative' above the cap against, is refused."
+  },
+  "expression_down_consequences": {
+    "value": ["exon_loss_variant", "feature_truncation", "frameshift_elongation", "frameshift_truncation", "frameshift_variant", "splice_acceptor_variant", "splice_donor_variant", "start_lost", "stop_gained", "transcript_ablation"],
+    "source": "project prior. Consequences after which a lower expression of the gene fits the variant (loss of the transcript or nonsense-mediated decay). Names are taken from x-jannovar-terms of the candidates schema (the 69 strings Jannovar 0.41 writes); a test keeps every entry in that list. A splicing candidate (splice_candidate_min) and a symbolic allele in expression_down_symbolic also fit lower expression."
+  },
+  "expression_up_consequences": {
+    "value": ["direct_tandem_duplication", "transcript_amplification"],
+    "source": "project prior. Consequences after which a higher expression of the gene fits the variant (more copies). Names from x-jannovar-terms of the candidates schema, kept there by a test."
+  },
+  "expression_down_symbolic": {
+    "value": ["<DEL>"],
+    "source": "project prior. Symbolic ALT alleles (variant key form CONTIG-POS-END-REF-<ALT>, contracts/README.md 'Variant key') after which a lower expression fits. <DEL> is the one symbolic allele seen in Exomiser output here."
+  },
+  "expression_up_symbolic": {
+    "value": ["<DUP>"],
+    "source": "project prior. Symbolic ALT alleles after which a higher expression fits. Not seen in Exomiser output here (contracts/README.md, 'Known limits')."
+  },
+  "demo_retrieved": {
+    "value": "2026-12-06",
+    "source": "project prior. The 'retrieved' date written on the sources of the demo's rows, so that the demo's output is the same on every day; a real run writes the run's date unless --retrieved is given."
+  },
+  "_decisions": {
+    "_about": "Rule decisions of version 0.1.1 that are not tunables, recorded after the final review of 6 December 2026. Each has its rationale and its source.",
+    "against_needs_junction_reads": {
+      "decision": "A row against cites one uncalled splicing line of the proband, mapped to the gene's identifier, that alone meets every read_support entry (gene and junction level), has a junction end within junction_flank_bp of the variant and a junction of at most junction_max_span_bp. A setting without a junction-level entry is refused.",
+      "rationale": "Gene-level split reads show the gene is covered, not that splicing was tested at the variant: FRASER's gene line often reports a junction with 0 of 0 reads, or an unannotated range megabases wide.",
+      "source": "final review, finding 1; contracts/README.md, 'One limit stays' and 'The junction counts are not the gene's coverage'; the cut-offs themselves are project priors (read_support, junction_flank_bp, junction_max_span_bp)."
+    },
+    "guard_on_calls_under_other_names": {
+      "decision": "A called line of the proband forbids evidence against when it names the gene by identifier, by the candidate's symbol, by a symbol the outlier table itself writes on a line mapped to the candidate's identifier, by one of those symbols in other_gene_names, or, for a splicing line, by the same contig, start and end as a splicing line mapped to the candidate's identifier. The row is then not assessable and cites the called line.",
+      "rationale": "The outlier table carries the tool's gene names from the RNA annotation, which can differ from the symbol candidates.tsv gives a gene matched by Ensembl identifier; and FRASER reports one junction under several genes with different gene-level p-values (RN7SL109P and URB1 in the real table), so the same event can be called under a neighbour only. The other names on the candidate's own lines are not used as names of the gene: for FRASER they are neighbouring genes, and a call elsewhere in a neighbour says nothing about this gene.",
+      "source": "final review, finding 2; contracts/README.md, 'Which gene' and the known limit 'A row of outliers.tsv that is not mapped to an identifier can hide a called outlier'. Project prior for the choice of what counts as a name."
+    },
+    "positive_splicing_fit": {
+      "decision": "See 'positive'. Position is measured to the junction's two ends; full support needs position and a predicted splice effect; position alone, and containment with a predicted effect, are half; containment alone, or in a junction over junction_max_span_bp, is no fit.",
+      "rationale": "PLAN.md 7.2 defines +1 as fitting 'position and predicted effect'. Version 0.1.0 gave the whole cap to any variant inside the span of a called junction, which for a junction of megabases reported under 25 genes is no fit at all. The contract's example row for FAKE1 (value 1.0, strong, for a missense variant without a score 45 bases from a junction end) is an illustration of the layout; under this rule it is 0.5, strong.",
+      "source": "final review, finding 3; PLAN.md 7.2 and 5.2; project prior for the two half values."
+    },
+    "called_line_that_cannot_be_compared": {
+      "decision": "A called line that lacks the value its comparison with the variant needs (an expression line without a non-zero effect_size, where the variant's predicted effect has a direction; a splicing line without contig, start or end; an allelic line without variant_key) makes the row not assessable (reason called_not_comparable) unless another called line fits. Where the missing value could not change the answer (an expression line under a variant that no expression change fits), the row stays 'assessed, nothing' (called_not_fitting).",
+      "rationale": "Version 0.1.0 wrote 'assessed, value 0' for such a line, which says the RNA was read and bears on nothing. A call that could fit, with the deciding value missing, was not assessed: 'missing input never yields a confident result' (PLAN.md 7.4) and 'Missing never means zero or negative' (contracts/README.md, 'Missing values'). The contract allows such a line: a call without an effect cut-off needs no effect_size.",
+      "source": "final review, finding 8; PLAN.md 7.4; contracts/README.md, 'Missing values'."
+    },
+    "gene_only_candidate_lists_its_calls": {
+      "decision": "A candidate without a variant stays not assessable; its row cites every called line of the proband that names the gene, and the report lists them under 'Called outliers that no row counts'.",
+      "rationale": "An RNA row that counts names exactly one variant (evidence-row/1.0), so the call cannot count, but a reader must see it.",
+      "source": "final review, finding 4; contracts/README.md, 'One variant'."
+    },
+    "one_event_in_several_lines": {
+      "decision": "No rule (known limit). Counted rows of one sign that cite different lines of the outlier table for what may be one event are not merged here: an expression and an allelic row at one variant, allelic lines at two variants of one haplotype, lines of two proband samples, and two uncalled splicing lines of one gene.",
+      "rationale": "monogenic-evidence-integrator counts rows that share a cited line once and cannot see that two lines are one event; whether the cases arise depends on what nfcore-drop-wrapper writes.",
+      "source": "final review, finding 7; to be settled at the promotion of outliers to 1.0: one splicing line per gene and one proband sample per case."
+    }
+  }
+}

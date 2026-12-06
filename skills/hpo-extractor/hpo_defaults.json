@@ -1,0 +1,450 @@
+{
+  "_about": "Tunables of hpo-extractor. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source.",
+  "hpo_release": {
+    "value": "2025-05-06",
+    "source": "HPO release v2025-05-06 (https://github.com/obophenotype/human-phenotype-ontology/releases/tag/v2025-05-06). Chosen because its hp.obo is byte-identical (sha256 below) to the hp.obo inside the Exomiser 2512 phenotype data this project scores with, so every term this skill accepts is a term Exomiser knows. Newest release on 2026-12-06: v2026-09-01."
+  },
+  "hpo_obo_url": {
+    "value": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2025-05-06/hp.obo",
+    "source": "browser_download_url of asset hp.obo in GitHub's release metadata, https://api.github.com/repos/obophenotype/human-phenotype-ontology/releases/tags/v2025-05-06, read 2026-12-06."
+  },
+  "hpo_obo_size": {
+    "value": 10151040,
+    "source": "size of asset hp.obo in the same release metadata, read 2026-12-06."
+  },
+  "hpo_obo_sha256": {
+    "value": "ba2c34c78978a4df2d0d4e7af9ec28eade3c8f38a7c1f4d75d90d6ae87964d84",
+    "source": "sha256 of hp.obo downloaded from hpo_obo_url on 2026-12-06; the release metadata publishes no digest. Equal to the sha256 of 2512_phenotype/hp.obo in the Exomiser 2512 phenotype data (data-version hp/releases/2025-05-06)."
+  },
+  "refs_dir_env": {
+    "value": "CLAWBIO_REFS_DIR",
+    "source": "project prior: environment variable naming the references root when --refs-dir is not given (PLAN.md 10.6: small pinned files are fetched by the skill and cached in the references root)."
+  },
+  "refs_dir_fallback": {
+    "value": "~/.cache/clawbio/refs",
+    "source": "project prior: references root when neither --refs-dir nor the environment variable is set. The release is cached at <root>/hpo/v<release>/hp.obo."
+  },
+  "download_timeout_seconds": {
+    "value": 300,
+    "source": "project prior."
+  },
+  "phenotypic_abnormality_root": {
+    "value": "HP:0000118",
+    "source": "hp.obo v2025-05-06: [Term] id HP:0000118, name 'Phenotypic abnormality', is_a HP:0000001 ! All. A proposed term must descend from it; mode of inheritance, onset, frequency and modifier terms are not phenotypic features."
+  },
+  "label_synonym_scopes": {
+    "value": [
+      "EXACT",
+      "BROAD",
+      "NARROW",
+      "RELATED"
+    ],
+    "source": "project prior. A proposed label must equal, ignoring case and runs of white space, the term's name or one of its synonyms of these scopes in the release; otherwise the identifier is taken to be wrong. Scopes as written on the synonym lines of hp.obo."
+  },
+  "negation_pre": {
+    "value": [
+      "no",
+      "not",
+      "never",
+      "without",
+      "denies",
+      "denied",
+      "denying",
+      "negative for",
+      "free of",
+      "absence of",
+      "neither",
+      "nor",
+      "ruled out"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Cues that state the finding after them as absent ('There is no history of seizures', 'The patient denies headaches', 'She is free of seizures', 'born without a thumb'). Must catch a plain absence; must not hold wording that only leaves a finding open (those are in uncertain_pre) or 'cannot', since an inability ('She cannot walk') is itself a finding. 'absent' is not here: 'absent thumbs' names a finding."
+  },
+  "negation_post": {
+    "value": [
+      "not observed",
+      "not seen",
+      "not present",
+      "not detected",
+      "not noted",
+      "not found",
+      "was absent",
+      "were absent",
+      "is absent",
+      "are absent",
+      "was normal",
+      "were normal",
+      "is normal",
+      "are normal",
+      "unremarkable",
+      "was excluded",
+      "were excluded",
+      "is excluded",
+      "are excluded",
+      "has been excluded",
+      "have been excluded",
+      "was ruled out",
+      "were ruled out",
+      "is ruled out",
+      "are ruled out",
+      "has been ruled out",
+      "have been ruled out",
+      "within the normal range",
+      "within normal limits",
+      "in the normal range",
+      "within normal range"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Cues that state the finding before them as absent ('Microcephaly was not observed', 'Hearing was normal', 'Reflexes were absent', 'Cataract was excluded', 'Seizures were ruled out'). Each holds a verb, so a cue does not fire on a bare adjective ('normal head size' is a known miss, see SKILL.md Gotchas). Must not hold an open form such as 'be excluded' or 'not excluded' (uncertain_post). 'within the normal range' and its variants added in round 3 ('IQ testing at 12 was within the normal range', v1 H16)."
+  },
+  "negation_post_short": {
+    "value": [
+      "normal",
+      "absent"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A bare 'normal' or 'absent' after a finding states it absent ('Hearing normal on audiometry', 'Cognition normal', 'Developmental milestones: normal', 'Skin: striae absent', 'brainstem normal'). Its backward scope stops at a comma as well as at 'and', 'but' and a line break, so 'She has hypotonia, reflexes normal' keeps the hypotonia. Before a finding it negates nothing ('absent thumbs' names a finding; 'normal head size' is a known miss)."
+  },
+  "negation_pseudo": {
+    "value": [
+      "no change",
+      "no interval change",
+      "no significant change",
+      "no increase",
+      "not only",
+      "not necessarily",
+      "without difficulty",
+      "without help"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Phrases that hold a negation word but deny no finding ('There is no change in the scoliosis', 'He walked without difficulty and has ataxia'). They negate nothing and stop every scope."
+  },
+  "scope_termination": {
+    "value": [
+      "but",
+      "however",
+      "although",
+      "though",
+      "except",
+      "apart from",
+      "aside from",
+      "whereas",
+      "nevertheless",
+      "still"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that turn a sentence to another statement ('No seizures, but hypotonia is present'); they end every negation and uncertainty scope in both directions. Must not hold 'and' or a comma, which also join lists of absent findings ('no seizures, ataxia or hypotonia'). Round 3: 'yet' removed ('No scoliosis yet' is an absence, v1 H15); 'until' moved to negation_onset_terminations."
+  },
+  "negation_onset_terminations": {
+    "value": [
+      "until"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3). A word that ends a pre-negation's scope and turns it into an onset: 'he did not walk until 26 months' (v1 H01) and 'She did not have seizures until age 5' say the finding began late, so a pre-negation whose scope runs into one negates nothing. It also stops every other scope, like scope_termination."
+  },
+  "post_scope_stops": {
+    "value": [
+      "and",
+      "but"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that end a post-cue's backward scope only, so 'She has seizures and her MRI was normal' and 'He has hypotonia and absent reflexes' keep the first finding (review finding 2, 2026-12-06). A line break ends it too. 'but' is also in scope_termination; listed here so the rule reads whole. They do not stop a pre-cue's forward scope ('no cleft lip and palate')."
+  },
+  "uncertain_pre": {
+    "value": [
+      "rule out",
+      "to rule out",
+      "r/o",
+      "cannot rule out",
+      "to exclude",
+      "not exclude",
+      "cannot exclude",
+      "can not exclude",
+      "unable to exclude",
+      "evaluate for",
+      "evaluation for",
+      "evaluated for",
+      "checked for",
+      "check for",
+      "test for",
+      "tested for",
+      "testing for",
+      "screen for",
+      "screened for",
+      "assess for",
+      "assessed for",
+      "possible",
+      "possibly",
+      "probable",
+      "suspected",
+      "suspicion of",
+      "questionable",
+      "concern for",
+      "may have",
+      "might have",
+      "not certain whether",
+      "not certain if",
+      "not sure whether",
+      "not sure if",
+      "unclear whether",
+      "uncertain whether"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Cues that leave the finding after them open: a search ('An EEG was arranged to exclude seizures', 'checked for seizures', 'evaluate for'), an admission that it is not excluded ('We cannot exclude seizures', 'A normal EEG does not exclude seizures'), or a hedge ('possible seizures', 'not certain whether'). A finding in their scope is neither observed nor excluded (review finding 1, 2026-12-06). Must never be read as an absence."
+  },
+  "uncertain_post": {
+    "value": [
+      "be ruled out",
+      "not ruled out",
+      "not been ruled out",
+      "not be ruled out",
+      "cannot be ruled out",
+      "being ruled out",
+      "be excluded",
+      "not excluded",
+      "not been excluded",
+      "not be excluded",
+      "cannot be excluded",
+      "being excluded",
+      "unlikely",
+      "is suspected",
+      "was suspected",
+      "is possible",
+      "is questionable"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Cues that leave the finding before them open ('Seizures could not be ruled out', 'Seizures cannot be excluded', 'Seizures were not excluded', 'Epilepsy must be ruled out', 'Cleft palate is unlikely'). Each longer form wins over a shorter cue inside it, so 'could not be ruled out' is one uncertain cue, not 'not' plus 'be ruled out'."
+  },
+  "experiencer_relatives": {
+    "value": [
+      "mother",
+      "father",
+      "mom",
+      "mum",
+      "dad",
+      "parent",
+      "parents",
+      "sister",
+      "sisters",
+      "brother",
+      "brothers",
+      "sibling",
+      "siblings",
+      "son",
+      "sons",
+      "daughter",
+      "daughters",
+      "aunt",
+      "aunts",
+      "uncle",
+      "uncles",
+      "cousin",
+      "cousins",
+      "niece",
+      "nieces",
+      "nephew",
+      "nephews",
+      "grandmother",
+      "grandmothers",
+      "grandfather",
+      "grandfathers",
+      "grandparent",
+      "grandparents",
+      "twin",
+      "half-sibling",
+      "half-brother",
+      "half-sister",
+      "relative",
+      "relatives"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that name a relative. A finding after one, in the same clause, is that relative's ('Her mother has hypertelorism', 'A maternal uncle has seizures', 'a brother with epilepsy'); the word fills the relative column of hpo-terms/1.0. A possessive ('mother's') matches the word and is named without its 's."
+  },
+  "experiencer_others": {
+    "value": [
+      "family history",
+      "husband",
+      "wife",
+      "partner"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words for someone other than the proband who is not a named relative ('No family history of seizures'). A finding in their scope is not the proband's, but they cannot fill the relative column."
+  },
+  "experiencer_termination": {
+    "value": [
+      "she",
+      "he",
+      "her",
+      "his",
+      "the patient",
+      "patient",
+      "patient's",
+      "the proband",
+      "proband",
+      "proband's",
+      "presents",
+      "presented",
+      "presenting",
+      "currently",
+      "today"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that return the clause to the proband or to another person: 'Like her mother, she has syndactyly', 'Her mother has epilepsy and her brother has autism' (the second 'her' starts the brother's clause, review finding 5), 'Her brother and the patient both have seizures'. 'who' and 'which' are not here, so 'Her mother, who is 40, has migraine' stays the mother's."
+  },
+  "experiencer_reporting": {
+    "value": [
+      "report",
+      "reports",
+      "reported",
+      "reporting",
+      "say",
+      "says",
+      "said",
+      "describe",
+      "describes",
+      "described",
+      "state",
+      "states",
+      "stated",
+      "mention",
+      "mentions",
+      "mentioned",
+      "according to",
+      "told",
+      "tells"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Reporting verbs: a relative before them is the source of the account, not the person with the finding ('Her parents report global developmental delay', 'According to her mother, she has seizures', review finding 3, 2026-12-06). They end a relative's scope like experiencer_termination. A relative named after them still takes the finding ('Her mother reports that her brother has seizures')."
+  },
+  "relative_modifiers": {
+    "value": [
+      "maternal",
+      "paternal",
+      "older",
+      "younger",
+      "elder"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A modifier before a relative word stays in the relative's name ('maternal uncle', 'an older sister' is 'older sister', v1 H06, H10, H16). A proposer may leave one out, never add or change one."
+  },
+  "family_history_headings": {
+    "value": [
+      "family history",
+      "family medical history",
+      "family and social history"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A section heading (text before the colon at the start of a line) that contains one of these phrases, ignoring case, opens a family section ('Family history:', 'Relevant family history:', review finding 4): every finding in it belongs to a relative. The section closes at the next heading or at a blank line after its text."
+  },
+  "heading_pattern": {
+    "value": "^[ \\t]*([A-Za-z][A-Za-z /&()'-]{0,60}?)[ \\t]*:",
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A line that starts with up to 61 letters, spaces or /&()'- and a colon opens a section named by that text."
+  },
+  "sentence_end": {
+    "value": ".!?;",
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A sentence ends at one of these characters followed by white space or the end of the text, at a blank line, at a heading, at a bulleted line and at a line break before a capital (line_break_boundary)."
+  },
+  "blank_line_pattern": {
+    "value": "\\n[ \\t]*\\r?\\n",
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A blank line: it ends a sentence and, after some text, a section."
+  },
+  "bullet_pattern": {
+    "value": "^[ \\t]*(?:[-*•]|\\d+[.)])[ \\t]+",
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A bulleted or numbered line: it starts a new sentence."
+  },
+  "line_break_boundary": {
+    "value": "\\n(?=[ \\t]*[A-Z])",
+    "source": "project prior, written 2026-12-06 for hpo-extractor. A line break before a capital letter ends a sentence, so lines of a list ('Findings\\nNo hearing loss\\nHypotonia') are sentences of their own (review finding 2). A wrapped line that goes on in lower case ('There is no\\nhistory of seizures') stays one sentence."
+  },
+  "subject_id": {
+    "value": "PROBAND",
+    "source": "project prior: Phenopacket subject.id when neither --subject-id nor the proposals file gives one."
+  },
+  "phenopacket_hpo_resource": {
+    "value": {
+      "id": "hp",
+      "name": "human phenotype ontology",
+      "url": "http://purl.obolibrary.org/obo/hp.owl",
+      "namespacePrefix": "HP",
+      "iriPrefix": "http://purl.obolibrary.org/obo/HP_"
+    },
+    "source": "contracts/examples/phenopacket.json (phenopacket/1.0), metaData.resources[0] without its version; the version is the HPO release the terms were checked in."
+  },
+  "extract_model_params": {
+    "value": {},
+    "source": "project prior: generation settings passed to clawbio.providers for --extract; empty means the server's defaults."
+  },
+  "extract_max_output_tokens": {
+    "value": null,
+    "source": "project prior: no output limit unless set."
+  },
+  "extract_timeout_seconds": {
+    "value": 120.0,
+    "source": "project prior: provider timeout in seconds for --extract; --timeout overrides it."
+  },
+  "extract_effort_param": {
+    "value": "reasoning_effort",
+    "source": "clawbio/providers/README.md, 'Behaviour and limits': model_params forwards settings such as temperature, top_p, seed, stop and reasoning_effort. --effort is sent under this key."
+  },
+  "family_side_modifiers": {
+    "value": [
+      "maternal",
+      "paternal"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A heading that starts with one ('Maternal side:') opens a family section, and an aunt, uncle, cousin or grandparent named under it without a side takes that side ('Maternal side: a cousin with intellectual disability' is the maternal cousin, v1 H03)."
+  },
+  "side_relatives": {
+    "value": [
+      "aunt",
+      "aunts",
+      "uncle",
+      "uncles",
+      "cousin",
+      "cousins",
+      "grandmother",
+      "grandmothers",
+      "grandfather",
+      "grandfathers",
+      "grandparent",
+      "grandparents"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). Relatives who have a maternal or paternal side; a parent or sibling under a side line keeps its plain name ('Paternal side: father has dyslexia' is the father)."
+  },
+  "family_section_headings_exact": {
+    "value": [
+      "family",
+      "family members",
+      "relatives"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). Headings that open a family section only when they are the whole heading ('Family:', v1 H06, H10, H13), unlike family_history_headings, which open one wherever they occur in the heading."
+  },
+  "relative_name_determiners": {
+    "value": [
+      "a",
+      "an",
+      "the",
+      "her",
+      "his",
+      "their"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). Words dropped from the front of a relative's name before names are compared, in a heading ('Her mother:') and in a proposal ('an older sister', 'his younger sister'). A trailing parenthetical ('(4 years)', '(maternal side)') and a possessive 's are dropped too, and case is ignored."
+  },
+  "label_cue_ignore_words": {
+    "value": [
+      "is",
+      "are",
+      "was",
+      "were",
+      "be",
+      "been",
+      "has",
+      "have",
+      "had"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). Verbs ignored when a negation cue is compared with the proposed term's name and synonyms: when the rest of the cue is a word of the name ('are absent' and 'Absent Achilles reflex', v1 H10), the cue names the finding and does not negate it."
+  },
+  "label_cue_synonym_scopes": {
+    "value": [
+      "EXACT"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3). Only the term's name and its EXACT synonyms can show that a negation cue is part of the finding; a RELATED synonym of Motor delay, 'No development of motor milestones', would otherwise let 'There is no motor delay' pass as observed. The cue must also stand inside the quote."
+  },
+  "finding_spelling_variants": {
+    "value": [
+      [
+        "ae",
+        "e"
+      ],
+      [
+        "oe",
+        "e"
+      ]
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). British spellings matched to HPO's when the finding is located inside a quote ('hypokalaemia' for 'Hypokalemia', v1 H02). Used only to find which words of the quote are the finding; the quote itself must still be verbatim."
+  }
+}

@@ -1,0 +1,252 @@
+# Defaults of monogenic-evidence-integrator.
+#
+# Every tunable of the skill is in this file. Nothing here is repeated in code.
+# Override any value with `--config <file.yaml>`: a file with the same keys, holding
+# only the values to change. Maps merge key by key; lists are replaced whole. The
+# run records which keys were overridden in report.md and result.json.
+#
+# `sources` at the end says where each value comes from: a section of PLAN.md 7, or
+# "project prior" with the reason. A test refuses a value without a source.
+# The weights stay priors until stage 2 (PLAN.md 7.1): calibration needs end-to-end runs.
+
+defaults_version: 1
+
+# ----------------------------------------------------------------- formula (7.1)
+
+# The tiers are powers of one odds of pathogenicity: the odds of a tier is
+# odds ** exponent, and its weight in the formula is exponent x ln(odds). The weights are
+# never taken as the logarithm of a rounded odds (2.08, 4.33, 18.7): ln 4.33 is not ln(350)/4.
+tier_scale:
+  odds: 350
+  exponents:
+    supporting: 0.125
+    moderate: 0.25
+    strong: 0.5
+    very_strong: 1
+
+# logit(score) = logit(base) + min(D_rna + D_literature + D_expression, weight of this tier)
+total_cap_for: very_strong
+
+# Every base above 0 and below 1 is used as the base file gives it. A base of exactly 0
+# or 1 has no logit: 0 is placed this many log odds below the smallest base above 0 that a
+# float holds, and 1 as many above the largest base below 1. No two bases are moved onto
+# one value, so the order of bases is kept strictly.
+base_bounds:
+  margin_log_odds: 1
+
+# How the counted rows of one line are combined: each row's term is capped at what one
+# item alone may give, the terms are summed, and the sum is capped by the line's cap for
+# the number of counted rows. "sum" is the only rule this version implements.
+row_combination: sum
+
+# ------------------------------------------------------- lines and caps (7.2)
+
+modalities:
+  rna:
+    lines: [observed_outlier]
+    cap_for: strong
+    cap_against: moderate
+  literature:
+    lines: [same_variant, similar_variants, same_gene_other_patients, model_organism, gene_function]
+    cap_for: strong
+    cap_against: supporting
+  expression:
+    lines: [celltype_match]
+    cap_for: supporting
+    cap_against: null
+
+# cap_for_by_count: the line's cap for one counted item, for two, and so on; the last
+# entry holds for any larger number. cap_against null: the line cannot count against.
+# row_cap_by_tag: the cap of one row by the kind of evidence it rests on; a row takes
+# the highest cap among its tags, and the line never exceeds the highest row cap among
+# its counted rows.
+lines:
+  observed_outlier:
+    cap_for_by_count: [strong]
+    cap_against: moderate
+  same_variant:
+    cap_for_by_count: [moderate, strong]
+    cap_against: supporting
+  similar_variants:
+    cap_for_by_count: [moderate]
+    cap_against: null
+    row_cap_by_tag:
+      same_amino_acid_change: moderate
+      same_residue_variant: moderate
+      same_splice_site_variant: moderate
+      variant_cluster: supporting
+      same_domain_variant: supporting
+      paralogue_equivalent_variant: supporting
+  same_gene_other_patients:
+    cap_for_by_count: [supporting, moderate]
+    cap_against: null
+  model_organism:
+    cap_for_by_count: [moderate]
+    cap_against: null
+    row_cap_by_tag:
+      mouse_model: moderate
+      zebrafish_model: moderate
+      other_model_organism: moderate
+      rescue_experiment: moderate
+      cell_model: supporting
+  gene_function:
+    cap_for_by_count: [supporting]
+    cap_against: null
+  celltype_match:
+    cap_for_by_count: [supporting]
+    cap_against: null
+
+# Lines that share a cap inside their modality.
+line_groups:
+  - name: models_and_function
+    lines: [model_organism, gene_function]
+    cap_for: moderate
+
+# ------------------------------------- what the base already counts (7.3)
+
+overlap:
+  # A row with one of these tags is never counted.
+  zero_tags: [similar_variant_in_clinvar]
+  # A row whose every tag is in this list is never counted.
+  zero_when_only_tags: [interactome_proximity]
+  # line -> ACMG criteria. A row of the line is zeroed when the base assigned one of
+  # them to a variant the row was joined on.
+  base_criteria_zero:
+    similar_variants: [PS1, PM5, PM1]
+  # tag -> the hiPHIVE source that may already hold the item. Such a row counts when
+  # every one of its sources is certainly newer than the phenotype data release, or
+  # when the base did not take that source for the gene.
+  date_rule:
+    other_patient_same_gene: human
+    mouse_model: mouse
+    zebrafish_model: fish
+  # disease_lookup false on a base row with a human phenotype score of 0, in a run
+  # that used the human source. not_looked_up: the gene's diseases are unknown, so an
+  # older report cannot be shown to be new and is zeroed. no_disease: read the empty
+  # disease list as "no disease", and count the report.
+  disease_lookup_off: not_looked_up
+
+# ------------------------------------------ cut-offs a positive RNA row records
+
+rna_call:
+  # Call tag -> p_statistic -> the largest p_at_most a counted call of that kind may have
+  # been made at. As with the floors, a statistic counts for the kind of call it is named
+  # under and for no other: padj_gene is the gene-level test of splicing calls.
+  p_ceilings:
+    rna_splicing_outlier:
+      padj: 0.1
+      padj_gene: 0.1
+    rna_expression_outlier:
+      padj: 0.05
+    rna_allelic_outlier:
+      padj: 0.05
+  # Call tag -> effect_statistic -> the smallest effect_at_least a counted call of that
+  # kind may have been made at. A statistic counts for the kind of call it is named under
+  # and for no other: a splicing call on an expression statistic is not counted.
+  effect_floors:
+    rna_splicing_outlier:
+      deltaPsi: 0.1
+    rna_expression_outlier: {}
+    rna_allelic_outlier:
+      altRatio: 0.8
+  # Call tag -> effect statistics whose calls of that kind need no effect cut-off. A
+  # cut-off recorded for one of them is accepted at any value above zero.
+  effect_cutoff_not_required:
+    rna_splicing_outlier: []
+    rna_expression_outlier: [zScore, l2fc]
+    rna_allelic_outlier: []
+  # Entries {tag, p_statistic}: calls that may be counted although the entry names no
+  # effect statistic at all. Empty: such an entry is reported and not counted.
+  effect_statistic_not_required: []
+
+# ----------------------------------- cut-offs a row of RNA evidence against records
+
+rna_against:
+  # Scope -> read_support statistic -> the smallest cut-off a counted row may record. A
+  # floor belongs to a statistic at the scope the outlier table gives it: an entry that
+  # names a statistic under another scope meets no floor. A counted row has at least one
+  # gene-level entry at or above its floor (contracts/README.md, "Well covered").
+  read_support_floors:
+    gene:
+      gene_split_reads: 20
+    junction:
+      junction_counts: 1
+      junction_total_counts: 1
+  # splice_cutoff score_name -> the smallest cut-off a counted row may record.
+  splice_score_floors:
+    spliceai_score: 0.2
+
+# ------------------------------- RNA rows that cite the same outlier line
+
+rna_observations:
+  # On one base row and for one sign, the RNA rows that count are the heaviest set of rows
+  # in which no two cite the same line of the outlier table. With up to this many rows
+  # that share a line with another row, every such set is tried. Above it the rows are
+  # taken greedily, by falling weight and then by evidence_id, and the run says so; the
+  # greedy choice need not be the heaviest.
+  exhaustive_max_rows: 16
+
+# ------------------------------------------------------------ gene labels (7.4)
+
+labels:
+  # Exomiser disease types that make a gene a known disease gene.
+  counted_disease_types: [DISEASE]
+  # A phenotype match: human_pheno_score at or above this (>=), or one of match_criteria
+  # assigned by Exomiser to a contributing variant. The value is the score from which
+  # Exomiser itself assigns PP4 at supporting strength.
+  human_pheno_match_min: 0.51
+  match_criteria: [PP4]
+
+# -------------------------------------- must-review block (7.4; contract 0.9)
+
+must_review:
+  repeat_expansion:
+    # Measures that count repeat units, so that a value can be compared with the
+    # catalogue's own normal and pathological ranges carried on the row.
+    measures: [REPCN]
+    # Rule-based score of one call, by where its largest allele falls.
+    scores:
+      pathological_range: 1.0
+      between_normal_and_pathological: 0.5
+      normal_range: 0.0
+
+# --------------------------------------------------------------------- sources
+#
+# Key: a dotted path into this file; a path covers everything below it.
+
+sources:
+  defaults_version: "project prior: version of this file's layout, raised when a key changes meaning."
+  tier_scale: "PLAN.md 7.1, column ln(odds) of the table of tier odds: 0.732, 1.464, 2.929 and 5.858 are ln(350) x 1/8, 1/4, 1/2 and 1; the column of odds (2.08, 4.33, 18.7, 350) is the same powers of 350, rounded. Tavtigian 2018 (https://doi.org/10.1038/gim.2017.210; PMC6336098, read 2026-12-06), equation 5: OP = O_PVSt^(N_PSu/8 + N_PM/4 + N_PSt/2 + N_PVSt/1 - N_BSu/8 - N_BSt/2), with O_PVSt = 350 in its Table 1, and 'O_PVSt has an odds of pathogenicity of 350, O_PSt of 18.7 (i.e., sqrt(350)), O_PM 4.3 (i.e., sqrt(18.7)), and O_PSu 2.08 (i.e., sqrt(4.3))' (the paper prints the root sign)."
+  total_cap_for: "PLAN.md 7.1: min(D_rna + D_literature + D_expression, ln 350); 350 is the very strong odds."
+  base_bounds: "project prior. PLAN.md 7.1 does not define the logit of a base of 0 or 1, and Exomiser writes both (contracts/README.md, 'A base of 0 or 1'). Bases come from Exomiser's JSON, which is not rounded: in the smoke run the smallest is 1.3e-07 and 123 of 264 rows are below 0.0001 (contracts/README.md, 'The combined score as base'), so a base inside 0 and 1 is never moved. For an exact 0 or 1 any margin above 0 keeps the order of bases; with 1, a base of 0 stays below 1e-300 whatever the evidence, which is the formula's own limit for a base of 0."
+  row_combination: "project prior. PLAN.md 7.2 gives each line's cap and, for lines 1 and 3, the cap by number of independent items; it does not say how rows combine (contracts/README.md, 'Combining rows within a line'). Summing log odds is the formula's own operation, and two items at the single-item cap come exactly to the two-item cap of 7.2 (each tier is the square of the one below it: tier_scale)."
+  modalities.rna: "PLAN.md 7.2, row 'RNA, observed outlier': cap for strong; cap against moderate."
+  modalities.literature: "PLAN.md 7.2, 'Caps on the literature modality: all five lines together: strong'; cap against supporting, from line 1, the only literature line with a cap against."
+  modalities.expression: "PLAN.md 7.2, row 'Expression, cell-type match': cap for supporting; cap against none."
+  lines.observed_outlier: "PLAN.md 7.2, row 'RNA, observed outlier': strong for; moderate against."
+  lines.same_variant: "PLAN.md 7.2, line 1: moderate; strong with two independent lines; supporting against."
+  lines.similar_variants: "PLAN.md 7.2, line 2: moderate; supporting for the same domain, cluster or paralogue-equivalent position; no cap against."
+  lines.same_gene_other_patients: "PLAN.md 7.2, line 3: moderate with two unrelated families; supporting with one."
+  lines.model_organism: "PLAN.md 7.2, line 4: moderate; supporting for a partial match or a cell-level model only."
+  lines.gene_function: "PLAN.md 7.2, line 5: supporting."
+  lines.celltype_match: "PLAN.md 7.2, row 'Expression, cell-type match': supporting."
+  line_groups: "PLAN.md 7.2, 'Caps on the literature modality: lines 4 and 5 together: moderate'."
+  overlap.zero_tags: "PLAN.md 7.3, row 'Same amino-acid change, same residue, or a hotspot, from ClinVar': line 2 counts only similar variants that ClinVar lacks."
+  overlap.zero_when_only_tags: "PLAN.md 7.3, row 'Interactome proximity to phenotype-matched genes': line 5 counts only direct, experimentally shown function or interaction."
+  overlap.base_criteria_zero: "PLAN.md 7.3, row 'Same amino-acid change, same residue, or a hotspot, from ClinVar': PS1, PM5, PM1."
+  overlap.date_rule: "PLAN.md 7.3, rows 'Known human gene-phenotype match' and 'Mouse and zebrafish model phenotypes': a report or model published after the data release counts as new."
+  overlap.disease_lookup_off: "project prior. contracts/README.md: 'disease_lookup false is not no disease', and an unknown leans towards 'already in the base', because a wrong 'no' counts one report twice."
+  rna_call.p_ceilings: "project prior. PLAN.md 7.2 does not say how an outlier is called. Each ceiling is the adjusted p-value default of nf-core/drop 1.0.0 for that kind of call (its nextflow_schema.json, read 2026-12-06): as_padj_cutoff 0.1 for splicing calls, ae_padj_cutoff 0.05 for expression calls, mae_padj_cutoff 0.05 for allelic calls. A call made at a looser cut-off than the pipeline's default for its kind is not counted. The statistic names are those of the outlier table: padj, the row's own test, for every kind of call, and padj_gene, FRASER's gene-level test, for splicing calls only (contracts/README.md, 'RNA evidence and the tested set': 'FRASER pValueGene, padjustGene')."
+  rna_call.effect_floors: "project prior. The lowest cut-off the nextflow_schema.json of nf-core/drop 1.0.0 names for each statistic (read 2026-12-06): as_delta_psi_cutoff, 'Recommand 0.3 for FRASER, 0.1 for FRASER2'; mae_allelic_ratio_cutoff, default 0.8. The statistic names are the tool columns the outlier table takes them from, and each is keyed by the kind of call its tool makes: FRASER deltaPsi for splicing, MAE altRatio for allelic calls (contracts/README.md, 'RNA evidence and the tested set', effect_metric). Expression calls have no floor because they need no effect cut-off, see effect_cutoff_not_required."
+  rna_call.effect_cutoff_not_required: "project prior. nf-core/drop 1.0.0 calls expression outliers on the adjusted p-value alone by default (ae_z_score_cutoff 0; nextflow_schema.json, read 2026-12-06), and the contract writes effect_at_least as null where no cut-off was applied and refuses a cut-off of 0 (contracts/README.md, 'Evidence for records how it was called'), so without this exemption no expression outlier of a default run could count. It holds for OUTRIDER's zScore and l2fc on expression calls only; a splicing or allelic call needs a cut-off on a statistic of its own kind."
+  rna_call.effect_statistic_not_required: "project prior. An entry that names no effect statistic gives nothing to key a floor on; no writer known at gate 1 needs the exemption, so none is granted (contracts/README.md, 'The cut-offs a positive RNA row records')."
+  rna_observations.exhaustive_max_rows: "project prior. Trying every set of n rows that share lines visits fewer than 2^n sets, 65,536 for 16. A writer gives a candidate one RNA row per variant and observation, so 16 rows of one sign that share lines on one base row is far above what a case is expected to hold; the bound only keeps a malformed evidence file from stalling a run."
+  rna_against.read_support_floors.gene.gene_split_reads: "project prior. 20 is what nf-core/drop 1.0.0 asks of one intron in at least one sample before it tests it (as_min_expression_in_one_sample; nextflow_schema.json, read 2026-12-06): a gene-level cut-off below that asks less of the whole gene than the pipeline asks of one junction."
+  rna_against.read_support_floors.junction.junction_counts: "project prior. A junction-level entry may be added to a row and never suffices (contracts/README.md, 'Well covered'), so it can only tighten the row; the floor asks for one read."
+  rna_against.read_support_floors.junction.junction_total_counts: "project prior. As junction_counts."
+  rna_against.splice_score_floors: "PLAN.md 5.2, note on skill 9: 'A splicing candidate is a variant with SpliceAI of 0.2 or more' (Walker 2023, https://doi.org/10.1016/j.ajhg.2023.06.002). The floor is the plan's threshold, not a choice of this skill: a row against that required a lower score rests on a variant the plan does not call a splicing candidate."
+  labels.counted_disease_types: "project prior. PLAN.md 7.4 names the three labels; which of Exomiser's disease types count is left to the integrator (contracts/README.md, 'Gene labels'). Only DISEASE counts; a gene's diseases of other types are listed in the report."
+  labels.human_pheno_match_min: "project prior in how the threshold is applied; the value is Exomiser's own. Not calibrated. Exomiser 15.1.0 assigns PP4 at supporting strength when the highest phenotype score among the disease models it is given is >= 0.51, and at moderate strength when it is >= 0.7: Acmg2015EvidenceAssigner.assignPP4 holds 'dload_3; ldc2_w 0.5099999904632568d; dcmpl; iflt' before the SUPPORTING branch (skipped when the score is below the constant, so the comparison is >=) and the same comparison with 0.699999988079071d before the MODERATE branch; the constants are the floats 0.51 and 0.7 widened to doubles. Bytecode read 2026-12-06 with: javap -p -c -constants -classpath exomiser-cli-15.1.0/lib/exomiser-core-15.1.0.jar org.monarchinitiative.exomiser.core.analysis.acmg.Acmg2015EvidenceAssigner. Exomiser's shipped README.md, CHANGELOG.md and application.properties do not mention PP4, so the bytecode is the only source. What is a match is left to the integrator (contracts/README.md, 'Gene labels'). The project's choice: the threshold is applied, with the same >=, to the human phenotype score of the gene's base rows, whatever disease models Exomiser passed to assignPP4 for the mode. The two differ in Exomiser's own Pfeiffer example (smoke run of 15.1.0 on this machine, read 2026-12-06): SYNE1, AD has a human phenotype score of 0.5119 and no PP4; COL4A1, AD has 0.5141 and PP4. A score from 0.5099999904632568 to below 0.51 gets PP4 from Exomiser and no match from the score here. A PP4 that the base assigned makes a match by itself through labels.match_criteria."
+  labels.match_criteria: "project prior. PP4 is the criterion PLAN.md 7.3 names beside the human phenotype score for a known gene-phenotype match."
+  must_review.repeat_expansion.measures: "project prior. REPCN is the measure the contract's notes fill 'values' from for a repeat (contracts/README.md, 'must-review/0.9'). The contract is provisional."
+  must_review.repeat_expansion.scores: "project prior. PLAN.md 7.4 asks for a rule-based score and gives no rule; the ranges compared are the catalogue's own, carried on each row. Not validated against real output."

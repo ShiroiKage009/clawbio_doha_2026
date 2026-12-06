@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:case:1.0",
+  "title": "Case file",
+  "description": "case.yaml: one case for the orchestrator (stage 2): identifiers, the pedigree, each sample's reads, the report and where to write. One case per file. Paths here are the user's own and may be absolute; no output may repeat them.",
+  "x-contract": "case/1.0",
+  "x-status": "frozen",
+  "x-format": "yaml",
+  "x-file": "case.yaml",
+  "x-written-by": [
+    "user"
+  ],
+  "x-read-by": [
+    "monogenic-case-orchestrator"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "case_id",
+    "genome_build",
+    "proband_id",
+    "pedigree",
+    "samples",
+    "report",
+    "phenopacket",
+    "output_dir"
+  ],
+  "properties": {
+    "contract": {
+      "const": "case/1.0"
+    },
+    "case_id": {
+      "$ref": "#/$defs/case_id"
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build"
+    },
+    "proband_id": {
+      "$ref": "#/$defs/sample_id"
+    },
+    "pedigree": {
+      "description": "Path, relative to the case file or absolute.",
+      "type": "string",
+      "minLength": 1
+    },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sample_id",
+          "wgs_fastq"
+        ],
+        "properties": {
+          "sample_id": {
+            "$ref": "#/$defs/sample_id"
+          },
+          "wgs_fastq": {
+            "description": "WGS read pairs, one entry per lane.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "r1",
+                "r2"
+              ],
+              "properties": {
+                "r1": {
+                  "description": "Path, relative to the case file or absolute.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "r2": {
+                  "description": "Path, relative to the case file or absolute.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "rna_fastq": {
+            "description": "Whole-blood RNA-seq read pairs; normally the proband only.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "r1",
+                "r2"
+              ],
+              "properties": {
+                "r1": {
+                  "description": "Path, relative to the case file or absolute.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "r2": {
+                  "description": "Path, relative to the case file or absolute.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "report": {
+      "description": "Path, relative to the case file or absolute.",
+      "type": "string",
+      "minLength": 1
+    },
+    "phenopacket": {
+      "description": "Where hpo-extractor writes the Phenopacket, or where one already is. Null lets the orchestrator choose.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "output_dir": {
+      "description": "Path, relative to the case file or absolute.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "genome_build": {
+      "description": "The project's genome build.",
+      "const": "GRCh38"
+    }
+  }
+}

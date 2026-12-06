@@ -1,0 +1,6 @@
+Synthetic report L2-04 for hpo-extractor validation. Not a real patient.
+
+History: A newborn boy with a ventricular septal defect seen on echocardiography. He has hypertelorism.
+Hands and feet show no syndactyly.
+
+Family history: His brother had a ventricular septal defect repaired in infancy.

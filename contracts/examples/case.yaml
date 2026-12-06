@@ -1,0 +1,22 @@
+# Example case file, contract case/1.0. Synthetic; the read files it names do not exist.
+contract: case/1.0
+case_id: CASE001
+genome_build: GRCh38
+proband_id: PROBAND
+pedigree: family.ped
+samples:
+  - sample_id: PROBAND
+    wgs_fastq:
+      - {r1: inputs/CASE001/wgs/PROBAND_L001_R1.fastq.gz, r2: inputs/CASE001/wgs/PROBAND_L001_R2.fastq.gz}
+      - {r1: inputs/CASE001/wgs/PROBAND_L002_R1.fastq.gz, r2: inputs/CASE001/wgs/PROBAND_L002_R2.fastq.gz}
+    rna_fastq:
+      - {r1: inputs/CASE001/rna/PROBAND_R1.fastq.gz, r2: inputs/CASE001/rna/PROBAND_R2.fastq.gz}
+  - sample_id: FATHER
+    wgs_fastq:
+      - {r1: inputs/CASE001/wgs/FATHER_R1.fastq.gz, r2: inputs/CASE001/wgs/FATHER_R2.fastq.gz}
+  - sample_id: MOTHER
+    wgs_fastq:
+      - {r1: inputs/CASE001/wgs/MOTHER_R1.fastq.gz, r2: inputs/CASE001/wgs/MOTHER_R2.fastq.gz}
+report: report.txt
+phenopacket: phenopacket.json
+output_dir: runs/CASE001
