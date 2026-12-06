@@ -91,11 +91,12 @@ The stand-alone-and-integrated point is on the why, pipeline and skills slides a
 Palette (6 December 2026): deep teal and coral, chosen by the user. The secondary teal is
 #1F7A70, a shade deeper than the #2A9D8F first shown, so pill text on light slides stays legible.
 
-Internal note, not for slides: the code is backed up in a private GitHub repository. Keep it
-private; do not offer the link to the audience. Cut from the 18-slide version: the goal,
-nine steps, testing plan and release gates slides (the skills grid was later restored); their sources stay in git history
-on this branch (commit afbad03e). Deck link:
-https://claude.ai/artifact/TNrhYW6Km144itGiCAEvfw. Its source files are in `showcase/deck/project/`.
+Note on sharing: the code is in a public GitHub repository, by the user's decision of
+6 December 2026. The deck is a claude.ai artifact that opens only for its owner until it is shared
+from the page's Share menu; its source files are in `showcase/deck/project/`. Cut from the
+18-slide version: the goal, nine steps, testing plan and release gates slides (the skills grid was
+later restored); their sources are in the local history of the `showcase/2026-12-06` branch
+(commit afbad03e), not in the public export.
 
 ---
 
