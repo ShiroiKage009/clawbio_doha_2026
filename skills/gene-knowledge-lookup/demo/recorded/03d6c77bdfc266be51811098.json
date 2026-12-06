@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.genenames.org/fetch/prev_symbol/NOT_A_GENE_XYZ",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"responseHeader\":{\"status\":0,\"QTime\":0},\"response\":{\"numFound\":0,\"start\":0,\"numFoundExact\":true,\"docs\":[]}}\n",
+ "trimmed": null,
+ "note": null
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.alliancegenome.org/api/releaseInfo",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"category\":\"release_info\",\"searchable\":false,\"releaseVersion\":\"9.2.0\",\"releaseDate\":\"2026-10-28T05:01:35.521+00:00\"}",
+ "trimmed": null,
+ "note": null
+}

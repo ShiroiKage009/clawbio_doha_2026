@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "POST",
+  "url": "https://gnomad.broadinstitute.org/api",
+  "params": {},
+  "json": {
+   "query": "query GeneConstraint($gene_id: String!, $reference_genome: ReferenceGenomeId!) { gene(gene_id: $gene_id, reference_genome: $reference_genome) { gene_id symbol hgnc_id gnomad_constraint { exp_lof obs_lof oe_lof oe_lof_lower oe_lof_upper pli exp_mis obs_mis oe_mis oe_mis_lower oe_mis_upper mis_z exp_syn obs_syn oe_syn syn_z lof_z flags } } }",
+   "variables": {
+    "gene_id": "ENSG00000171862",
+    "reference_genome": "GRCh38"
+   }
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"data\":{\"gene\":{\"gene_id\":\"ENSG00000171862\",\"symbol\":\"PTEN\",\"hgnc_id\":\"HGNC:9588\",\"gnomad_constraint\":{\"exp_lof\":46.68065587970351,\"obs_lof\":19,\"oe_lof\":0.40702084497191254,\"oe_lof_lower\":0.28394313122985926,\"oe_lof_upper\":0.5972332460642497,\"pli\":0.33815607344032284,\"exp_mis\":483.8388178742001,\"obs_mis\":215,\"oe_mis\":0.4443628581613739,\"oe_mis_lower\":0.3976683942669455,\"oe_mis_upper\":0.49754035667844193,\"mis_z\":5.212538710933619,\"exp_syn\":157.5288704041642,\"obs_syn\":129,\"oe_syn\":0.8188975117324904,\"syn_z\":1.3562440411164232,\"lof_z\":3.436943818913751,\"flags\":[]}}}}",
+ "trimmed": null,
+ "note": null
+}

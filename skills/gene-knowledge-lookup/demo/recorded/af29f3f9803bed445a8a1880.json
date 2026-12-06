@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.genenames.org/fetch/hgnc_id/HGNC:9588",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"responseHeader\":{\"status\":0,\"QTime\":1},\"response\":{\"numFound\":1,\"start\":0,\"numFoundExact\":true,\"docs\":[{\"alias_name\":[\"mutated in multiple advanced cancers 1\",\"Phosphatidylinositol 3,4,5-trisphosphate 3-phosphatase and dual-specificity protein phosphatase PTEN\"],\"ena\":[\"U92436\"],\"rgd_id\":[\"RGD:61995\"],\"enzyme_id\":[\"3.1.3.16\",\"3.1.3.48\",\"3.1.3.67\"],\"prev_symbol\":[\"BZS\",\"MHAM\"],\"iuphar\":\"HGNC:9588\",\"uniprot_ids\":[\"P60484\"],\"lsdb\":[\"LRG_311|http://ftp.ebi.ac.uk/pub/databases/lrgex/LRG_311.xml\"],\"mane_select\":[\"ENST00000371953.8\",\"NM_000314.8\"],\"date_approved_reserved\":\"1997-04-21T00:00:00Z\",\"name\":\"phosphatase and tensin homolog\",\"ensembl_gene_id\":\"ENSG00000171862\",\"date_name_changed\":\"2008-07-31T00:00:00Z\",\"cosmic\":\"PTEN\",\"vega_id\":\"OTTHUMG00000018688\",\"alias_symbol\":[\"MMAC1\",\"TEP1\",\"PTEN1\"],\"locus_group\":\"protein-coding gene\",\"symbol\":\"PTEN\",\"omim_id\":[\"601728\"],\"ccds_id\":[\"CCDS31238\"],\"orphanet\":118128,\"locus_type\":\"gene with protein product\",\"ucsc_id\":\"uc001kfb.4\",\"gene_group\":[\"C2 tensin-type domain containing\",\"PTEN protein phosphatases\",\"Phosphoinositide phosphatases\"],\"gencc\":\"HGNC:9588\",\"status\":\"Approved\",\"gene_group_id\":[837,902,1079],\"location\":\"10q23.31\",\"agr\":\"HGNC:9588\",\"hgnc_id\":\"HGNC:9588\",\"refseq_accession\":[\"NM_000314\"],\"entrez_id\":\"5728\",\"date_modified\":\"2023-11-09T00:00:00Z\",\"uuid\":\"2f35a26f-3b79-4a33-a76e-8045e32cf788\",\"pubmed_id\":[9090379],\"mgd_id\":[\"MGI:109583\"]}]}}\n",
+ "trimmed": null,
+ "note": null
+}

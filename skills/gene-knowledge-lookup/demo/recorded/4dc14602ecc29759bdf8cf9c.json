@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "SGD:S000005072",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":8,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000537\",\"object_label\":\"increased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000535\",\"object_label\":\"decreased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000537\",\"object_label\":\"increased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000535\",\"object_label\":\"decreased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000537\",\"object_label\":\"increased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000537\",\"object_label\":\"increased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000535\",\"object_label\":\"decreased resistance of organism to chemical entity\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"SGD:S000005072\",\"subject_label\":\"TEP1\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"PHENOTYPE:2000535\",\"object_label\":\"decreased resistance of organism to chemical entity\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": null,
+ "note": null
+}

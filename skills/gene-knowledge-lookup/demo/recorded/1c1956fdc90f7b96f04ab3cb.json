@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/version",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"monarch_kg_version\":\"2026-12-02\",\"monarch_api_version\":\"1.32.0\",\"monarch_kg_source\":\"https://data.monarchinitiative.org/monarch-kg/2026-12-02\"}",
+ "trimmed": null,
+ "note": null
+}

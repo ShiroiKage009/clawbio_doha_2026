@@ -15,10 +15,10 @@ index 89bb7d6f..471e9b09 100644
  brief.md
  
 diff --git a/clawbio/cli.py b/clawbio/cli.py
-index 2d9d5aec..002a7f7d 100644
+index 2d9d5aec..27bcd835 100644
 --- a/clawbio/cli.py
 +++ b/clawbio/cli.py
-@@ -1350,6 +1350,43 @@ SKILLS = {
+@@ -1350,6 +1350,51 @@ SKILLS = {
          "extra_path_flags": {"--reference", "--columns"},
          "accepts_genotypes": False,
      },
@@ -59,11 +59,19 @@ index 2d9d5aec..002a7f7d 100644
 +        "extra_path_flags": {"--outliers", "--candidates", "--blood-expression", "--config"},
 +        "accepts_genotypes": False,
 +    },
++    "gene-facts": {
++        "script": SKILLS_DIR / "gene-knowledge-lookup" / "gene_knowledge_lookup.py",
++        "demo_args": ["--demo"],
++        "description": "Cited facts per gene from IMPC, Alliance, Monarch, UniProt, GO, Reactome, IntAct, MaveDB and gnomAD (gene_facts.json)",
++        "allowed_extra_flags": {"--hpo", "--hpo-ids", "--offline", "--cache-dir", "--config", "--case-id"},
++        "extra_path_flags": {"--hpo", "--offline", "--cache-dir", "--config"},
++        "accepts_genotypes": False,
++    },
  }
  
  
 diff --git a/docs/data-handling.md b/docs/data-handling.md
-index f7b33d5b..e7441345 100644
+index f7b33d5b..372fbe12 100644
 --- a/docs/data-handling.md
 +++ b/docs/data-handling.md
 @@ -70,6 +70,7 @@ air-gapped deployment must exclude them or supply its own annotation source.
@@ -74,11 +82,19 @@ index f7b33d5b..e7441345 100644
  | `flow-bio` | app.flow.bio (or `FLOW_URL`) | Queries against your own Flow account and, if you use the upload path, the sample files you name. | On run | `FLOW_TOKEN`, or `FLOW_USERNAME` and `FLOW_PASSWORD` |
  
  Each `gi-*` SKILL.md carries the same warning the client enforces: do not submit
+@@ -87,6 +88,7 @@ identifiable patient data to the hosted service without a data-use agreement.
+ | `clinical-trial-finder` | clinicaltrials.gov, www.clinicaltrialsregister.eu, api.platform.opentargets.org, www.ebi.ac.uk, id.nlm.nih.gov and hl7.org terminology lookups | The gene, rsID, condition or free-text query you pass; a `--input` file of genes is sent term by term. | none |
+ | `clinpgx` | api.clinpgx.org | Gene, drug and star-allele names. | none |
+ | `omics-target-evidence-mapper` | api.platform.opentargets.org, rest.uniprot.org, clinicaltrials.gov, eutils.ncbi.nlm.nih.gov | Target and gene symbols. | none |
++| `gene-knowledge-lookup` | rest.genenames.org, www.ebi.ac.uk (IMPC Solr, IntAct PSICQUIC), www.alliancegenome.org, api-v3.monarchinitiative.org, rest.uniprot.org, api.geneontology.org, reactome.org, api.mavedb.org, gnomad.broadinstitute.org (GraphQL) | Gene symbols and identifiers (HGNC, UniProt, MGI, Ensembl), and the patient's HPO term identifiers to Monarch. A protein change you give (`p.Arg130Gln`) is matched locally against the downloaded MaveDB score sets and is not sent. No sample ID, genotype or report text. `--demo` and `--offline` make no call. | none |
+ | `lit-synthesizer` | eutils.ncbi.nlm.nih.gov, api.biorxiv.org | Your free-text literature query. | none |
+ | `pubmed-summariser` | eutils.ncbi.nlm.nih.gov; with `--summary-method llm`, api.openai.com or localhost:11434 by default, or the configured provider endpoint | Your free-text query goes to PubMed. LLM mode additionally sends each retrieved public article's title and complete abstract to the selected provider. Default `first-sentence` mode makes no LLM requests. | PubMed and local Ollama: none. OpenAI: `OPENAI_API_KEY` (or `LLM_API_KEY`). |
+ | `article-data-fetcher` | eutils, pmc, ftp and edata at ncbi.nlm.nih.gov, api.crossref.org, api.datacite.org, api.figshare.com, datadryad.org, www.ebi.ac.uk | Article identifiers (PMID, PMCID, DOI). | none |
 diff --git a/pyproject.toml b/pyproject.toml
-index 6caf74ea..1ddb532c 100644
+index 6caf74ea..08e6e543 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -78,6 +78,15 @@ otlp = [
+@@ -78,6 +78,18 @@ otlp = [
  # Declared here so `uv sync --all-extras` in CI can run their test suites;
  # each SKILL.md already documents pysam>=0.22 for local installs (#406).
  region-fetch = ["pysam>=0.22"]
@@ -91,10 +107,13 @@ index 6caf74ea..1ddb532c 100644
 +# skills/rna-evidence-linker validates its three inputs and every evidence row it writes
 +# against its own contract schema copies at run time (PLAN.md 5.1).
 +rna-evidence-linker = ["jsonschema>=4.26.0"]
++# skills/gene-knowledge-lookup validates gene_facts.json and its inputs against its contract
++# schemas at run time; its HTTP clients use the standard library only.
++gene-knowledge-lookup = ["jsonschema>=4.26.0"]
  # Light imaging dependencies for skills/cell-detection, so `uv sync --all-extras`
  # can run its tests: 76 of its 80 tests need only these. cellpose itself is
  # deliberately absent, because torch's default Linux wheels pull the CUDA
-@@ -92,6 +101,9 @@ labstep = ["labstep>=3.0"]
+@@ -92,6 +104,9 @@ labstep = ["labstep>=3.0"]
  galaxy-bridge = ["bioblend>=1.2"]
  affinity-proteomics = ["statsmodels>=0.14"]
  drug-repurposing-screen = ["pyarrow>=26.0.1"]
@@ -104,7 +123,7 @@ index 6caf74ea..1ddb532c 100644
  # Scanpy/Leiden for skills/spatial-transcriptomics. Squidpy is not on this
  # extra: 1.4–1.6 all pull spatialdata + dask + s3fs into `uv sync --all-extras`
  # for every CI job. Spatial statistics (Moran's I, neighbourhood enrichment,
-@@ -159,6 +171,7 @@ dev = [
+@@ -159,6 +174,7 @@ dev = [
      "pypdf>=7.1.1,<8",
      "inline-snapshot>=0.37.0",
      "pytest-xdist>=3.8.0",
@@ -113,20 +132,23 @@ index 6caf74ea..1ddb532c 100644
  
  [tool.hatch.version]
 diff --git a/uv.lock b/uv.lock
-index 58495278..b281a314 100644
+index 58495278..1408206f 100644
 --- a/uv.lock
 +++ b/uv.lock
-@@ -671,6 +671,9 @@ fine-mapping = [
+@@ -671,6 +671,12 @@ fine-mapping = [
  galaxy-bridge = [
      { name = "bioblend" },
  ]
++gene-knowledge-lookup = [
++    { name = "jsonschema" },
++]
 +hpo-extractor = [
 +    { name = "jsonschema" },
 +]
  just-prs = [
      { name = "fastmcp" },
      { name = "typer" },
-@@ -678,6 +681,9 @@ just-prs = [
+@@ -678,6 +684,9 @@ just-prs = [
  labstep = [
      { name = "labstep" },
  ]
@@ -136,7 +158,7 @@ index 58495278..b281a314 100644
  otlp = [
      { name = "opentelemetry-exporter-otlp-proto-http" },
  ]
-@@ -688,6 +694,9 @@ prs-abstain = [
+@@ -688,6 +697,9 @@ prs-abstain = [
  region-fetch = [
      { name = "pysam" },
  ]
@@ -146,7 +168,7 @@ index 58495278..b281a314 100644
  scrna = [
      { name = "celltypist" },
      { name = "scanpy", extra = ["scrublet"] },
-@@ -696,11 +705,15 @@ spatial = [
+@@ -696,11 +708,15 @@ spatial = [
      { name = "leidenalg" },
      { name = "scanpy" },
  ]
@@ -162,10 +184,11 @@ index 58495278..b281a314 100644
      { name = "pypdf" },
      { name = "pytest" },
      { name = "pytest-xdist" },
-@@ -717,6 +730,10 @@ requires-dist = [
+@@ -717,6 +733,11 @@ requires-dist = [
      { name = "fastmcp", marker = "extra == 'just-prs'", specifier = ">=4.2.5,<5" },
      { name = "google-auth", marker = "extra == 'bigquery'", specifier = ">=2.63.1,<3" },
      { name = "google-cloud-bigquery", marker = "extra == 'bigquery'", specifier = ">=3.47.0,<4" },
++    { name = "jsonschema", marker = "extra == 'gene-knowledge-lookup'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'hpo-extractor'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'monogenic-evidence-integrator'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'rna-evidence-linker'", specifier = ">=4.26.0" },
@@ -173,12 +196,12 @@ index 58495278..b281a314 100644
      { name = "labstep", marker = "extra == 'labstep'", specifier = ">=3.0" },
      { name = "leidenalg", marker = "extra == 'spatial'", specifier = ">=0.10" },
      { name = "matplotlib", specifier = ">=3.11.2" },
-@@ -744,12 +761,13 @@ requires-dist = [
+@@ -744,12 +765,13 @@ requires-dist = [
      { name = "tifffile", marker = "extra == 'cell-detection'", specifier = ">=2026.11.16" },
      { name = "typer", marker = "extra == 'just-prs'", specifier = ">=0.29.2,<1" },
  ]
 -provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "just-prs", "labstep", "otlp", "prs-abstain", "region-fetch", "scrna", "spatial"]
-+provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "hpo-extractor", "just-prs", "labstep", "monogenic-evidence-integrator", "otlp", "prs-abstain", "region-fetch", "rna-evidence-linker", "scrna", "spatial", "synthetic-case-builder"]
++provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "gene-knowledge-lookup", "hpo-extractor", "just-prs", "labstep", "monogenic-evidence-integrator", "otlp", "prs-abstain", "region-fetch", "rna-evidence-linker", "scrna", "spatial", "synthetic-case-builder"]
  
  [package.metadata.requires-dev]
  dev = [

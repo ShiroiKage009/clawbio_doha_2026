@@ -1,0 +1,18 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://reactome.org/ContentService/data/mapping/UniProt/Q9NZV5/pathways",
+  "params": {
+   "species": "9606"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 404,
+ "headers": {
+  "content-type": "application/json;charset=UTF-8"
+ },
+ "body": "{\"code\":404,\"reason\":\"NOT_FOUND\",\"url\":\"http://reactome.org/ContentService/data/mapping/UniProt/Q9NZV5/pathways\",\"messages\":[\"No pathways found for UniProt:Q9NZV5\"],\"targets\":null}",
+ "trimmed": null,
+ "note": null
+}

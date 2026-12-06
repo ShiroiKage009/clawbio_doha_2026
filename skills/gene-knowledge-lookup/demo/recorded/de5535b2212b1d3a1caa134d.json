@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "POST",
+  "url": "https://gnomad.broadinstitute.org/api",
+  "params": {},
+  "json": {
+   "query": "query GeneConstraint($gene_id: String!, $reference_genome: ReferenceGenomeId!) { gene(gene_id: $gene_id, reference_genome: $reference_genome) { gene_id symbol hgnc_id gnomad_constraint { exp_lof obs_lof oe_lof oe_lof_lower oe_lof_upper pli exp_mis obs_mis oe_mis oe_mis_lower oe_mis_upper mis_z exp_syn obs_syn oe_syn syn_z lof_z flags } } }",
+   "variables": {
+    "gene_id": "ENSG00000066468",
+    "reference_genome": "GRCh38"
+   }
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"data\":{\"gene\":{\"gene_id\":\"ENSG00000066468\",\"symbol\":\"FGFR2\",\"hgnc_id\":\"HGNC:3689\",\"gnomad_constraint\":{\"exp_lof\":95.85612330451313,\"obs_lof\":19,\"oe_lof\":0.19821373267559877,\"oe_lof_lower\":0.13827652466436105,\"oe_lof_upper\":0.29084463963640067,\"pli\":0.9999999999568896,\"exp_mis\":1056.928243241835,\"obs_mis\":707,\"oe_mis\":0.6689195832552199,\"oe_mis_lower\":0.6290012026558249,\"oe_mis_upper\":0.7118059440420608,\"mis_z\":4.590541471815655,\"exp_syn\":393.30043308132895,\"obs_syn\":392,\"oe_syn\":0.9966935376319302,\"syn_z\":0.03912543173054448,\"lof_z\":6.659368929789429,\"flags\":[]}}}}",
+ "trimmed": null,
+ "note": null
+}

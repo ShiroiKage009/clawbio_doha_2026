@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.genenames.org/fetch/hgnc_id/HGNC:3689",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"responseHeader\":{\"status\":0,\"QTime\":1},\"response\":{\"numFound\":1,\"start\":0,\"numFoundExact\":true,\"docs\":[{\"ena\":[\"AK026508\"],\"alias_name\":[\"Crouzon syndrome\",\"Pfeiffer syndrome\"],\"rgd_id\":[\"RGD:2611\"],\"prev_symbol\":[\"KGFR\",\"BEK\",\"CFD1\",\"JWS\"],\"iuphar\":\"HGNC:3689\",\"uniprot_ids\":[\"P21802\"],\"lsdb\":[\"LRG_994|http://ftp.ebi.ac.uk/pub/databases/lrgex/LRG_994.xml\"],\"mane_select\":[\"ENST00000358487.10\",\"NM_000141.5\"],\"date_approved_reserved\":\"1991-05-09T00:00:00Z\",\"name\":\"fibroblast growth factor receptor 2\",\"ensembl_gene_id\":\"ENSG00000066468\",\"date_name_changed\":\"2008-08-01T00:00:00Z\",\"cosmic\":\"FGFR2\",\"vega_id\":\"OTTHUMG00000019175\",\"alias_symbol\":[\"CEK3\",\"TK14\",\"TK25\",\"ECT1\",\"K-SAM\",\"CD332\"],\"locus_group\":\"protein-coding gene\",\"symbol\":\"FGFR2\",\"omim_id\":[\"176943\"],\"orphanet\":132262,\"ccds_id\":[\"CCDS31298\",\"CCDS44485\",\"CCDS44486\",\"CCDS44487\",\"CCDS44488\",\"CCDS44489\",\"CCDS53584\",\"CCDS73210\",\"CCDS7620\",\"CCDS81514\",\"CCDS81515\"],\"locus_type\":\"gene with protein product\",\"ucsc_id\":\"uc057wle.1\",\"gene_group\":[\"CD molecules\",\"I-set domain containing\",\"Fibroblast growth factor receptor family\"],\"gencc\":\"HGNC:3689\",\"status\":\"Approved\",\"cd\":\"CD332\",\"gene_group_id\":[471,593,3856],\"location\":\"10q26.13\",\"agr\":\"HGNC:3689\",\"refseq_accession\":[\"NM_022976\",\"NM_000141\"],\"prev_name\":[\"bacteria-expressed kinase\",\"keratinocyte growth factor receptor\",\"craniofacial dysostosis 1\",\"Jackson-Weiss syndrome\"],\"hgnc_id\":\"HGNC:3689\",\"entrez_id\":\"2263\",\"uuid\":\"1a3ffbaa-76c5-491d-9046-4985c177ab0f\",\"date_modified\":\"2023-03-15T00:00:00Z\",\"mgd_id\":[\"MGI:95523\"]}]}}\n",
+ "trimmed": null,
+ "note": null
+}

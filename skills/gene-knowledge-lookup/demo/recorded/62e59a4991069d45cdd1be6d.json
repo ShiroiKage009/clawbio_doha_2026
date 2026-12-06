@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "Xenbase:XB-GENE-FAKE0006",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":0,\"items\":[],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": null,
+ "note": "synthetic: the request names a synthetic orthologue that replaces an unlicensed one (see NOTICE.md); the body is the answer recorded for the orthologue it replaces."
+}

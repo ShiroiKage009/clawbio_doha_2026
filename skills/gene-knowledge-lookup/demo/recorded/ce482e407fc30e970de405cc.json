@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "POST",
+  "url": "https://gnomad.broadinstitute.org/api",
+  "params": {},
+  "json": {
+   "query": "query GeneConstraint($gene_id: String!, $reference_genome: ReferenceGenomeId!) { gene(gene_id: $gene_id, reference_genome: $reference_genome) { gene_id symbol hgnc_id gnomad_constraint { exp_lof obs_lof oe_lof oe_lof_lower oe_lof_upper pli exp_mis obs_mis oe_mis oe_mis_lower oe_mis_upper mis_z exp_syn obs_syn oe_syn syn_z lof_z flags } } }",
+   "variables": {
+    "gene_id": "ENSG00000162430",
+    "reference_genome": "GRCh38"
+   }
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"data\":{\"gene\":{\"gene_id\":\"ENSG00000162430\",\"symbol\":\"SELENON\",\"hgnc_id\":\"HGNC:15999\",\"gnomad_constraint\":{\"exp_lof\":59.518928955625704,\"obs_lof\":44,\"oe_lof\":0.7392606145988307,\"oe_lof_lower\":0.580706269740273,\"oe_lof_upper\":0.950498203915184,\"pli\":1.434746729026821e-11,\"exp_mis\":721.3829689582747,\"obs_mis\":674,\"oe_mis\":0.9343164851442239,\"oe_mis_lower\":0.8772614504388748,\"oe_mis_upper\":0.9957200253871955,\"mis_z\":0.7523969000745879,\"exp_syn\":305.622825113226,\"obs_syn\":320,\"oe_syn\":1.0470422157816506,\"syn_z\":-0.49069768482168635,\"lof_z\":1.7064702555261155,\"flags\":[]}}}}",
+ "trimmed": null,
+ "note": null
+}

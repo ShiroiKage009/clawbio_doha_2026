@@ -1,0 +1,19 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.alliancegenome.org/api/gene/Xenbase:XB-GENE-6488112/phenotypes",
+  "params": {
+   "limit": "500",
+   "page": "1"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"total\":0,\"returnedRecords\":0,\"requestDuration\":\"0s\",\"requestDate\":\"2026/12/06 08:36:58\"}",
+ "trimmed": null,
+ "note": null
+}

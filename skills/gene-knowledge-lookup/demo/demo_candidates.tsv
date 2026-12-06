@@ -1,0 +1,5 @@
+#contract=candidates/1.0
+case_id	gene_id	gene_symbol	ensembl_gene_id	moi	genome_build	variant_key	proband_genotype	consequence	transcript_id	hgvs_c	hgvs_p	rs_id	spliceai_score	spliceai_source
+DEMO001	HGNC:15999	SELENON	ENSG00000162430	ANY	GRCh38									
+DEMO001	HGNC:3689	FGFR2	ENSG00000066468	ANY	GRCh38									
+DEMO001	HGNC:9588	PTEN	ENSG00000171862	ANY	GRCh38						p.(Arg130Gln)			

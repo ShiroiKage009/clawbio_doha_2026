@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.ebi.ac.uk/mi/impc/solr/genotype-phenotype/select",
+  "params": {
+   "q": "marker_accession_id:\"MGI:109583\"",
+   "wt": "json",
+   "rows": "500",
+   "start": "0",
+   "fl": "doc_id,marker_symbol,marker_accession_id,mp_term_id,mp_term_name,zygosity,sex,life_stage_name,procedure_name,parameter_name,p_value,effect_size,allele_symbol,phenotyping_center"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\n  \"responseHeader\":{\n    \"status\":0,\n    \"QTime\":0,\n    \"params\":{\n      \"q\":\"marker_accession_id:\\\"MGI:109583\\\"\",\n      \"fl\":\"doc_id,marker_symbol,marker_accession_id,mp_term_id,mp_term_name,zygosity,sex,life_stage_name,procedure_name,parameter_name,p_value,effect_size,allele_symbol,phenotyping_center\",\n      \"start\":\"0\",\n      \"rows\":\"500\",\n      \"wt\":\"json\"\n    }\n  },\n  \"response\":{\n    \"numFound\":0,\n    \"start\":0,\n    \"numFoundExact\":true,\n    \"docs\":[ ]\n  }\n}",
+ "trimmed": null,
+ "note": null
+}

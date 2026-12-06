@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "MGI:109583",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":13,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0001158\",\"object_label\":\"abnormal prostate gland morphology\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0001167\",\"object_label\":\"prostate gland epithelial hyperplasia\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0001167\",\"object_label\":\"prostate gland epithelial hyperplasia\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0001158\",\"object_label\":\"abnormal prostate gland morphology\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0001167\",\"object_label\":\"prostate gland epithelial hyperplasia\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0003723\",\"object_label\":\"abnormal long bone morphology\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:109583\",\"subject_label\":\"Pten\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0010357\",\"object_label\":\"increased prostate gland tumor incidence\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 1 phenotypes Monarch chose as best matches and 4 others, of 500 items on this page (total was 866); total set to 13",
+ "note": null
+}

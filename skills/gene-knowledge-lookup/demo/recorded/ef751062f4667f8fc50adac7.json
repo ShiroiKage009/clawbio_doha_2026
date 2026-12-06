@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.ebi.ac.uk/mi/impc/solr/experiment/select",
+  "params": {
+   "q": "gene_accession_id:\"MGI:109583\" AND parameter_stable_id:(IMPC_VIA_001_001 OR IMPC_VIA_065_001 OR IMPC_VIA_066_001 OR IMPC_VIA_067_001)",
+   "wt": "json",
+   "rows": "500",
+   "start": "0",
+   "fl": "observation_id,gene_accession_id,gene_symbol,allele_symbol,zygosity,sex,category,text_value,parameter_stable_id,parameter_name,procedure_name,phenotyping_center,colony_id"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\n  \"responseHeader\":{\n    \"status\":0,\n    \"QTime\":40,\n    \"params\":{\n      \"q\":\"gene_accession_id:\\\"MGI:109583\\\" AND parameter_stable_id:(IMPC_VIA_001_001 OR IMPC_VIA_065_001 OR IMPC_VIA_066_001 OR IMPC_VIA_067_001)\",\n      \"fl\":\"observation_id,gene_accession_id,gene_symbol,allele_symbol,zygosity,sex,category,text_value,parameter_stable_id,parameter_name,procedure_name,phenotyping_center,colony_id\",\n      \"start\":\"0\",\n      \"rows\":\"500\",\n      \"wt\":\"json\"\n    }\n  },\n  \"response\":{\n    \"numFound\":0,\n    \"start\":0,\n    \"numFoundExact\":true,\n    \"docs\":[ ]\n  }\n}",
+ "trimmed": null,
+ "note": null
+}

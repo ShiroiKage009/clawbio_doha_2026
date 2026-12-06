@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "WB:WBGene00001184",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":11,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000022\",\"object_label\":\"long\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000282\",\"object_label\":\"hermaphrodite sex muscle development variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0001334\",\"object_label\":\"hermaphrodite sex muscle morphology variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0001639\",\"object_label\":\"roaming reduced\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00001184\",\"subject_label\":\"egl-15\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000245\",\"object_label\":\"SM migration variant\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 1 phenotypes Monarch chose as best matches and 4 others, of 58 items on this page (total was 58); total set to 11",
+ "note": null
+}

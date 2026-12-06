@@ -1,0 +1,20 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.ebi.ac.uk/Tools/webservices/psicquic/intact/webservices/current/search/query/id%3AQ9NZV5%20AND%20type%3A%22MI%3A0407%22",
+  "params": {
+   "format": "tab27",
+   "firstResult": "0",
+   "maxResults": "500"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "text/plain"
+ },
+ "body": "",
+ "trimmed": null,
+ "note": null
+}

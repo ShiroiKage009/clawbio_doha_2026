@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://www.ebi.ac.uk/mi/impc/solr/genotype-phenotype/select",
+  "params": {
+   "q": "marker_accession_id:\"MGI:2151208\"",
+   "wt": "json",
+   "rows": "500",
+   "start": "0",
+   "fl": "doc_id,marker_symbol,marker_accession_id,mp_term_id,mp_term_name,zygosity,sex,life_stage_name,procedure_name,parameter_name,p_value,effect_size,allele_symbol,phenotyping_center"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"responseHeader\":{\"status\":0,\"QTime\":2,\"params\":{\"q\":\"marker_accession_id:\\\"MGI:2151208\\\"\",\"fl\":\"doc_id,marker_symbol,marker_accession_id,mp_term_id,mp_term_name,zygosity,sex,life_stage_name,procedure_name,parameter_name,p_value,effect_size,allele_symbol,phenotyping_center\",\"start\":\"0\",\"rows\":\"500\",\"wt\":\"json\"}},\"response\":{\"numFound\":6,\"start\":0,\"numFoundExact\":true,\"docs\":[{\"doc_id\":\"953482739947\",\"mp_term_id\":\"MP:0004609\",\"mp_term_name\":\"vertebral fusion\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"male\",\"zygosity\":\"homozygote\",\"procedure_name\":\"X-ray\",\"parameter_name\":\"Fusion of vertebrae\",\"p_value\":3.1168594717072e-05,\"life_stage_name\":\"Early adult\"},{\"doc_id\":\"1906965479618\",\"mp_term_id\":\"MPATH:639\",\"mp_term_name\":\"hydrocephalus\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"female\",\"zygosity\":\"homozygote\",\"procedure_name\":\"Histopathology\",\"parameter_name\":\"Brain - MPATH diagnostic term\",\"p_value\":0.0,\"effect_size\":1.0,\"life_stage_name\":\"Early adult\"},{\"doc_id\":\"1417339207755\",\"mp_term_id\":\"MPATH:14\",\"mp_term_name\":\"process of degenerative change\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"female\",\"zygosity\":\"homozygote\",\"procedure_name\":\"Histopathology\",\"parameter_name\":\"Brain - MPATH process term\",\"p_value\":0.0,\"effect_size\":1.0,\"life_stage_name\":\"Early adult\"},{\"doc_id\":\"2233382993937\",\"mp_term_id\":\"MPATH:14\",\"mp_term_name\":\"process of degenerative change\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"male\",\"zygosity\":\"homozygote\",\"procedure_name\":\"Histopathology\",\"parameter_name\":\"Brain - MPATH process term\",\"p_value\":0.0,\"effect_size\":1.0,\"life_stage_name\":\"Early adult\"},{\"doc_id\":\"1675037245622\",\"mp_term_id\":\"MPATH:639\",\"mp_term_name\":\"hydrocephalus\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"male\",\"zygosity\":\"homozygote\",\"procedure_name\":\"Histopathology\",\"parameter_name\":\"Brain - MPATH diagnostic term\",\"p_value\":0.0,\"effect_size\":1.0,\"life_stage_name\":\"Early adult\"},{\"doc_id\":\"953482739948\",\"mp_term_id\":\"MP:0004609\",\"mp_term_name\":\"vertebral fusion\",\"marker_symbol\":\"Selenon\",\"marker_accession_id\":\"MGI:2151208\",\"allele_symbol\":\"Selenon<tm1a(KOMP)Wtsi>\",\"phenotyping_center\":\"WTSI\",\"sex\":\"not_considered\",\"zygosity\":\"homozygote\",\"procedure_name\":\"X-ray\",\"parameter_name\":\"Fusion of vertebrae\",\"p_value\":3.23397395340117e-07,\"effect_size\":0.656358543417367,\"life_stage_name\":\"Early adult\"}]}}",
+ "trimmed": "kept 6 of 11 docs (numFound was 11); numFound set to 6",
+ "note": null
+}

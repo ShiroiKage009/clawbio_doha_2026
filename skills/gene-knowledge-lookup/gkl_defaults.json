@@ -1,0 +1,128 @@
+{
+  "_about": "Tunables of gene-knowledge-lookup. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source. Endpoints and field names were read from each service's own documentation or OpenAPI description on the date given.",
+  "services": {
+    "value": ["HGNC", "IMPC", "Alliance", "Monarch", "UniProt", "GO", "Reactome", "IntAct", "MaveDB", "gnomAD"],
+    "source": "PLAN.md section 5.2, skill 5 (HGNC added to resolve identifiers). A database left out of this list is recorded as not_queried."
+  },
+  "endpoints": {
+    "value": {
+      "HGNC": {"base": "https://rest.genenames.org", "doc": "https://www.genenames.org/help/rest/", "read": "2026-12-06"},
+      "IMPC": {"base": "https://www.ebi.ac.uk/mi/impc/solr", "doc": "https://www.mousephenotype.org/help/programmatic-data-access/ and https://www.ebi.ac.uk/mi/impc/solrdoc/", "read": "2026-12-06"},
+      "Alliance": {"base": "https://www.alliancegenome.org/api", "doc": "https://www.alliancegenome.org/openapi (OpenAPI served by https://www.alliancegenome.org/swagger-ui/)", "read": "2026-12-06"},
+      "Monarch": {"base": "https://api-v3.monarchinitiative.org/v3/api", "doc": "https://api-v3.monarchinitiative.org/openapi.json", "read": "2026-12-06"},
+      "UniProt": {"base": "https://rest.uniprot.org/uniprotkb", "doc": "https://www.uniprot.org/help/api_retrieve_entries and https://rest.uniprot.org/help/return_fields", "read": "2026-12-06"},
+      "GO": {"base": "https://api.geneontology.org/api", "doc": "https://api.geneontology.org/openapi.json", "read": "2026-12-06"},
+      "Reactome": {"base": "https://reactome.org/ContentService", "doc": "https://reactome.org/ContentService/v3/api-docs", "read": "2026-12-06"},
+      "IntAct": {"base": "https://www.ebi.ac.uk/Tools/webservices/psicquic/intact/webservices/current/search", "doc": "https://psicquic.github.io/PsicquicSpec_1_4_Rest.html, https://psicquic.github.io/MiqlReference27.html, https://psicquic.github.io/MITAB27Format.html; address from the PSICQUIC registry https://www.ebi.ac.uk/Tools/webservices/psicquic/registry/registry?action=STATUS&format=txt", "read": "2026-12-06"},
+      "MaveDB": {"base": "https://api.mavedb.org/api/v1", "doc": "https://api.mavedb.org/openapi.json", "read": "2026-12-06"},
+      "gnomAD": {"base": "https://gnomad.broadinstitute.org/api", "doc": "the GraphQL schema the API serves (introspection of Query, Gene and GnomadConstraint)", "read": "2026-12-06"}
+    },
+    "source": "Each service's documentation, read on the date given."
+  },
+  "record_urls": {
+    "value": {
+      "IMPC": "https://www.mousephenotype.org/data/genes/{id}",
+      "Alliance": "https://www.alliancegenome.org/gene/{id}",
+      "Monarch": "https://monarchinitiative.org/{id}",
+      "UniProt": "https://www.uniprot.org/uniprotkb/{id}/entry",
+      "Reactome": "https://reactome.org/content/detail/{id}",
+      "IntAct": "https://www.ebi.ac.uk/intact/interaction/{id}",
+      "MaveDB": "https://www.mavedb.org/score-sets/{id}",
+      "gnomAD": "https://gnomad.broadinstitute.org/gene/{id}"
+    },
+    "source": "Web page of a record, for people. The IMPC and MGI templates appear in Alliance's resource descriptors (api/gene/MGI:95523/phenotypes); every template answered HTTP 200 for one record on 2026-12-06. GO and HGNC facts cite the API request instead."
+  },
+  "user_agent": {
+    "value": "ClawBio-gene-knowledge-lookup/0.1.1",
+    "source": "project prior: a generic client name, no contact details."
+  },
+  "timeout_seconds": {
+    "value": 120,
+    "source": "project prior."
+  },
+  "retries": {
+    "value": 2,
+    "source": "project prior: retries after HTTP 429, 5xx or a network failure, with retry_wait_seconds times the attempt number in between."
+  },
+  "retry_wait_seconds": {
+    "value": 3,
+    "source": "project prior."
+  },
+  "min_interval_seconds": {
+    "value": {"rest.genenames.org": 0.1, "default": 0.2},
+    "source": "HGNC asks for no more than 10 requests per second (https://www.genenames.org/help/rest/, read 2026-12-06); the default is a project prior."
+  },
+  "page_size": {
+    "value": 500,
+    "source": "Monarch association limit maximum 500 (OpenAPI, 2026-12-06); the same page size is used for IMPC Solr rows, Alliance limit, GO rows and PSICQUIC maxResults (project prior)."
+  },
+  "max_pages": {
+    "value": 20,
+    "source": "project prior. A lookup that would need more pages stops there and says so in its detail; nothing is cut silently."
+  },
+  "impc_phenotype_fields": {
+    "value": "doc_id,marker_symbol,marker_accession_id,mp_term_id,mp_term_name,zygosity,sex,life_stage_name,procedure_name,parameter_name,p_value,effect_size,allele_symbol,phenotyping_center",
+    "source": "Fields of the genotype-phenotype core (https://www.ebi.ac.uk/mi/impc/solrdoc/genotype-phenotype.html, read 2026-12-06)."
+  },
+  "impc_viability_fields": {
+    "value": "observation_id,gene_accession_id,gene_symbol,allele_symbol,zygosity,sex,category,text_value,parameter_stable_id,parameter_name,procedure_name,phenotyping_center,colony_id",
+    "source": "Fields of the experiment core (https://www.ebi.ac.uk/mi/impc/solrdoc/experiment.html, read 2026-12-06)."
+  },
+  "impc_viability_parameters": {
+    "value": ["IMPC_VIA_001_001", "IMPC_VIA_065_001", "IMPC_VIA_066_001", "IMPC_VIA_067_001"],
+    "source": "Experiment core facets queried 2026-12-06: IMPC_VIA_001_001 'Viability Outcome' (procedure IMPC_VIA_001, outcome in 'category'); IMPC_VIA_065_001 'Hemizygous males viability', IMPC_VIA_066_001 'Heterozygous animals viability' and IMPC_VIA_067_001 'Homozygous animals viability' (procedure IMPC_VIA_002, outcome in 'text_value')."
+  },
+  "species_by_taxon": {
+    "value": {
+      "NCBITaxon:10090": "mouse",
+      "NCBITaxon:10116": "rat",
+      "NCBITaxon:7955": "zebrafish",
+      "NCBITaxon:7227": "fly",
+      "NCBITaxon:6239": "worm",
+      "NCBITaxon:8355": "frog",
+      "NCBITaxon:8364": "frog",
+      "NCBITaxon:559292": "yeast"
+    },
+    "source": "Taxon identifiers as Alliance (api/gene/{id}/orthologs) and Monarch (association object_taxon) wrote them on 2026-12-06: Mus musculus, Rattus norvegicus, Danio rerio, Drosophila melanogaster, Caenorhabditis elegans, Xenopus laevis, Xenopus tropicalis, Saccharomyces cerevisiae S288C. Species are the gene-facts/1.0 enumeration (PLAN.md 5.2). Orthologues of other taxa are not queried."
+  },
+  "monarch_metric": {
+    "value": "ancestor_information_content",
+    "source": "Monarch semsim default metric (OpenAPI SemsimMultiCompareRequest, 2026-12-06)."
+  },
+  "monarch_include_human": {
+    "value": false,
+    "source": "project prior: the human gene's own phenotype match is what Exomiser's human score already counts (PLAN.md 7.3); this skill reports the cross-species match only."
+  },
+  "go_experimental_evidence_codes": {
+    "value": ["EXP", "IDA", "IPI", "IMP", "IGI", "IEP", "HTP", "HDA", "HMP", "HGI", "HEP"],
+    "source": "GO experimental and high-throughput evidence codes, https://geneontology.org/docs/guide-go-evidence-codes/ (read 2026-12-06)."
+  },
+  "go_include_negated": {
+    "value": false,
+    "source": "project prior: a NOT annotation says the gene product does not do something; it is left out so that a statement is never read as its opposite."
+  },
+  "reactome_species": {
+    "value": "9606",
+    "source": "Reactome mapping endpoint, species query parameter (taxonomy id), OpenAPI 2026-12-06."
+  },
+  "intact_interaction_type": {
+    "value": "MI:0407",
+    "source": "PSI-MI 'direct interaction', as IntAct writes it in MITAB column 12 (psi-mi:\"MI:0407\"(direct interaction)), queried with the MIQL field 'type'. On 2026-12-06 the query also returned rows of type MI:0217 (phosphorylation reaction); each fact keeps its row's own type."
+  },
+  "gnomad_reference_genome": {
+    "value": "GRCh38",
+    "source": "gnomAD GraphQL ReferenceGenomeId; GRCh38 is the build of the project's contracts."
+  },
+  "gnomad_constraint_role": {
+    "value": "context",
+    "source": "PLAN.md 5.2: gene constraint is shown as context and not scored by default."
+  },
+  "uniprot_fields": {
+    "value": "accession,protein_name,gene_primary,cc_function,ft_domain,organism_id",
+    "source": "UniProtKB return fields (https://rest.uniprot.org/help/return_fields, read 2026-12-06)."
+  },
+  "mavedb_max_score_sets": {
+    "value": 100,
+    "source": "MaveDB genes endpoint limit maximum 100 (OpenAPI, 2026-12-06)."
+  }
+}

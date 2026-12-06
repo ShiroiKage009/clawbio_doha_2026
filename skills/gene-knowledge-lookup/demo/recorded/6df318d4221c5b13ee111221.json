@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "ZFIN:ZDB-GENE-030131-3776",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":10,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000586\",\"object_label\":\"anterior-posterior axis whole organism decreased length, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0003729\",\"object_label\":\"head mislocalised ventrally, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000038\",\"object_label\":\"pericardium edematous, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0003723\",\"object_label\":\"lipid phosphatase activity disrupted, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000122\",\"object_label\":\"notochord undulate, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0002049\",\"object_label\":\"otolith shape, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000122\",\"object_label\":\"notochord undulate, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000586\",\"object_label\":\"anterior-posterior axis whole organism decreased length, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0002049\",\"object_label\":\"otolith shape, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030131-3776\",\"subject_label\":\"ptena\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000122\",\"object_label\":\"notochord undulate, abnormal\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 2 phenotypes Monarch chose as best matches and 4 others, of 34 items on this page (total was 34); total set to 10",
+ "note": null
+}

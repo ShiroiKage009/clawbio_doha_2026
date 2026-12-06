@@ -1,0 +1,27 @@
+# Level-2 validation list (PLAN.md 9.2, skill 5): 20 distinct genes asked live.
+# One token per line (symbol, previous symbol or Ensembl gene identifier), optionally a protein change.
+# Chosen to vary the answers: no mouse knockout data, a previous symbol (SEPN1), many orthologues,
+# a very large gene (TTN), MaveDB score sets, a protein change that is not a substitution, a change
+# in one-letter notation that the skill must not translate, and FGFR2 asked twice (by symbol and by
+# the Ensembl identifier HGNC gave for it on 2026-12-06) to check that requests for one gene merge.
+FGFR2
+PTEN p.Arg130Gln
+SEPN1
+TP53 p.Arg175His
+BRCA1
+MSH2
+CFTR
+DMD
+MECP2
+SCN1A
+COL1A1
+FBN1
+KCNQ1
+LDLR p.R3C
+GJB2 p.Leu90fs
+HBB
+RYR1
+PAH
+TTN
+NOTCH3
+ENSG00000066468

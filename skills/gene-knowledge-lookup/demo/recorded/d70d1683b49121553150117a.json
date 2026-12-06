@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.genenames.org/fetch/symbol/SELENON",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"responseHeader\":{\"status\":0,\"QTime\":1},\"response\":{\"numFound\":1,\"start\":0,\"numFoundExact\":true,\"docs\":[{\"rgd_id\":[\"RGD:1304574\"],\"ena\":[\"AF166125\"],\"uniprot_ids\":[\"Q9NZV5\"],\"prev_symbol\":[\"RSMD1\",\"MDRS1\",\"SEPN1\"],\"ensembl_gene_id\":\"ENSG00000162430\",\"date_name_changed\":\"2016-09-21T00:00:00Z\",\"name\":\"selenoprotein N\",\"date_approved_reserved\":\"2001-07-11T00:00:00Z\",\"lsdb\":[\"Leiden Muscular Dystrophy pages|http://www.dmd.nl/nmdb2/home.php?select_db=SEPN1\",\"LRG_857|http://ftp.ebi.ac.uk/pub/databases/lrgex/LRG_857.xml\"],\"mane_select\":[\"ENST00000374315.1\",\"NM_206926.2\"],\"locus_group\":\"protein-coding gene\",\"alias_symbol\":[\"SELN\",\"RSS\"],\"vega_id\":\"OTTHUMG00000007375\",\"symbol\":\"SELENON\",\"ccds_id\":[\"CCDS41282\",\"CCDS41283\"],\"orphanet\":118596,\"omim_id\":[\"606210\"],\"gene_group_id\":[863,890],\"gene_group\":[\"EF-hand domain containing\",\"Selenoproteins\"],\"gencc\":\"HGNC:15999\",\"status\":\"Approved\",\"locus_type\":\"gene with protein product\",\"ucsc_id\":\"uc021ojk.2\",\"pubmed_id\":[10608886],\"mgd_id\":[\"MGI:2151208\"],\"date_modified\":\"2023-01-20T00:00:00Z\",\"uuid\":\"3a497ad9-4d9a-4407-98fe-d6aaea39d980\",\"prev_name\":[\"rigid spine muscular dystrophy 1\",\"selenoprotein N, 1\"],\"refseq_accession\":[\"NM_020451\"],\"hgnc_id\":\"HGNC:15999\",\"date_symbol_changed\":\"2016-09-21T00:00:00Z\",\"entrez_id\":\"57190\",\"location\":\"1p36.11\",\"agr\":\"HGNC:15999\"}]}}\n",
+ "trimmed": null,
+ "note": null
+}

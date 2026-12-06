@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "WB:WBGene00000913",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":12,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000119\",\"object_label\":\"protein expression increased\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0002169\",\"object_label\":\"reproductive longevity shortened\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000124\",\"object_label\":\"enzyme activity reduced\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0001676\",\"object_label\":\"touch receptor cell morphology variant\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"WB:WBGene00000913\",\"subject_label\":\"daf-18\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"WBPhenotype:0000013\",\"object_label\":\"dauer defective\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 1 phenotypes Monarch chose as best matches and 4 others, of 40 items on this page (total was 40); total set to 12",
+ "note": null
+}

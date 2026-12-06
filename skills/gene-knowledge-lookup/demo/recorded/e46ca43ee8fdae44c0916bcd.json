@@ -1,0 +1,16 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.genenames.org/info",
+  "params": {},
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json;charset=utf-8"
+ },
+ "body": "{\"lastModified\":\"2026-12-04T17:49:55.446Z\",\"numDoc\":47401,\"responseHeader\":{\"QTime\":1,\"status\":0},\"searchableFields\":[\"entrez_id\",\"rna_central_id\",\"ccds_id\",\"alias_symbol\",\"refseq_accession\",\"ucsc_id\",\"curator_notes\",\"mane_select\",\"rgd_id\",\"vega_id\",\"ensembl_gene_id\",\"symbol\",\"mgd_id\",\"locus_group\",\"prev_name\",\"status\",\"uniprot_ids\",\"location\",\"ena\",\"hgnc_id\",\"locus_type\",\"name\",\"alias_name\",\"prev_symbol\",\"omim_id\"],\"storedFields\":[\"entrez_id\",\"iuphar\",\"rna_central_id\",\"curator_notes\",\"mane_select\",\"lsdb\",\"locus_group\",\"location\",\"ensembl_gene_id\",\"mamit-trnadb\",\"gtrnadb\",\"merops\",\"prev_name\",\"uniprot_ids\",\"pseudogene.org\",\"imgt\",\"bioparadigms_slc\",\"locus_type\",\"pubmed_id\",\"name\",\"date_name_changed\",\"enzyme_id\",\"date_modified\",\"prev_symbol\",\"gencc\",\"ccds_id\",\"cosmic\",\"lncrnadb\",\"alias_symbol\",\"refseq_accession\",\"ucsc_id\",\"rgd_id\",\"vega_id\",\"snornabase\",\"mirbase\",\"agr\",\"_version_\",\"date_approved_reserved\",\"orphanet\",\"lncipedia\",\"mgd_id\",\"symbol\",\"gene_group_id\",\"ena\",\"hgnc_id\",\"homeodb\",\"status\",\"location\",\"gene_group\",\"alias_name\",\"alias_name\",\"date_symbol_changed\",\"omim_id\",\"prev_name\",\"uuid\",\"cd\",\"horde_id\"]}",
+ "trimmed": null,
+ "note": null
+}

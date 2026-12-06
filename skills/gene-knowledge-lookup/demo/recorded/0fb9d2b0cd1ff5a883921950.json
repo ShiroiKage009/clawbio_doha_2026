@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "MGI:2151208",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":6,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0000750\",\"object_label\":\"abnormal muscle regeneration\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0009417\",\"object_label\":\"skeletal muscle atrophy\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0002169\",\"object_label\":\"no abnormal phenotype detected\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0009422\",\"object_label\":\"decreased gastrocnemius weight\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0009417\",\"object_label\":\"skeletal muscle atrophy\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"MGI:2151208\",\"subject_label\":\"Selenon\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"MP:0004609\",\"object_label\":\"vertebral fusion\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 1 phenotypes Monarch chose as best matches and 4 others, of 33 items on this page (total was 33); total set to 6",
+ "note": null
+}

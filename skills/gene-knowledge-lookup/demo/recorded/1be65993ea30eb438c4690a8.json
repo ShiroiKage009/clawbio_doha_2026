@@ -1,0 +1,21 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://rest.uniprot.org/uniprotkb/Q9NZV5",
+  "params": {
+   "format": "json",
+   "fields": "accession,protein_name,gene_primary,cc_function,ft_domain,organism_id"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json",
+  "x-uniprot-release": "2026_04",
+  "x-uniprot-release-date": "04-November-2026"
+ },
+ "body": "{\"entryType\":\"UniProtKB reviewed (Swiss-Prot)\",\"primaryAccession\":\"Q9NZV5\",\"organism\":{\"taxonId\":9606},\"proteinDescription\":{\"recommendedName\":{\"fullName\":{\"evidences\":[{\"evidenceCode\":\"ECO:0000303\",\"source\":\"PubMed\",\"id\":\"27645994\"}],\"value\":\"Selenoprotein N\"},\"shortNames\":[{\"evidences\":[{\"evidenceCode\":\"ECO:0000303\",\"source\":\"PubMed\",\"id\":\"27645994\"}],\"value\":\"SelN\"}]},\"flag\":\"Precursor\"},\"genes\":[{\"geneName\":{\"evidences\":[{\"evidenceCode\":\"ECO:0000303\",\"source\":\"PubMed\",\"id\":\"27645994\"},{\"evidenceCode\":\"ECO:0000312\",\"source\":\"HGNC\",\"id\":\"HGNC:15999\"}],\"value\":\"SELENON\"}}],\"comments\":[{\"texts\":[{\"evidences\":[{\"evidenceCode\":\"ECO:0000269\",\"source\":\"PubMed\",\"id\":\"18713863\"},{\"evidenceCode\":\"ECO:0000269\",\"source\":\"PubMed\",\"id\":\"19557870\"},{\"evidenceCode\":\"ECO:0000269\",\"source\":\"PubMed\",\"id\":\"25452428\"}],\"value\":\"Plays an important role in cell protection against oxidative stress and in the regulation of redox-related calcium homeostasis. Regulates the calcium level of the ER by protecting the calcium pump ATP2A2 against the oxidoreductase ERO1A-mediated oxidative damage. Within the ER, ERO1A activity increases the concentration of H(2)O(2), which attacks the luminal thiols in ATP2A2 and thus leads to cysteinyl sulfenic acid formation (-SOH) and SEPN1 reduces the SOH back to free thiol (-SH), thus restoring ATP2A2 activity (PubMed:25452428). Acts as a modulator of ryanodine receptor (RyR) activity: protects RyR from oxidation due to increased oxidative stress, or directly controls the RyR redox state, regulating the RyR-mediated calcium mobilization required for normal muscle development and differentiation (PubMed:18713863, PubMed:19557870)\"}],\"commentType\":\"FUNCTION\",\"molecule\":\"Isoform 2\"},{\"texts\":[{\"evidences\":[{\"evidenceCode\":\"ECO:0000269\",\"source\":\"PubMed\",\"id\":\"21131290\"}],\"value\":\"Essential for muscle regeneration and satellite cell maintenance in skeletal muscle (PubMed:21131290)\"}],\"commentType\":\"FUNCTION\"}],\"features\":[{\"type\":\"Domain\",\"location\":{\"start\":{\"value\":67,\"modifier\":\"EXACT\"},\"end\":{\"value\":102,\"modifier\":\"EXACT\"}},\"description\":\"EF-hand\",\"evidences\":[{\"evidenceCode\":\"ECO:0000255\",\"source\":\"PROSITE-ProRule\",\"id\":\"PRU00448\"}]}],\"extraAttributes\":{\"uniParcId\":\"UPI00003761B2\"}}",
+ "trimmed": null,
+ "note": null
+}

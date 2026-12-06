@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:phenopacket:1.0",
+  "title": "Phenopacket profile",
+  "description": "phenopacket.json: a GA4GH Phenopacket, schema version 2.0, in its JSON form, holding the proband's observed and excluded HPO terms. This schema is a profile: it checks the parts the skills use and lets every other GA4GH field through. The file carries no 'contract' field, because a Phenopacket must stay readable by GA4GH tools.",
+  "x-contract": "phenopacket/1.0",
+  "x-status": "frozen",
+  "x-format": "json",
+  "x-file": "phenopacket.json",
+  "x-written-by": [
+    "hpo-extractor",
+    "synthetic-case-builder"
+  ],
+  "x-read-by": [
+    "exomiser-prioritizer",
+    "literature-evidence",
+    "gene-knowledge-lookup",
+    "phenotype-expression-matcher"
+  ],
+  "x-upstream": {
+    "schema": "GA4GH Phenopacket Schema",
+    "version": "2.0.0",
+    "source": "https://github.com/phenopackets/phenopacket-schema/tree/2.0.0",
+    "message": "org.phenopackets.schema.v2.Phenopacket"
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "subject",
+    "phenotypicFeatures",
+    "metaData"
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "htsFiles"
+        ]
+      },
+      {
+        "required": [
+          "contract"
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "description": "The proband's sample identifier.",
+          "$ref": "#/$defs/sample_id"
+        },
+        "sex": {
+          "enum": [
+            "UNKNOWN_SEX",
+            "FEMALE",
+            "MALE",
+            "OTHER_SEX"
+          ]
+        }
+      }
+    },
+    "phenotypicFeatures": {
+      "description": "Observed terms, and excluded terms with excluded true; at least one term. Version 1 called the flag 'negated'; that name is refused.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "not": {
+          "required": [
+            "negated"
+          ]
+        },
+        "properties": {
+          "type": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/hpo_id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "excluded": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "metaData": {
+      "type": "object",
+      "required": [
+        "created",
+        "createdBy",
+        "resources",
+        "phenopacketSchemaVersion"
+      ],
+      "properties": {
+        "created": {
+          "description": "RFC 3339 timestamp in UTC.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?Z$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "description": "Must name the HPO release the terms were checked in.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "url",
+              "version",
+              "namespacePrefix",
+              "iriPrefix"
+            ]
+          },
+          "contains": {
+            "type": "object",
+            "properties": {
+              "namespacePrefix": {
+                "const": "HP"
+              },
+              "version": {
+                "$ref": "#/$defs/date"
+              }
+            },
+            "required": [
+              "namespacePrefix",
+              "version"
+            ]
+          }
+        },
+        "phenopacketSchemaVersion": {
+          "const": "2.0"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "date": {
+      "description": "ISO 8601 calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+    },
+    "hpo_id": {
+      "description": "HPO term identifier.",
+      "type": "string",
+      "pattern": "^HP:[0-9]{7}$"
+    }
+  }
+}

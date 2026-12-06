@@ -1,0 +1,22 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api-v3.monarchinitiative.org/v3/api/association",
+  "params": {
+   "subject": "ZFIN:ZDB-GENE-030323-1",
+   "category": "biolink:GeneToPhenotypicFeatureAssociation",
+   "limit": "500",
+   "offset": "0",
+   "compact": "true"
+  },
+  "json": null
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"limit\":500,\"offset\":0,\"total\":9,\"items\":[{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000956\",\"object_label\":\"determination of liver left/right asymmetry disrupted, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0149817\",\"object_label\":\"forebrain increased process quality oligodendrocyte development, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0020731\",\"object_label\":\"telencephalon decreased amount, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0017492\",\"object_label\":\"hematopoietic stem cell differentiation decreased occurrence, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0005134\",\"object_label\":\"ethmoid cartilage decreased length, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0020731\",\"object_label\":\"telencephalon decreased amount, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000956\",\"object_label\":\"determination of liver left/right asymmetry disrupted, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000956\",\"object_label\":\"determination of liver left/right asymmetry disrupted, abnormal\",\"negated\":null},{\"category\":\"biolink:GeneToPhenotypicFeatureAssociation\",\"subject\":\"ZFIN:ZDB-GENE-030323-1\",\"subject_label\":\"fgfr2\",\"predicate\":\"biolink:has_phenotype\",\"object\":\"ZP:0000956\",\"object_label\":\"determination of liver left/right asymmetry disrupted, abnormal\",\"negated\":null}],\"facet_fields\":[],\"facet_queries\":[]}",
+ "trimmed": "kept the 1 phenotypes Monarch chose as best matches and 4 others, of 41 items on this page (total was 41); total set to 9",
+ "note": null
+}
