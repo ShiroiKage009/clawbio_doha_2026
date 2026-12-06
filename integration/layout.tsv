@@ -55,6 +55,8 @@ docs/CLAUDE.md	CLAUDE.md
 docs/PLAN.md	PLAN.md
 docs/SETUP_REPORT.md	SETUP_REPORT.md
 docs/machine_profile.json	machine_profile.json
+showcase/casebook/make_casebook.py	showcase/casebook/make_casebook.py
+showcase/casebook/synthetic-casebook-2026-12-06.pdf	showcase/casebook/synthetic-casebook-2026-12-06.pdf
 showcase/deck/build_print_html.py	showcase/deck/build_print_html.py
 showcase/deck/project/deck.css	showcase/deck/project/deck.css
 showcase/deck/project/deck.json	showcase/deck/project/deck.json
