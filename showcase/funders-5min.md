@@ -91,7 +91,7 @@ The stand-alone-and-integrated point is on the why, pipeline and skills slides a
 Palette (6 December 2026): deep teal and coral, chosen by the user. The secondary teal is
 #1F7A70, a shade deeper than the #2A9D8F first shown, so pill text on light slides stays legible.
 
-PDF export: `showcase/monogenic-prioritisation-pitch-2026-12-06.pdf`, all 17 slides of deck version 74,
+PDF export: `showcase/monogenic-prioritisation-pitch-2026-12-06.pdf`, all 17 slides of deck version 1796557832-1963 (cover eyebrow "Proposal and progress"),
 printed with headless Microsoft Edge from the deck sources (`showcase/deck/build_print_html.py`
 builds the printable page; speaker notes are left out). The page's own download may differ slightly
 in table styling and the pipeline arrows.
