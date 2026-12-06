@@ -1,0 +1,14 @@
+2026-12-06T09:00:00.000+03:00  INFO 4242 --- [           main] o.monarchinitiative.exomiser.cli.Main    : Starting Main v15.1.0 using Java 21.0.13.1 with PID 4242 (exomiser-cli-15.1.0.jar started by demo in demo)
+2026-12-06T09:01:00.000+03:00  INFO 4242 --- [           main] o.m.e.a.ExomiserConfigReporter           : exomiser.hg38.data-version: 2512
+2026-12-06T09:01:00.000+03:00  INFO 4242 --- [           main] o.m.e.a.ExomiserConfigReporter           : exomiser.hg38.clinvar-data-version: 2512
+2026-12-06T09:01:00.000+03:00  INFO 4242 --- [           main] o.m.e.a.ExomiserConfigReporter           : exomiser.phenotype.data-version: 2512
+2026-12-06T09:01:01.000+03:00  INFO 4242 --- [           main] o.monarchinitiative.exomiser.cli.Main    : Started Main in 61.000 seconds (process running for 62.000)
+2026-12-06T09:01:01.100+03:00  INFO 4242 --- [           main] o.m.exomiser.core.Exomiser               : Running analysis using hg38 assembly with mode: PASS_ONLY
+2026-12-06T09:01:01.200+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Running analysis for proband PROBAND (sample 2 in VCF) from samples: [FATHER, PROBAND, MOTHER]. Using coordinates for genome assembly hg38.
+2026-12-06T09:01:02.000+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Loaded 120 variants - 14 passed variant filters
+2026-12-06T09:01:02.100+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Running GeneFilter: InheritanceFilter{compatibleModes=[AUTOSOMAL_DOMINANT, AUTOSOMAL_RECESSIVE, X_RECESSIVE, X_DOMINANT, MITOCHONDRIAL]}
+2026-12-06T09:01:02.200+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Running Prioritiser: OmimPrioritiser{}
+2026-12-06T09:01:02.300+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Running Prioritiser: HiPhivePriority{options=HiPhiveOptions{diseaseId='', candidateGeneSymbol='', isBenchmarkingEnabled=false, runPpi=true, runHuman=true, runMouse=true, runFish=true}}
+2026-12-06T09:01:03.000+03:00  INFO 4242 --- [           main] o.m.e.c.analysis.AbstractAnalysisRunner  : Analysed sample PROBAND with 8 genes containing 11 filtered variants
+2026-12-06T09:01:03.100+03:00  INFO 4242 --- [           main] o.m.e.c.c.analyse.AnalyseCommandRunner   : Writing results...
+2026-12-06T09:01:04.000+03:00  INFO 4242 --- [           main] o.m.e.c.c.analyse.AnalyseCommandRunner   : Exomising finished - Bye!

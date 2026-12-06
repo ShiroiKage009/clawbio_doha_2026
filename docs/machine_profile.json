@@ -7,8 +7,8 @@
     "cpu": "AMD EPYC 7773X 64-Core Processor, 16 logical processors",
     "ram_gb": 64,
     "wslconfig": {
-      "memory": "56GB",
-      "processors": 14,
+      "memory": "184GB",
+      "processors": 30,
       "swap": "32GB",
       "swapFile": "X:\\claw_bio_hackathon_2026\\WSL\\swap.vhdx",
       "defaultVhdSize": "7300GB",
@@ -16,10 +16,15 @@
       "instanceIdleTimeout": -1
     },
     "distro_disk": "X:\\claw_bio_hackathon_2026\\WSL\\Ubuntu-24.04\\ext4.vhdx (dynamic, 6.4 GB used on 2026-12-05)",
-    "drives_free_gb": {"C": 220.0, "X": 8185.2},
+    "drives_free_gb": {
+      "C": 220.0,
+      "X": 8185.2
+    },
     "power": "High performance plan; sleep and hibernate after: never (AC and DC); firmware offers no S1-S3",
     "windows_update_policy": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU: NoAutoUpdate=0, AUOptions=2 (notify before download), NoAutoRebootWithLoggedOnUsers=1. Applied by the user",
-    "defender_exclusions": ["X:\\claw_bio_hackathon_2026\\WSL"],
+    "defender_exclusions": [
+      "X:\\claw_bio_hackathon_2026\\WSL"
+    ],
     "vm_snapshot": "none; the user decided against one (2026-12-05)"
   },
   "linux": {
@@ -32,11 +37,18 @@
     "gpu": "none usable for compute (/dev/dxg present, no CUDA driver or nvidia-smi)",
     "filesystem": {
       "root": "/dev/sdd ext4, 7.1 TB, 6.8 TB free on 2026-12-05",
-      "/data/refs": "on root ext4", "/data/inputs": "on root ext4", "/data/runs": "on root ext4",
-      "/data/work": "on root ext4", "/data/containers": "on root ext4", "/data/scratch": "on root ext4",
+      "/data/refs": "on root ext4",
+      "/data/inputs": "on root ext4",
+      "/data/runs": "on root ext4",
+      "/data/work": "on root ext4",
+      "/data/containers": "on root ext4",
+      "/data/scratch": "on root ext4",
       "note": "All /data folders share one ext4 filesystem on one virtual disk; none is under /mnt"
     },
-    "limits": {"nofile": 1048576, "inotify_max_user_watches": 524288},
+    "limits": {
+      "nofile": 1048576,
+      "inotify_max_user_watches": 524288
+    },
     "wsl_conf": "[boot] systemd=true; [user] default=bio; [interop] appendWindowsPath=false"
   },
   "software": {
@@ -68,7 +80,11 @@
     "throughput_note": "Measured 2026-12-05 with 25-40 s transfers. Two parallel Monarch streams ran at about 25 MB/s each. Ensembl over HTTPS and the Globus host were very slow in every test; prefer mirrors (Monarch for Exomiser) and recheck Ensembl before queuing large Ensembl files. Planning figure for other hosts: 10 MB/s per stream"
   },
   "allocation": {
-    "nextflow_resource_limits": {"cpus": 12, "memory": "48.GB", "time": "240.h"},
+    "nextflow_resource_limits": {
+      "cpus": 12,
+      "memory": "48.GB",
+      "time": "240.h"
+    },
     "headroom": "2 CPUs and about 6 GiB RAM left for the OS, Docker and the agent",
     "process_high_label": "12 CPUs and 72 GB requested by the nf-core label; capped to 12 CPUs and 48 GB here, so the heaviest tasks run at the cap. A task that genuinely needs more than 48 GB will fail at the cap and must be checked against the tool's documentation before the run",
     "concurrent_heavy_jobs": 1,
@@ -85,5 +101,20 @@
       "other skills": "light; full scale"
     },
     "not_verified": "Memory needs of individual tools (aligner index build, STAR genome generation, DeepVariant) were not checked against their documentation in this survey; check each before its launch"
-  }
+  },
+  "resurveys": [
+    {
+      "date": "2026-12-06",
+      "by": "main session after the user's VM resize and restart (read-only)",
+      "windows_vm": {
+        "logical_processors": 32,
+        "total_physical_memory_bytes": 206137901056
+      },
+      "wsl_sees": {
+        "cpus": 14,
+        "ram_gib": 54
+      },
+      "note": "The VM grew from 16 vCPU / 64 GB to 32 vCPU / 192 GiB, but .wslconfig still caps WSL at processors=14, memory=56GB. Proposed to the user, not applied: processors=30, memory=184GB (the setup's rule: Windows keeps 2 vCPU and 8 GB). conf/machine.config is unchanged until WSL sees the new size. Update: at the user's request the main session set processors=30, memory=184GB in .wslconfig (backup .wslconfig.pre-resize-2026-12-06.bak); takes effect at the next WSL restart, which the user performs."
+    }
+  ]
 }

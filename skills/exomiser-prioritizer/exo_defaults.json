@@ -1,0 +1,82 @@
+{
+  "_about": "Tunables of exomiser-prioritizer. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source. Paths to the Exomiser installation and data are not here: they come from --exomiser-home and --exomiser-data, or the environment variables EXOMISER_HOME and EXOMISER_DATA_DIRECTORY, because they belong to the machine and not to the method.",
+  "exomiser_version": {
+    "value": "15.1.0",
+    "source": "PLAN.md 5 (skill 3 is built on Exomiser 15.1) and conf/downloads.tsv (exomiser-cli 15.1.0). --check and every run compare the version the jar's log prints ('Starting Main v15.1.0') with this value and refuse another."
+  },
+  "data_version": {
+    "value": "2512",
+    "source": "PLAN.md 5.2, skill 3: 'its documented download of about 80 GB covers the phenotype data and both genome assemblies (release 2512)'; conf/downloads.tsv pins 2512_phenotype, 2512_hg38 and 2512_hg19. Passed to Exomiser as -Dexomiser.<assembly>.data-version and -Dexomiser.phenotype.data-version, the property names of application.properties in exomiser-cli-15.1.0."
+  },
+  "java_min_major": {
+    "value": 21,
+    "source": "README.md of exomiser-cli-15.1.0, 'Software and Hardware requirements': 'Java 21 or above'. (Its Troubleshooting section still says 17; the requirements list is the newer text and PLAN.md 5.2 says Java 21.)"
+  },
+  "java_xmx": {
+    "value": "12g",
+    "source": "README.md of exomiser-cli-15.1.0: 'For genome analysis of a 4,400,000 variant sample 12GB RAM should suffice.' The step 0.5 smoke runs on this machine used -Xmx12g."
+  },
+  "required_data_files": {
+    "value": {
+      "phenotype": ["{v}_phenotype/{v}_phenotype.mv.db", "{v}_phenotype/hp.obo", "{v}_phenotype/rw_string_10.mv"],
+      "assembly": ["{v}_{a}/{v}_{a}_variants.mv.db", "{v}_{a}/{v}_{a}_genome.mv.db", "{v}_{a}/{v}_{a}_clinvar.mv.db", "{v}_{a}/{v}_{a}_transcripts_ensembl.ser"]
+    },
+    "source": "File names inside 2512_phenotype.zip, 2512_hg38.zip and 2512_hg19.zip as unpacked on this machine (unzip -l, 2026-12-06); rw_string_10.mv is the random-walk file named in application.properties (exomiser.phenotype.random-walk-file-name). {v} is data_version, {a} is hg19 or hg38. --check verifies each is present and readable."
+  },
+  "release_dates": {
+    "value": {
+      "phenotype": {
+        "2512": {"date": "2025-11-06", "source": "Entry date of 2512_phenotype/2512_phenotype.mv.db in 2512_phenotype.zip (2025-11-06 16:36), from 'unzip -l' of the archive fetched from data.monarchinitiative.org/exomiser/data/, read 2026-12-06. The phenotype database cannot hold data newer than the day it was written. The archive's folder entry is dated 2025-12-04; the bundled hp.obo says data-version hp/releases/2025-05-06."}
+      },
+      "clinvar": {
+        "hg38": {"2512": {"date": "2025-12-04", "source": "Entry date of 2512_hg38/2512_hg38_clinvar.mv.db in 2512_hg38.zip (2025-12-04 18:49), from 'unzip -l', read 2026-12-06."}},
+        "hg19": {"2512": {"date": "2025-12-04", "source": "Entry date of 2512_hg19/2512_hg19_clinvar.mv.db in 2512_hg19.zip (2025-12-04 18:41), from 'unzip -l', read 2026-12-06."}}
+      }
+    },
+    "source": "Exomiser names a data release only by a label (contracts/README.md, 'What the real Exomiser output showed'). base-scores/1.0 asks the writer for a calendar date per release with its source, kept under the label it belongs to; a release missing here is refused, never given another release's date."
+  },
+  "analysis": {
+    "value": {
+      "analysisMode": "PASS_ONLY",
+      "inheritanceModes": {"AUTOSOMAL_DOMINANT": 0.1, "AUTOSOMAL_RECESSIVE_HOM_ALT": 0.1, "AUTOSOMAL_RECESSIVE_COMP_HET": 2.0, "X_DOMINANT": 0.1, "X_RECESSIVE_HOM_ALT": 0.1, "X_RECESSIVE_COMP_HET": 2.0, "MITOCHONDRIAL": 0.2},
+      "frequencySources": ["UK10K", "GNOMAD_E_AFR", "GNOMAD_E_AMR", "GNOMAD_E_EAS", "GNOMAD_E_NFE", "GNOMAD_E_SAS", "GNOMAD_G_AFR", "GNOMAD_G_AMR", "GNOMAD_G_EAS", "GNOMAD_G_NFE", "GNOMAD_G_SAS"],
+      "pathogenicitySources": ["REVEL", "MVP", "ALPHA_MISSENSE", "SPLICE_AI"],
+      "variantEffectFilterRemove": ["FIVE_PRIME_UTR_EXON_VARIANT", "FIVE_PRIME_UTR_INTRON_VARIANT", "THREE_PRIME_UTR_EXON_VARIANT", "THREE_PRIME_UTR_INTRON_VARIANT", "NON_CODING_TRANSCRIPT_EXON_VARIANT", "NON_CODING_TRANSCRIPT_INTRON_VARIANT", "CODING_TRANSCRIPT_INTRON_VARIANT", "UPSTREAM_GENE_VARIANT", "DOWNSTREAM_GENE_VARIANT", "INTERGENIC_VARIANT", "REGULATORY_REGION_VARIANT"],
+      "maxFrequency": 2.0,
+      "keepNonPathogenic": true
+    },
+    "source": "examples/preset-exome-analysis.yml of exomiser-cli-15.1.0 ('Exomiser Exome Default Analysis Model', exomiser_model_2), value for value. The steps are written in its order: geneBlacklistFilter, failedVariantFilter, alleleBalanceFilter, variantEffectFilter, frequencyFilter, pathogenicityFilter, inheritanceFilter, omimPrioritiser, hiPhivePrioritiser. The genome preset is not used: it needs REMM (pathogenicitySources REMM), which is not installed here, so non-coding variants are not prioritised (SKILL.md, Known limits)."
+  },
+  "hiphive_run_params": {
+    "value": "",
+    "source": "PLAN.md 5.2, skill 3: 'Keep hiPHIVE at its default (human, mouse, fish, ppi)'. An empty runParams is Exomiser's default, all four sources (examples/test-analysis-multisample.yml: 'hiPhivePrioritiser: { }'; the log prints runPpi=true, runHuman=true, runMouse=true, runFish=true). The only other value accepted is a comma-separated subset of human, mouse, fish, ppi, for the novel-gene benchmark of PLAN.md 9.4 ('hiPHIVE run without human data (runParams: mouse,fish,ppi)'); such a run is labelled non-default in the report and in result.json."
+  },
+  "variant_class": {
+    "value": "snv_indel",
+    "source": "project prior. Exomiser 15.1.0 takes one VCF per analysis (analyse --vcf); when a variant_calls.json manifest names several files, this class is analysed. The others are listed in the report as not analysed by this run, never as negative."
+  },
+  "vcf_selection": {
+    "value": "research",
+    "source": "project prior, under PLAN.md 1 and 5.2 ('novel genes are in scope'). nf-core/raredisease 4.0.0 writes each ranked VCF as a research file with every variant and a clinical file with the variants in the genes of a list it was given (contracts/README.md, 'variant-calls/0.9 and pedigree/1.0', from the pipeline's docs/output.md). The clinical file would hide every gene outside that list, so the research file is analysed; the choice is recorded in result.json and the report."
+  },
+  "shortlist_top_genes": {
+    "value": 10,
+    "source": "project prior. candidates.tsv holds every mode and contributing variant of the genes that hold the first this-many distinct places of Exomiser's ranking (genes tied at the last place are all kept). PLAN.md 9.2 measures the base at top 1, 5 and 10; PLAN.md 8 step 5 shortlists 'the top genes'. base_scores.tsv keeps every gene Exomiser ranked."
+  },
+  "qc_refuse_status": {
+    "value": ["fail"],
+    "source": "project prior, under PLAN.md 8 step 4 ('QC gates: sex, relatedness, contamination, coverage. A pedigree mismatch stops the case'). A qc.json whose overall_status is in this list stops the run before Exomiser starts; 'incomplete' runs with a warning in the report, because qc/0.9 cannot reach 'pass' without a sex and a contamination check that the test profile does not produce (contracts/README.md, 'qc/0.9')."
+  },
+  "tsv_json_tolerance": {
+    "value": 5.0001e-05,
+    "source": "Exomiser's genes.tsv prints scores to four decimals (contracts/README.md, 'What the real Exomiser output showed': 'genes.tsv rounds to four decimals'); a value from the JSON must lie within half a unit of the fourth decimal of the printed one, plus 1e-9 for binary rounding. Every score taken from the JSON is checked against genes.tsv with it; a disagreement stops the parse, because the two files would then not be one run."
+  },
+  "spliceai_source": {
+    "value": "Exomiser {version}, data {release}: variants.tsv ALL_PATH entry SPLICE_AI",
+    "source": "candidates/1.0 asks for spliceai_source with every score. Exomiser 15.1.0 writes one SPLICE_AI number per variant in ALL_PATH (contracts/README.md, 'What the real Exomiser output showed', row 'Splice prediction')."
+  },
+  "demo_case_id": {
+    "value": "DEMO-TRIO",
+    "source": "project prior; the case identifier written on the demo's rows."
+  }
+}

@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:qc:0.9",
+  "title": "Sample and trio QC",
+  "description": "qc.json: the outcome of each sample and family check. The pass or fail of a check is decided by the writer from its defaults file; this file records the outcome, and the overall status cannot hide a failed or missing check.",
+  "x-contract": "qc/0.9",
+  "x-status": "provisional",
+  "x-format": "json",
+  "x-file": "qc.json",
+  "x-written-by": [
+    "nfcore-raredisease-wrapper",
+    "synthetic-case-builder"
+  ],
+  "x-read-by": [
+    "exomiser-prioritizer"
+  ],
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: relatedness is reported per pair of samples (peddy ped_check.csv), heterozygosity and depth per sample (peddy het_check.csv), coverage per sample and per contig (mosdepth summary, Picard CollectWgsMetrics); peddy's verdict columns hold True or False. Still unseen: any sex check (peddy wrote no sex_check file, and the test profile skips ngsbits); any contamination estimate (VerifyBamID2 and GATK CalculateContamination run only when their reference files are given, and the test profile gives none); a run on a whole genome; the wrapper that will turn these files into checks, and its rules for pass and fail. The case of the test profile can be 'incomplete' or 'fail' and never 'pass'.",
+  "x-not-in-schema": [
+    "Every sample_ids entry of a check is one of 'samples'.",
+    "overall_status pass needs, for every sample, a passed check of each kind: sex, contamination, coverage; and, when the file has more than one sample, a passed relatedness check for every pair of samples.",
+    "check_qc compares 'samples' with the pedigree: they must be the same individuals.",
+    "A check is stated once: no two entries have the same check, samples in any order, tool, metric, region and source file."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "case_id",
+    "genome_build",
+    "samples",
+    "overall_status",
+    "checks",
+    "producer"
+  ],
+  "properties": {
+    "contract": {
+      "const": "qc/0.9"
+    },
+    "case_id": {
+      "$ref": "#/$defs/case_id"
+    },
+    "genome_build": {
+      "$ref": "#/$defs/genome_build"
+    },
+    "samples": {
+      "description": "Every individual of the pedigree.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sample_id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "overall_status": {
+      "description": "pass: every check passed, every sample has a passed sex, contamination and coverage check, and every pair of samples has a passed relatedness check. fail: at least one check failed. incomplete: nothing failed, but a check did not run or is missing for a sample or a pair.",
+      "enum": [
+        "pass",
+        "fail",
+        "incomplete"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "sample_ids",
+          "status",
+          "metric",
+          "value",
+          "region",
+          "tool",
+          "tool_version",
+          "source_file",
+          "detail"
+        ],
+        "properties": {
+          "check": {
+            "enum": [
+              "sex",
+              "relatedness",
+              "contamination",
+              "coverage",
+              "other"
+            ]
+          },
+          "sample_ids": {
+            "description": "The samples the check covers, each one of 'samples': one sample, or exactly two for relatedness, which is a statement about a pair.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/sample_id"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "status": {
+            "description": "not_assessed: the check could not run. It is never a pass.",
+            "enum": [
+              "pass",
+              "fail",
+              "not_assessed"
+            ]
+          },
+          "metric": {
+            "description": "Name of the statistic, as the tool reports it: the column the value was read from.",
+            "type": "string",
+            "minLength": 1,
+            "x-source": "seen in nf-core/raredisease 4.0.0 output: for a pair, peddy ped_check.csv `rel`, `parent_error` and `sample_duplication_error`; for a sample, peddy het_check.csv `het_ratio`, `depth_outlier` and `idr_baf`, mosdepth summary `mean`, Picard CollectWgsMetrics `MEAN_COVERAGE` and `PCT_10X`. No output with a sex check or a contamination estimate has been seen"
+          },
+          "value": {
+            "description": "Its value. Null only for a check that could not run.",
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ],
+            "x-source": "the cell of that column. peddy writes True or False in its verdict columns"
+          },
+          "expected": {
+            "description": "What the pedigree or sample sheet says, where the check compares with it.",
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ],
+            "x-source": "peddy ped_check.csv `pedigree_relatedness` or `pedigree_parents`"
+          },
+          "region": {
+            "description": "The row of the tool's table the value is from, where the table has a row per contig and one for the whole: the contig as the tool names it, or the tool's own word for the whole. Null where the tool reports one value for the sample or the pair.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "x-source": "mosdepth summary `chrom`: a contig name, or 'total'"
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tool_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_file": {
+            "description": "Name of the pipeline output the value was read from, without any folder.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[^/\\\\\\s][^/\\\\]*$",
+            "x-source": "<case>.ped_check.csv, <case>.het_check.csv, <sample>_mosdepth.mosdepth.summary.txt, <sample>_wgsmetrics.CollectWgsMetrics.coverage_metrics"
+          },
+          "detail": {
+            "description": "Free text; needed when status is not_assessed, to say why.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "check": {
+                  "const": "relatedness"
+                }
+              },
+              "required": [
+                "check"
+              ]
+            },
+            "then": {
+              "properties": {
+                "sample_ids": {
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "check": {
+                  "enum": [
+                    "sex",
+                    "contamination",
+                    "coverage"
+                  ]
+                }
+              },
+              "required": [
+                "check"
+              ]
+            },
+            "then": {
+              "properties": {
+                "sample_ids": {
+                  "maxItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "pass",
+                    "fail"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "not_assessed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "producer": {
+      "$ref": "#/$defs/producer"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "checks": {
+            "contains": {
+              "properties": {
+                "status": {
+                  "const": "fail"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "checks"
+        ]
+      },
+      "then": {
+        "properties": {
+          "overall_status": {
+            "const": "fail"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "overall_status": {
+            "const": "fail"
+          }
+        },
+        "required": [
+          "overall_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checks": {
+            "contains": {
+              "properties": {
+                "status": {
+                  "const": "fail"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "overall_status": {
+            "const": "pass"
+          }
+        },
+        "required": [
+          "overall_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checks": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "pass"
+                }
+              }
+            },
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "check": {
+                      "const": "sex"
+                    }
+                  },
+                  "required": [
+                    "check"
+                  ]
+                }
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "check": {
+                      "const": "contamination"
+                    }
+                  },
+                  "required": [
+                    "check"
+                  ]
+                }
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "check": {
+                      "const": "coverage"
+                    }
+                  },
+                  "required": [
+                    "check"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "overall_status": {
+            "const": "pass"
+          },
+          "samples": {
+            "type": "array",
+            "minItems": 2
+          }
+        },
+        "required": [
+          "overall_status",
+          "samples"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checks": {
+            "contains": {
+              "properties": {
+                "check": {
+                  "const": "relatedness"
+                }
+              },
+              "required": [
+                "check"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "sample_id": {
+      "description": "Sample identifier, the same string in the PED, the VCF header and every table.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "genome_build": {
+      "description": "The project's genome build.",
+      "const": "GRCh38"
+    },
+    "semver": {
+      "description": "Semantic version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "producer": {
+      "description": "The skill and version that wrote the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "version"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    }
+  }
+}

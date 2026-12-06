@@ -20,7 +20,7 @@ reporting and reproducibility code, so they run inside a ClawBio tree that `setu
 | 4 | `literature-evidence` | in progress |  |
 | 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | released 2026-12-06 | 0.1.0 |
 | 7 | `phenotype-expression-matcher` | in progress |  |
-| 3 | `exomiser-prioritizer` | in progress |  |
+| 3 | [`exomiser-prioritizer`](skills/exomiser-prioritizer/) | built 2026-12-06 | 0.1.0 |
 | 8 | `nfcore-drop-wrapper` | not started |  |
 | 2 | `nfcore-raredisease-wrapper` | not started |  |
 | 11 | `monogenic-case-orchestrator` | waits for the user's go-ahead |  |
@@ -69,4 +69,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `6d336ccd31fccb72b1c76aa4803f889a0861bf33` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `567182d97e5d0ef06baddcb51d12f7b2794ebc62` of the project's working fork by `tools/export_clean_repo.py`.
