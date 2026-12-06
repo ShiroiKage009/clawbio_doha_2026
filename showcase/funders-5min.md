@@ -204,8 +204,8 @@ only FAKE-CLONE.4 changed, from 0.0001, after review removed the base clamp.
 - Released (2): test-case builder 0.1.0; evidence integrator 0.1.0 (376 tests pass on the
   merged code)
 - Built (3): RNA evidence linker 0.1.1 merged (release waits for the `outliers` format to reach
-  1.0); phenotype extractor 0.1.2 (merging as built, not to be released; 0.2.0 next) and gene
-  knowledge lookup merge next
+  1.0); phenotype extractor 0.2.0 merged (released with 0.3.0, after v3 is scored once); gene
+  knowledge lookup 0.1.1 merged
 - In progress (2): literature evidence, cell atlas fetch
 - To build: 4 more skills, then the orchestrator that runs a case end to end
 - The heavy tools already run here on public test data: Exomiser, nf-core/raredisease
