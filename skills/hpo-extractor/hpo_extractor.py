@@ -10,8 +10,9 @@ Two entry points, one validator:
 The validator checks every proposed term deterministically: its identifier is in the
 pinned HPO release and not obsolete (an alt_id is mapped to its term), it lies under
 Phenotypic abnormality, its label is the term's name or synonym, its quote occurs
-verbatim in the report, a negated finding is excluded, a relative's finding is kept
-apart from the proband's, and a redundant ancestor is dropped. It writes a GA4GH
+verbatim in the report, its status and subject do not disagree with what the context
+rules read (a term the rules cannot assess is kept and flagged), a relative's finding is
+kept apart from the proband's, and a redundant ancestor is dropped. It writes a GA4GH
 Phenopacket (phenopacket/1.0), ``hpo_terms.tsv`` (hpo-terms/1.0) and a table of every
 decision.
 
@@ -68,10 +69,11 @@ DECISION_COLUMNS = [
 REASONS = (
     "bad_id_format", "not_in_release", "obsolete", "not_phenotypic_abnormality", "label_mismatch", "quote_empty",
     "quote_not_found", "occurrence_not_found", "ambiguous_quote", "uncertain_negation", "status_disagrees_with_context",
-    "no_negation_cue", "subject_disagrees_with_context", "no_family_context", "relative_not_named", "relative_mismatch",
+    "subject_disagrees_with_context", "relative_not_named", "relative_mismatch",
     "conflicting_status", "duplicate", "redundant_ancestor",
 )
-# Flags on accepted terms: a rule detected nothing it could check (round 4).
+# Flags: a rule detected nothing it could check (round 4), or, on a relative's row, reads
+# the status otherwise. A flag stays on the row when a later step rejects it (round 5).
 FLAGS = ("negation_unverified", "family_context_unverified", "status_unverified")
 # Every file the skill writes under --output; one already there stops the run (AGENTS.md:
 # check for existing output before writing).
@@ -161,8 +163,9 @@ class Decision:
     suggestions: list[str] = field(default_factory=list)
     negation_cue: str | None = None
     family_reason: str | None = None
-    # Accepted terms a rule could not assess (policy of 2026-12-06, round 4): not assessable
-    # is never negative, so the term is kept and marked.
+    # Terms a rule could not assess (policy of 2026-12-06, round 4): not assessable is never
+    # negative, so the term is kept and marked. The marks stay when a later step (a
+    # conflict, a duplicate) rejects the row.
     flags: list[str] = field(default_factory=list)
 
     def reject(self, reason: str, suggestions: list[str] | None = None) -> Decision:
@@ -191,6 +194,12 @@ def _occurrences(text: str, quote: str) -> list[int]:
 def _strip_modifier(name: str, modifiers: list[str]) -> str:
     words = name.split()
     return " ".join(words[1:]) if len(words) > 1 and words[0] in {m.casefold() for m in modifiers} else name
+
+
+def _same_relative(a: str, b: str) -> bool:
+    """Two normalised names of one relative: equal once hyphens and spaces are left out
+    ("step-mother", "stepmother", "step mother"; "brother-in-law", "brother in law")."""
+    return re.sub(r"[-\s]", "", a) == re.sub(r"[-\s]", "", b)
 
 
 def _term_names(term_id: str, ontology, s: dict) -> list[str]:
@@ -228,13 +237,14 @@ def finding_span(quote: str, term_id: str, ontology, s: dict) -> tuple[int, int,
     return (*best[1], True) if best else (0, len(quote), False)
 
 
-def _cue_in_name(cue: str | None, quote: str, term_id: str, ontology, s: dict) -> bool:
-    """Whether the negation cue is part of the finding itself: the cue stands inside the
-    quote, and, less its verbs, is made of words of the term's name or an EXACT synonym
+def _cue_in_name(cue: str | None, cue_span: tuple[int, int] | None, quote_span: tuple[int, int], term_id: str, ontology, s: dict) -> bool:
+    """Whether the negation cue is part of the finding itself: the cue found stands inside
+    the quote, and, less its verbs, is made of words of the term's name or an EXACT synonym
     ("Reflexes are absent at the ankles" for Absent Achilles reflex). A cue outside the
-    quote ("There is no motor delay" quoted as "Motor delay") always negates, and a
-    RELATED synonym ("No development of motor milestones") never counts."""
-    if not cue or not re.search(r"(?<!\w)" + r"\s+".join(map(re.escape, cue.split())) + r"(?!\w)", quote, re.IGNORECASE):
+    quote ("There is no motor delay" quoted as "Motor delay") always negates, even when
+    the quote holds the same word ("She does not have motor developmental milestones not
+    achieved"), and a RELATED synonym ("No development of motor milestones") never counts."""
+    if not cue or cue_span is None or not (quote_span[0] <= cue_span[0] and cue_span[1] <= quote_span[1]):
         return False
     ignore = {w.casefold() for w in s["label_cue_ignore_words"]}
     core = [w for w in cue.casefold().split() if w not in ignore]
@@ -289,15 +299,27 @@ def _check_one(report: str, proposal: dict, ontology, lex, s: dict) -> Decision:
     d.quote_start, d.quote_end = start, start + len(quote)
     d.negation_cue, d.family_reason = c.negation_cue, c.family_reason
     negation = c.negation
-    if negation == "affirmed" and c.double_negative and _cue_in_name(c.double_negative.split()[-1], quote, primary, ontology, s):
+    # ``present``: the rules do not merely find no negation, they read the finding as
+    # present: a cue that is the term's own name, a double negative, or a late onset.
+    present = False
+    quote_span = (d.quote_start, d.quote_end)
+    if negation == "affirmed" and c.double_negative and _cue_in_name(c.double_negative.split()[-1], c.double_span, quote_span, primary, ontology, s):
         # "Achilles reflexes are not absent" for Absent Achilles reflex: "absent" is the
         # finding, so "not" negates it.
         negation = "negated"
         d.negation_cue = c.double_negative
-    elif negation == "negated" and _cue_in_name(c.negation_cue, quote, primary, ontology, s):
+    elif negation == "negated" and _cue_in_name(c.negation_cue, c.cue_span, quote_span, primary, ontology, s):
         # "Reflexes are absent at the ankles" for Absent Achilles reflex: the cue is the finding.
-        negation = "affirmed"
-        d.negation_cue = f"{c.negation_cue} (part of the term's name)"
+        negation, present = "affirmed", True
+        d.negation_cue = f"{c.negation_cue} (part of the term's name: present)"
+    elif negation == "affirmed" and c.double_negative:
+        # "Hearing is not normal": the two cancel.
+        present = True
+        d.negation_cue = f"{c.double_negative} (double negative: present)"
+    elif negation == "affirmed" and c.onset:
+        # "did not have seizures until age 5": the finding began late.
+        present = True
+        d.negation_cue = f"{c.onset} (late onset: present)"
 
     if negation == "possible":
         return d.reject("uncertain_negation")
@@ -305,15 +327,21 @@ def _check_one(report: str, proposal: dict, ontology, lex, s: dict) -> Decision:
     is_proband = proposal["subject"] == "proband"
     # A status the context rules contradict is rejected, never rewritten: the rules are
     # imperfect, and asking the proposer is safer than flipping (decision of 2026-12-06).
-    # On a relative's row, which never reaches the Phenopacket, it is kept and flagged
-    # (round 4, B2). A cue the rules do not find is not a contradiction: the exclusion is
-    # kept and flagged (round 4, A1).
+    # That holds both ways: observed where the rules read an absence, and excluded where
+    # they read the finding as present (round 5, decision 3; as in 0.1.2). On a relative's
+    # row, which never reaches the Phenopacket, the term is kept and flagged (round 4, B2).
+    # An exclusion with no cue either way is not a contradiction: kept and flagged (round 4, A1).
     if negation == "negated" and status == "observed":
         if is_proband:
             return d.reject("status_disagrees_with_context", ["excluded"])
         d.flags.append("status_unverified")
     if negation != "negated" and status == "excluded":
-        d.flags.append("negation_unverified")
+        if not present:
+            d.flags.append("negation_unverified")
+        elif is_proband:
+            return d.reject("status_disagrees_with_context", ["observed"])
+        else:
+            d.flags.append("status_unverified")
 
     if is_proband:
         # The subject too is never rewritten (decision of 2026-12-06, round 3): a proband
@@ -326,18 +354,23 @@ def _check_one(report: str, proposal: dict, ontology, lex, s: dict) -> Decision:
         named = ctx.normalize_relative(proposal.get("relative"), lex)
         if not c.family or not c.relative:
             # The rules see no family clause, or no relative in it: not assessable, so the
-            # proposer's relative is kept and flagged (round 4, A2). With none named,
-            # there is nothing to keep.
-            if not named:
+            # proposer's relative is kept and flagged (round 4, A2). With none named, or a
+            # name that holds no kinship word ("has"), there is no relative to keep (round
+            # 5, decision 4; the words are the family trigger list and, since round 6,
+            # relative_name_only_words). The word is looked for in the name as proposed: it
+            # may stand in a parenthetical ("II-2 (maternal grandmother)").
+            if not named or not ctx.names_kin(proposal.get("relative"), lex):
                 return d.reject("relative_not_named")
             d.flags.append("family_context_unverified")
             relative = named
         else:
             # The named relative must be the one whose clause holds the quote (review
             # finding 5). Case, articles, possessive pronouns and a trailing parenthetical
-            # are ignored; the proposer may leave out a modifier the text has ("cousin" for
-            # "maternal cousin"), never add or change one.
-            if named not in (c.relative, _strip_modifier(c.relative, s["relative_modifiers"])):
+            # are ignored, and so are hyphens and spaces ("stepmother" for "step-mother" or
+            # "step mother", round 6); the
+            # proposer may leave out a modifier the text has ("cousin" for "maternal
+            # cousin"), never add or change one.
+            if not any(_same_relative(named, known) for known in (c.relative, _strip_modifier(c.relative, s["relative_modifiers"]))):
                 return d.reject("relative_mismatch", [c.relative])
             relative = c.relative
             if named != relative:
@@ -356,26 +389,22 @@ def _resolve_groups(decisions: list[Decision], ontology) -> None:
             groups.setdefault((d.subject, d.relative), []).append(d)
     for members in groups.values():
         observed = {d.hpo_id for d in members if d.status == "observed"}
-        excluded = {d.hpo_id for d in members if d.status == "excluded"}
-        # An exclusion the rules verified (a negation cue in scope) can reject an observed
-        # term; one they could not verify never deletes an observed term (round 4, A3).
-        verified = {d.hpo_id for d in members if d.status == "excluded" and "negation_unverified" not in d.flags}
-        partners: dict[tuple[str, str], set[str]] = {}
-        for o in observed:
-            for e in excluded:
-                if e == o or e in ontology.ancestors(o):
-                    partners.setdefault((e, "excluded"), set()).add(o)
-                    if e in verified:
-                        partners.setdefault((o, "observed"), set()).add(e)
+        # A status conflict never rejects an observed term (round 5, decision 1, extending
+        # A3 of round 4): the exclusion is rejected alone, whether or not the rules found a
+        # cue for it. A cue shows that a negation reaches the quote, not that the excluded
+        # term fits it, and the observed proband set is the one scored downstream.
         for d in members:
-            if (d.hpo_id, d.status) in partners:
-                d.reject("conflicting_status", sorted(partners[(d.hpo_id, d.status)]))
+            if d.status == "excluded":
+                met = sorted(o for o in observed if o == d.hpo_id or d.hpo_id in ontology.ancestors(o))
+                if met:
+                    d.reject("conflicting_status", met)
         live = [d for d in members if d.decision == "accepted"]
         by_term: dict[tuple[str, str], list[Decision]] = {}
         for d in live:
             by_term.setdefault((d.hpo_id, d.status), []).append(d)
         for same in by_term.values():
-            same.sort(key=lambda d: (d.quote_start, d.quote_end, _canonical(d.proposal)))
+            # A row the rules could check comes before a flagged one; then the earliest quote.
+            same.sort(key=lambda d: (bool(d.flags), d.quote_start, d.quote_end, _canonical(d.proposal)))
             for d in same[1:]:
                 d.reject("duplicate", [f"{same[0].hpo_id}@{same[0].quote_start}"])
         live = [d for d in members if d.decision == "accepted"]
@@ -568,7 +597,7 @@ def _decision_row(d: Decision) -> dict:
         "status": d.status if d.decision == "accepted" else None, "subject": d.subject if d.decision == "accepted" else None,
         "relative": d.relative if d.decision == "accepted" else None, "quote_start": d.quote_start, "quote_end": d.quote_end,
         "changes": d.changes, "suggestions": d.suggestions, "negation_cue": d.negation_cue, "family_reason": d.family_reason,
-        "flags": d.flags if d.decision == "accepted" else [],
+        "flags": d.flags,
     }
 
 
@@ -577,13 +606,24 @@ def _row_order(d: Decision) -> tuple:
 
 
 def _conflicts(decisions: list[Decision]) -> list[dict]:
-    """Every term rejected as a conflict: an observed term whose own or ancestor term is excluded."""
+    """Every exclusion rejected as a conflict, with the accepted observed terms it met (the
+    same term, or a more specific one, of the same person)."""
+    kept: dict[tuple, list[Decision]] = {}
+    for d in decisions:
+        if d.decision == "accepted" and d.status == "observed":
+            kept.setdefault((d.subject, d.relative, d.hpo_id), []).append(d)
     out = []
     for d in decisions:
         if d.reason == "conflicting_status":
+            partners = [k for i in d.suggestions for k in kept.get((d.subject, d.relative, i), [])]
             out.append({
                 "hpo_id": d.hpo_id, "hpo_label": d.hpo_label, "status": d.status, "subject": d.subject, "relative": d.relative,
                 "quote": d.proposal["quote"], "quote_start": d.quote_start, "quote_end": d.quote_end, "conflicts_with": list(d.suggestions),
+                "flags": list(d.flags),
+                "kept_observed": [
+                    {"hpo_id": k.hpo_id, "hpo_label": k.hpo_label, "quote": k.proposal["quote"], "quote_start": k.quote_start, "quote_end": k.quote_end}
+                    for k in sorted(partners, key=lambda k: (k.hpo_id, k.quote_start))
+                ],
             })
     return sorted(out, key=lambda c: (c["subject"] != "proband", c["relative"] or "", c["hpo_id"], c["status"], c["quote_start"]))
 
@@ -720,31 +760,41 @@ def _report_md(summary: dict, decisions: list[Decision], doc: dict) -> str:
             "",
             "These terms are accepted and are in the outputs, but a rule could not assess them: not assessable is never negative. "
             + ", ".join(f"{name} {n}" for name, n in summary["flags"].items()) + ". "
-            "`negation_unverified`: excluded, with no negation cue the rules know in scope. "
+            "`negation_unverified`: excluded, and the rules find no cue either way (no negation in scope, and nothing that reads the finding as present). "
             "`family_context_unverified`: a relative's term where the rules find no family clause or no relative; the proposer's relative is kept. "
-            "`status_unverified`: a relative's term whose status the rules read otherwise. Read their quotes.",
+            "`status_unverified`: a relative's term whose status the rules read otherwise (observed where they read an absence, "
+            "or excluded where they read the finding as present); the same disagreement on a proband term is a rejection. Read their quotes. "
+            "`hpo_terms.tsv` and the Phenopacket carry no flag: a flagged exclusion looks there like any other.",
         ]
     if summary["conflicts"]:
         lines += [
             "",
             "## Conflicts",
             "",
-            "**Warning**: these terms were proposed observed under a term proposed excluded (or the same term both ways). "
-            "The excluded side is rejected. The observed side is rejected too when the exclusion has a negation cue the rules detect, so a true specific finding may be missing from the Phenopacket; "
-            "against an exclusion with no detected cue (`negation_unverified`) the observed term is kept. Read the quotes and propose again the side the report supports.",
+            "**Warning**: these terms were proposed excluded while the same term, or a more specific one, was proposed observed for the same person. "
+            "The exclusion is rejected and the observed term is kept, whether or not the rules found a negation cue for the exclusion "
+            "(a cue shows that a negation reaches the quote, not that the excluded term fits it). One of the two is wrong and the rules cannot tell which: "
+            "read both quotes, and if the report states the absence, propose again without the observed term.",
             "",
-            "| Subject | Term | Status | Quote | Location | Conflicts with |",
+            "| Subject | Excluded term (rejected) | Quote | Location | Flags | Observed term kept |",
             "|---|---|---|---|---|---|",
         ]
         for c in summary["conflicts"]:
             who = "proband" if c["subject"] == "proband" else f"relative ({c['relative']})"
-            lines.append(f"| {who} | {c['hpo_id']} {c['hpo_label']} | {c['status']} | \"{_md(c['quote'])}\" | {c['quote_start']}..{c['quote_end']} | {', '.join(c['conflicts_with'])} |")
+            kept = "; ".join(f"{k['hpo_id']} {k['hpo_label']} \"{_md(k['quote'])}\" {k['quote_start']}..{k['quote_end']}" for k in c["kept_observed"]) or ", ".join(c["conflicts_with"])
+            lines.append(f"| {who} | {c['hpo_id']} {c['hpo_label']} | \"{_md(c['quote'])}\" | {c['quote_start']}..{c['quote_end']} | {', '.join(c['flags']) or '-'} | {kept} |")
     rejected = [d for d in decisions if d.decision == "rejected"]
     lines += ["", "## Rejected proposals", ""]
     if rejected:
-        lines += ["| Proposed term | Quote | Reason | Suggestion |", "|---|---|---|---|"]
+        lines += ["| Proposed term | Quote | Reason | What the rules read | Flags |", "|---|---|---|---|---|"]
         for d in sorted(rejected, key=lambda d: (d.reason, _canonical(d.proposal))):
-            lines.append(f"| {d.proposal['hpo_id']} {_md(d.proposal['hpo_label'])} | \"{_md(d.proposal['quote'])}\" | {d.reason} | {', '.join(d.suggestions) or '-'} |")
+            lines.append(f"| {d.proposal['hpo_id']} {_md(d.proposal['hpo_label'])} | \"{_md(d.proposal['quote'])}\" | {d.reason} | {', '.join(d.suggestions) or '-'} | {', '.join(d.flags) or '-'} |")
+        lines += [
+            "",
+            "\"What the rules read\" is not a correction to apply. For a status, subject or relative reason it is the status or the relative "
+            "the context rules read in the text, and the rules are imperfect: read the sentence first. For `obsolete` and `label_mismatch` it is "
+            "the identifier the ontology gives; for `conflicting_status`, `duplicate` and `redundant_ancestor` it is the other term.",
+        ]
     else:
         lines.append("None.")
     unmapped = doc.get("unmapped") or []
@@ -760,7 +810,7 @@ def _report_md(summary: dict, decisions: list[Decision], doc: dict) -> str:
         "- `proposals.json`: the proposals that were validated",
         "",
         "Locations are offsets into the report in Unicode code points from 0, end excluded. "
-        "A term the validator rejected is not in the Phenopacket; propose it again with the suggested identifier or a corrected quote. "
+        "A term the validator rejected is not in the Phenopacket; propose it again with the ontology's identifier or a corrected quote. "
         "The validator checks that each quote is in the report and what its context says; it does not check that the quote means the term.",
         "",
         f"This product is using the Human Phenotype Ontology (version {summary['hpo_release']}). " + HPO_CITATION + f" Licence: {HPO_LICENCE_URL}.",
@@ -895,7 +945,8 @@ def main(argv: list[str] | None = None, provider_factory=None) -> int:
         return 2
     print(f"{s['accepted']} of {s['proposed']} proposed terms accepted ({s['proband_observed']} observed, {s['proband_excluded']} excluded for the proband; {s['relative_rows']} relative rows); flags: {', '.join(f'{k} {v}' for k, v in s['flags'].items()) or 'none'}; HPO v{s['hpo_release']}; output in {args.output}")
     if s["conflicts"]:
-        print(f"warning: {len(s['conflicts'])} terms rejected as conflicts between observed and excluded; see report.md", file=sys.stderr)
+        n = len(s["conflicts"])
+        print(f"warning: {n} excluded term{'s' if n != 1 else ''} rejected as conflicting with an observed term, which is kept; see report.md", file=sys.stderr)
     if code:
         print("no proband term was accepted, so no Phenopacket was written; see term_decisions.tsv", file=sys.stderr)
     return code

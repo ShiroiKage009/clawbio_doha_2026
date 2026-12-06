@@ -465,3 +465,228 @@ def test_a_conjunction_inside_a_named_finding_does_not_stop_a_scope():
     assert ctx.context_of(text, start, start + len(quote), LEX, finding_words=True).negation == "negated"
     text = "Absent Achilles reflex on the left."
     assert ctx.context_of(text, 0, len(quote), LEX, finding_words=True).negation == "affirmed"
+
+
+# ------------------------------------------------------------ round 5 (0.3.0)
+# Decisions of 2026-12-06 after the 0.2.0 release re-check. Every sentence here is invented.
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("She has seizures with a normal EEG.", "seizures"),
+        ("He has hypotonia with absent reflexes.", "hypotonia"),
+        ("He has ptosis with tone normal.", "ptosis"),
+        ("She has ataxia with hearing that is not normal.", "ataxia"),
+    ],
+)
+def test_round5_a_short_post_cue_does_not_reach_back_over_with(text, quote):
+    """Re-check finding 2: "normal" and "absent" describe the noun next to them, not a
+    finding named before "with"."""
+    c = _context(text, quote)
+    assert (c.negation, c.double_negative) == ("affirmed", None)
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("He has ptosis with tone normal.", "tone"),
+        ("Seizures with reflexes absent.", "reflexes"),
+        ("Seen with her mother; hearing normal.", "hearing"),
+        # A post-cue with a verb still reaches the subject of its clause over "with".
+        ("Seizures with fever were not observed.", "Seizures"),
+        ("Contractures with pterygia were absent.", "Contractures"),
+    ],
+)
+def test_round5_a_post_cue_still_negates_its_own_finding(text, quote):
+    assert _context(text, quote).negation == "negated"
+
+
+@settings(deadline=None)
+@given(
+    st.lists(WORD, min_size=1, max_size=3),
+    st.lists(WORD, min_size=1, max_size=3),
+    st.sampled_from(["normal", "absent"]),
+    st.sampled_from(["{o} {c}", "a {c} {o}", "{c} {o}"]),
+    st.sampled_from(DEFAULTS["negation_post_short_stops"]),
+)
+def test_a_bare_normal_or_absent_never_negates_a_finding_before_with(finding_words, other_words, cue, shape, stop):
+    """Holds for every word of negation_post_short_stops ("with", and since round 6
+    "despite" and "after")."""
+    finding, other = " ".join(finding_words), " ".join(other_words)
+    text = f"She has {finding} {stop} {shape.format(o=other, c=cue)}."
+    assert _context(text, finding).negation == "affirmed"
+
+
+def test_round5_only_the_last_pre_negation_before_until_makes_an_onset():
+    """"never had X and did not Y until": Y began late, X is absent. Before 0.3.0 the scope
+    of "never" also ran into "until", so X read as present."""
+    text = "She never had seizures and did not walk until 2 years."
+    c = _context(text, "seizures")
+    assert (c.negation, c.negation_cue, c.onset) == ("negated", "never", None)
+    c = _context(text, "walk")
+    assert (c.negation, c.onset) == ("affirmed", "not ... until")
+
+
+def test_round5_a_late_onset_is_reported_as_what_the_rules_read():
+    assert _context("She did not have seizures until age 5.", "seizures").onset == "not ... until"
+    assert _context("No seizures until age 5, then focal seizures.", "seizures").onset == "no ... until"
+    assert _context("She has seizures.", "seizures").onset is None
+    assert _context("She has no seizures.", "seizures").onset is None
+
+
+@pytest.mark.parametrize(
+    ("name", "kin"),
+    [
+        ("mother", True), ("mum", True), ("older half-brother", True), ("twin sister", True), ("maternal grandfather", True),
+        ("great-aunt", True), ("twins", True), ("II-2 (maternal grandmother)", True),
+        ("has", False), ("neighbour", False), ("", False), ("person", False), ("mr smith", False),
+        # Round 6: common kinship words that were missing, and a partner, who is a named person.
+        ("stepmother", True), ("step-father", True), ("stepsisters", True), ("granddaughter", True), ("grandchildren", True),
+        ("mother-in-law", True), ("sisters-in-law", True), ("husband", True), ("wife", True), ("partner", True), ("spouse", True),
+        ("child", True), ("her children", True),
+        ("step", False), ("in-law", False), ("law", False), ("godmother", False), ("childhood friend", False), ("partnership", False),
+    ],
+)
+def test_round5_a_relative_name_must_hold_a_kinship_word(name, kin):
+    """Re-check finding 8. "person" holds the letters of "son", not the word."""
+    assert ctx.names_kin(name, LEX) is kin
+
+
+@settings(deadline=None)
+@given(st.lists(WORD, min_size=0, max_size=3))
+def test_a_name_made_of_no_kinship_word_never_names_a_relative(words):
+    assert ctx.names_kin(" ".join(words), LEX) is False
+
+
+def test_round5_twin_before_a_relative_word_stays_in_the_name():
+    """Two relative words in a row ("Twin brother") are one relative, not the second word alone."""
+    text = "Family history:\n- Twin brother has the same hearing loss.\n"
+    assert _context(text, "hearing loss").relative == "twin brother"
+    assert _context("Her twin has hearing loss.", "hearing loss").relative == "twin"
+
+
+def test_round5_the_deciding_cue_is_reported_with_its_place():
+    text = "She does not have seizures."
+    c = _context(text, "seizures")
+    assert (c.negation_cue, text[c.cue_span[0] : c.cue_span[1]]) == ("not", "not")
+    text = "Hearing is not normal."
+    c = _context(text, "Hearing")
+    assert (c.double_negative, text[c.double_span[0] : c.double_span[1]]) == ("not normal", "not normal")
+    c = _context("She has seizures.", "seizures")
+    assert c.cue_span is None and c.double_span is None
+
+
+def test_round5_a_comma_inside_a_named_finding_does_not_stop_a_short_post_cue():
+    """Found on the full release: names such as "Intellectual disability, profound" hold a
+    comma, which cut the backward scope of "absent" and "not normal" inside the name. When the
+    caller marks the span as the term's own name, a comma inside it is part of the finding."""
+    name = "Qxz jkv, profound"
+    for text, field, value in [(f"{name} absent.", "negation", "negated"), (f"{name} is not normal.", "double_negative", "not normal")]:
+        assert getattr(ctx.context_of(text, 0, len(name), LEX, finding_words=True), field) == value
+    # A comma outside the name still stops the scope, and so does one in a free quote.
+    assert ctx.context_of(f"{name}, tone absent.", 0, len(name), LEX, finding_words=True).negation == "affirmed"
+    assert ctx.context_of(f"{name} absent.", 0, len("Qxz jkv"), LEX).negation == "affirmed"
+
+
+# ------------------------------------------------------------ round 6 (0.3.0, before the v3 scoring)
+# Decisions of the main session, 2026-12-06. Every sentence here is invented.
+
+
+def test_round6_the_stops_of_a_short_post_cue_are_with_despite_and_after():
+    assert DEFAULTS["negation_post_short_stops"] == ["with", "despite", "after"]
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("Seizures persist despite a normal EEG.", "Seizures"),
+        ("She had seizures after a normal pregnancy.", "seizures"),
+        ("He has hypotonia despite absent risk factors.", "hypotonia"),
+        ("She has ataxia after an illness with hearing that is not normal.", "ataxia"),
+    ],
+)
+def test_round6_a_short_post_cue_does_not_reach_back_over_despite_or_after(text, quote):
+    c = _context(text, quote)
+    assert (c.negation, c.double_negative) == ("affirmed", None)
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        # The cue's own finding stands after the stop word.
+        ("After treatment, hearing normal.", "hearing"),
+        ("Despite prematurity, tone normal.", "tone"),
+        # A post-cue with a verb still reaches the subject of its clause over the word.
+        ("Seizures after fever were not observed.", "Seizures"),
+        ("Hearing after grommets was normal.", "Hearing"),
+        # A pre-cue is not stopped by it.
+        ("No seizures after the vaccination.", "seizures"),
+        ("She has no ptosis despite the weakness.", "ptosis"),
+    ],
+)
+def test_round6_despite_and_after_stop_nothing_else(text, quote):
+    assert _context(text, quote).negation == "negated"
+
+
+@pytest.mark.parametrize(
+    ("text", "relative"),
+    [
+        ("Her stepmother has seizures.", "stepmother"),  # step-
+        ("Her step-father has seizures.", "step-father"),
+        ("His stepbrothers have seizures.", "stepbrothers"),
+        ("Her stepson has seizures.", "stepson"),
+        ("Family history: a granddaughter has seizures.", "granddaughter"),  # grand-
+        ("Family history: a grandson has seizures.", "grandson"),
+        ("Family history: two grandchildren have seizures.", "grandchildren"),
+        ("Her mother-in-law has seizures.", "mother-in-law"),  # in-law
+        ("Her brother-in-law has seizures.", "brother-in-law"),
+        ("Family history: two sisters-in-law have seizures.", "sisters-in-law"),
+        ("Her husband has seizures.", "husband"),  # a partner: not a blood relative, still a named person
+        ("His wife has seizures.", "wife"),
+        ("Her partner has seizures.", "partner"),
+        ("Family history: spouse with seizures.", "spouse"),
+        ("Her half-brothers have seizures.", "half-brothers"),
+    ],
+)
+def test_round6_a_common_kinship_word_names_the_relative_in_its_clause(text, relative):
+    c = _context(text, "seizures")
+    assert (c.family, c.relative) == (True, relative)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "This child has seizures.",
+        "The child has seizures.",
+        "A 3-year-old child with seizures.",
+        "Two children were seen; the elder has seizures.",
+        "She has had seizures since childhood.",
+    ],
+)
+def test_round6_child_is_no_trigger_so_the_proband_keeps_her_findings(text):
+    """"child" in a report is most often the proband. It is a kinship word a proposed
+    relative's name may hold (names_kin), never a word that gives a finding to a relative."""
+    c = _context(text, "seizures")
+    assert (c.family, c.relative) == (False, None)
+
+
+def test_round6_a_partner_who_reports_is_the_source_not_the_person_with_the_finding():
+    c = _context("Her partner reports that she has seizures.", "seizures")
+    assert (c.family, c.relative) == (False, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "relative"),
+    [
+        ("Her half brother has seizures.", "half brother"),
+        ("Her step sister has seizures.", "step sister"),
+        ("A half sibling has seizures.", "half sibling"),
+        # Not before a relative word, "half" and "step" name nobody.
+        ("Half of the time she has seizures.", None),
+        ("The next step is an EEG for her seizures.", None),
+    ],
+)
+def test_round6_half_and_step_written_apart_stay_in_the_relative_s_name(text, relative):
+    c = _context(text, "seizures")
+    assert (c.family, c.relative) == (relative is not None, relative)

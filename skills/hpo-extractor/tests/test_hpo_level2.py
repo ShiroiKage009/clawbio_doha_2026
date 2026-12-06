@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -210,3 +211,139 @@ def test_flagged_terms_and_tolerant_counts_on_a_small_set(tmp_path):
     assert (v["excluded"]["tp"], v["excluded"]["fp"], v["excluded"]["fn"]) == (1, 0, 0)
     assert result["flags"] == {"negation_unverified": {"in_truth": 1, "not_in_truth": 0}}
     assert result["rejections"] == {}
+
+
+# ------------------------------------------------------------ held-out layout (0.3.0)
+# The held-out and development sets under /data/scratch/hpo-heldout use another truth layout
+# (their README, "Layout": truth/<case>.json holds {"case", "terms": [{"id", "label",
+# "status", "who", "quote"}]}, reports/<case>.txt). hpo_level2 reads it directly, so no
+# converted copy is needed. The set below is invented.
+
+
+def _heldout_set(tmp_path: Path) -> tuple[Path, Path]:
+    set_dir = tmp_path / "heldout"
+    (set_dir / "reports").mkdir(parents=True)
+    (set_dir / "truth").mkdir()
+    text = "She has focal seizures. Hearing loss - none. Possible ataxia. ?hypotonia.\nFamily history: her mother has seizures.\n"
+    (set_dir / "reports" / "X1.txt").write_text(text, encoding="utf-8")
+    truth = {"case": "X1", "terms": [
+        {"id": "HP:0001250", "label": "Seizure", "status": "observed", "who": "proband", "quote": "focal seizures"},
+        {"id": "HP:0000365", "label": "Hearing impairment", "status": "excluded", "who": "proband", "quote": "Hearing loss - none"},
+        {"id": "HP:0001251", "label": "Ataxia", "status": "uncertain", "who": "proband", "quote": "Possible ataxia"},
+        {"id": "HP:0001252", "label": "Hypotonia", "status": "uncertain", "who": "proband", "quote": "?hypotonia"},
+        {"id": "HP:0001250", "label": "Seizure", "status": "observed", "who": "Mother", "quote": "her mother has seizures"},
+    ]}
+    (set_dir / "truth" / "X1.json").write_text(json.dumps(truth), encoding="utf-8")
+    proposals = tmp_path / "proposals"
+    proposals.mkdir()
+
+    def term(hpo_id, label, quote, status="observed", subject="proband", relative=None):
+        return {"hpo_id": hpo_id, "hpo_label": label, "status": status, "subject": subject, "relative": relative, "quote": quote}
+
+    (proposals / "X1.json").write_text(json.dumps({"proposals_version": "1", "terms": [
+        term("HP:0007359", "Focal-onset seizure", "focal seizures"),
+        term("HP:0000365", "Hearing impairment", "Hearing loss - none", "excluded"),
+        term("HP:0001251", "Ataxia", "ataxia"),  # "Possible": rejected uncertain_negation
+        term("HP:0001252", "Hypotonia", "hypotonia"),  # "?" is no cue the rules know: accepted
+        term("HP:0001250", "Seizure", "her mother has seizures", subject="relative", relative="mother"),
+    ]}), encoding="utf-8")
+    return set_dir, proposals
+
+
+def test_a_held_out_truth_file_is_read_without_conversion(tmp_path):
+    set_dir, _ = _heldout_set(tmp_path)
+    truth = l2.load_truth(set_dir / "truth" / "X1.json")
+    assert (truth["case_id"], truth["report"]) == ("X1", "reports/X1.txt")
+    assert [(t["hpo_id"], t["quote"]) for t in truth["proband"]["observed"]] == [("HP:0001250", "focal seizures")]
+    assert [(t["hpo_id"], t["quote"]) for t in truth["proband"]["excluded"]] == [("HP:0000365", "Hearing loss - none")]
+    assert [(t["relative"], t["hpo_id"], t["status"]) for t in truth["relatives"]] == [("Mother", "HP:0001250", "observed")]
+    # Uncertain truth terms are kept apart, never in the expected set.
+    assert [(t["subject"], t["relative"], t["hpo_id"]) for t in truth["uncertain"]] == [("proband", None, "HP:0001251"), ("proband", None, "HP:0001252")]
+
+
+def test_the_bundled_layout_still_loads_and_has_no_uncertain_terms():
+    truth = l2.load_truth(LEVEL2 / "truth" / "L2-01.json")
+    assert truth["case_id"] == "L2-01" and truth["report"] == "reports/L2-01.txt"
+    assert [t["hpo_id"] for t in truth["proband"]["excluded"]] == ["HP:0000252"] and truth["uncertain"] == []
+
+
+def test_a_held_out_set_is_scored_and_accepted_uncertain_terms_get_their_own_line(tmp_path):
+    """Counted by hand from the invented set: expected are Seizure observed, Hearing
+    impairment excluded and the mother's Seizure; the two uncertain terms are in no expected
+    set. A proposal that names an uncertain truth term is neither a true nor a false
+    positive (v3 scoring plan, "Truth conversion"): it is in no table and is listed apart.
+    Validated: Focal-onset seizure is accepted observed and is not the expected identifier
+    (0 found, 1 false, 1 missed); Hypotonia, accepted too, names an uncertain term and is
+    left out; the exclusion and the mother's row are found. Ataxia is rejected for
+    "Possible": it is left out of the raw row and of the rejections table."""
+    set_dir, proposals = _heldout_set(tmp_path)
+    result = l2.run_set(set_dir, proposals, tmp_path / "out", hpo_obo=SLICE)
+    v = result["validated"]
+    assert (v["observed"]["tp"], v["observed"]["fp"], v["observed"]["fn"]) == (0, 1, 1)
+    assert (v["excluded"]["tp"], v["excluded"]["fp"], v["excluded"]["fn"]) == (1, 0, 0)
+    assert (v["relatives"]["tp"], v["relatives"]["fp"], v["relatives"]["fn"]) == (1, 0, 0)
+    assert (result["raw"]["observed"]["tp"], result["raw"]["observed"]["fp"], result["raw"]["observed"]["fn"]) == (0, 1, 1)
+    # Descendant-tolerant: Focal-onset seizure on the truth's own words covers Seizure.
+    t = result["tolerant"]["validated"]["observed"]
+    assert (t["tp"], t["fp"], t["fn"]) == (1, 0, 0)
+    t = result["tolerant"]["raw"]["observed"]
+    assert (t["tp"], t["fp"], t["fn"]) == (1, 0, 0)
+    # The one flag is the exclusion ("- none" is no cue the rules know), a truth term.
+    assert result["rejections"] == {} and result["flags"] == {"negation_unverified": {"in_truth": 1, "not_in_truth": 0}}
+    u = result["uncertain"]
+    assert (u["truth_terms"], u["matched_raw"], u["matched_validated"], u["matched_rejected"]) == (2, 2, 1, 1)
+    assert [(r["case_id"], r["hpo_id"], r["status"]) for r in u["accepted"]] == [("X1", "HP:0001252", "observed")]
+    md = (tmp_path / "out" / "level2.md").read_text()
+    assert "Accepted terms that match an uncertain truth term: 1" in md
+    assert "neither a true positive nor a false positive" in md and "also counts as a false positive" not in md
+
+
+@pytest.mark.parametrize("dropped", [(), ("HP:0001251",), ("HP:0001252",), ("HP:0001251", "HP:0001252")])
+def test_proposals_that_name_an_uncertain_truth_term_never_move_a_table(tmp_path, dropped):
+    """With or without the proposals for the two uncertain terms, every count of every table
+    is the same."""
+    set_dir, proposals = _heldout_set(tmp_path)
+    full = l2.run_set(set_dir, proposals, tmp_path / "full", hpo_obo=SLICE)
+    doc = json.loads((proposals / "X1.json").read_text())
+    doc["terms"] = [t for t in doc["terms"] if t["hpo_id"] not in dropped]
+    fewer = tmp_path / "fewer"
+    fewer.mkdir()
+    (fewer / "X1.json").write_text(json.dumps(doc), encoding="utf-8")
+    part = l2.run_set(set_dir, fewer, tmp_path / "part", hpo_obo=SLICE)
+    for key in ("raw", "validated", "tolerant", "rejections", "flags"):
+        assert part[key] == full[key], key
+    assert part["uncertain"]["matched_raw"] == 2 - len(dropped)
+
+
+def test_an_uncertain_term_is_matched_by_person_and_identifier_whatever_the_status(tmp_path):
+    """Invented set: the mother's Seizure is uncertain. The mother's row, proposed excluded
+    and flagged, is in no table; the same identifier for the proband is scored as usual."""
+    set_dir = tmp_path / "set"
+    (set_dir / "reports").mkdir(parents=True)
+    (set_dir / "truth").mkdir()
+    (set_dir / "reports" / "Y1.txt").write_text("She has seizures.\nFamily history: her mother may have had seizures.\n", encoding="utf-8")
+    truth = {"case": "Y1", "terms": [
+        {"id": "HP:0001250", "label": "Seizure", "status": "observed", "who": "proband", "quote": "seizures"},
+        {"id": "HP:0001250", "label": "Seizure", "status": "uncertain", "who": "Mother", "quote": "may have had seizures"},
+    ]}
+    (set_dir / "truth" / "Y1.json").write_text(json.dumps(truth), encoding="utf-8")
+    proposals = tmp_path / "proposals"
+    proposals.mkdir()
+    (proposals / "Y1.json").write_text(json.dumps({"proposals_version": "1", "terms": [
+        {"hpo_id": "HP:0001250", "hpo_label": "Seizure", "status": "observed", "subject": "proband", "relative": None, "quote": "She has seizures"},
+        {"hpo_id": "HP:0001250", "hpo_label": "Seizure", "status": "excluded", "subject": "relative", "relative": "mother", "quote": "had seizures"},
+    ]}), encoding="utf-8")
+    result = l2.run_set(set_dir, proposals, tmp_path / "out", hpo_obo=SLICE)
+    for mode in ("raw", "validated"):
+        assert (result[mode]["observed"]["tp"], result[mode]["observed"]["fp"], result[mode]["observed"]["fn"]) == (1, 0, 0)
+        assert (result[mode]["relatives"]["tp"], result[mode]["relatives"]["fp"], result[mode]["relatives"]["fn"]) == (0, 0, 0)
+        assert result[mode]["relatives"]["precision"] is None
+        assert (result["tolerant"][mode]["relatives"]["tp"], result["tolerant"][mode]["relatives"]["fp"]) == (0, 0)
+    u = result["uncertain"]
+    assert (u["truth_terms"], u["matched_raw"], u["matched_validated"] + u["matched_rejected"]) == (1, 1, 1)
+    assert result["flags"] == {} and result["rejections"] == {}
+
+
+def test_set_a_reports_no_uncertain_truth_terms(tmp_path):
+    result = l2.run_set(LEVEL2, LEVEL2 / "adversarial_proposals", tmp_path, hpo_obo=SLICE)
+    assert result["uncertain"] == {"truth_terms": 0, "matched_raw": 0, "matched_validated": 0, "matched_rejected": 0, "accepted": []}

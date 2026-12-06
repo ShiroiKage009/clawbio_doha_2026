@@ -100,7 +100,15 @@
       "normal",
       "absent"
     ],
-    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A bare 'normal' or 'absent' after a finding states it absent ('Hearing normal on audiometry', 'Cognition normal', 'Developmental milestones: normal', 'Skin: striae absent', 'brainstem normal'). Its backward scope stops at a comma as well as at 'and', 'but' and a line break, so 'She has hypotonia, reflexes normal' keeps the hypotonia. Before a finding it negates nothing ('absent thumbs' names a finding; 'normal head size' is a known miss)."
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A bare 'normal' or 'absent' after a finding states it absent ('Hearing normal on audiometry', 'Cognition normal', 'Developmental milestones: normal', 'Skin: striae absent', 'brainstem normal'). Its backward scope stops at a comma as well as at 'and', 'but' and a line break, so 'She has hypotonia, reflexes normal' keeps the hypotonia. Before a finding it negates nothing ('absent thumbs' names a finding; 'normal head size' is a known miss). Round 5 (0.3.0): the backward scope also stops at the words of negation_post_short_stops."
+  },
+  "negation_post_short_stops": {
+    "value": [
+      "with",
+      "despite",
+      "after"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 5, decision of the main session after the 0.2.0 release re-check, finding 2). Words that end the backward scope of a short post-cue (negation_post_short) and of a double negative, and of nothing else: in 'She has seizures with a normal EEG' and 'He has hypotonia with absent reflexes' the cue describes the noun next to it, not the finding before 'with'. A post-cue with a verb still reaches over it ('Seizures with fever were not observed'), and so does a pre-cue ('no seizures with fever'). Round 6 (0.3.0, decision of the main session of 2026-12-06): 'despite' and 'after' added, for 'Seizures persist despite a normal EEG' and 'She had seizures after a normal pregnancy'. The cost of each word: a bare cue that does describe the finding before it is no longer read ('Hearing with aids normal', 'Hearing after grommets normal': the exclusion is only flagged negation_unverified), see SKILL.md Gotchas."
   },
   "negation_pseudo": {
     "value": [
@@ -134,7 +142,7 @@
     "value": [
       "until"
     ],
-    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3). A word that ends a pre-negation's scope and turns it into an onset: 'he did not walk until 26 months' (v1 H01) and 'She did not have seizures until age 5' say the finding began late, so a pre-negation whose scope runs into one negates nothing. It also stops every other scope, like scope_termination."
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3). A word that ends a pre-negation's scope and turns it into an onset: 'he did not walk until 26 months' (v1 H01) and 'She did not have seizures until age 5' say the finding began late, so a pre-negation whose scope runs into one negates nothing. It also stops every other scope, like scope_termination. Round 5 (0.3.0): only the last pre-negation before the word makes the onset; an earlier one ends where that one starts ('She never had seizures and did not walk until 2 years' leaves the seizures absent)."
   },
   "post_scope_stops": {
     "value": [
@@ -246,18 +254,80 @@
       "half-brother",
       "half-sister",
       "relative",
-      "relatives"
+      "relatives",
+      "grandson",
+      "grandsons",
+      "granddaughter",
+      "granddaughters",
+      "grandchild",
+      "grandchildren",
+      "stepmother",
+      "stepfather",
+      "stepparent",
+      "stepparents",
+      "stepbrother",
+      "stepbrothers",
+      "stepsister",
+      "stepsisters",
+      "stepsibling",
+      "stepsiblings",
+      "stepson",
+      "stepsons",
+      "stepdaughter",
+      "stepdaughters",
+      "stepchild",
+      "stepchildren",
+      "step-mother",
+      "step-father",
+      "step-parent",
+      "step-parents",
+      "step-brother",
+      "step-brothers",
+      "step-sister",
+      "step-sisters",
+      "step-sibling",
+      "step-siblings",
+      "step-son",
+      "step-sons",
+      "step-daughter",
+      "step-daughters",
+      "step-child",
+      "step-children",
+      "half-siblings",
+      "half-brothers",
+      "half-sisters",
+      "mother-in-law",
+      "father-in-law",
+      "sister-in-law",
+      "brother-in-law",
+      "son-in-law",
+      "daughter-in-law",
+      "parents-in-law",
+      "mothers-in-law",
+      "fathers-in-law",
+      "sisters-in-law",
+      "brothers-in-law",
+      "sons-in-law",
+      "daughters-in-law",
+      "husband",
+      "wife",
+      "partner",
+      "spouse"
     ],
-    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that name a relative. A finding after one, in the same clause, is that relative's ('Her mother has hypertelorism', 'A maternal uncle has seizures', 'a brother with epilepsy'); the word fills the relative column of hpo-terms/1.0. A possessive ('mother's') matches the word and is named without its 's."
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words that name a relative. A finding after one, in the same clause, is that relative's ('Her mother has hypertelorism', 'A maternal uncle has seizures', 'a brother with epilepsy'); the word fills the relative column of hpo-terms/1.0. A possessive ('mother's') matches the word and is named without its 's. Round 5 (0.3.0): these are also the kinship words a proposed relative's name must hold, as a whole word or a part of a hyphenated one ('great-aunt'), where the rules find no relative in the text; otherwise the term is relative_not_named. Round 6 (0.3.0, decision of the main session of 2026-12-06): the list is still the project's own; added the common kinship words that were missing, so that a real relative is not rejected relative_not_named: grand- (grandson, granddaughter, grandchild), step- (solid and hyphenated), the plural half- forms, the in-law forms, and husband, wife, partner and spouse (moved here from experiencer_others: a partner is not a blood relative but is a named person, so the row is kept as a relative's). Being triggers, the longer words also keep a stepmother or a mother-in-law from passing as 'mother'. 'child' and 'children' are not here but in relative_name_only_words."
+  },
+  "relative_name_only_words": {
+    "value": [
+      "child",
+      "children"
+    ],
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 6). Kinship words a proposed relative's name may hold (so 'child' and 'her children' are not relative_not_named) that are not family triggers: in a report 'the child' is most often the proband, and as a trigger the word sends 'This child has seizures' back as subject_disagrees_with_context (run 2026-12-06 with the word added to experiencer_relatives through --config). A row for such a relative is therefore never checked against the text: it is kept with family_context_unverified, or relative_mismatch where the rules find another relative."
   },
   "experiencer_others": {
     "value": [
-      "family history",
-      "husband",
-      "wife",
-      "partner"
+      "family history"
     ],
-    "source": "project prior, written 2026-12-06 for hpo-extractor. Words for someone other than the proband who is not a named relative ('No family history of seizures'). A finding in their scope is not the proband's, but they cannot fill the relative column."
+    "source": "project prior, written 2026-12-06 for hpo-extractor. Words for someone other than the proband who is not a named relative ('No family history of seizures'). A finding in their scope is not the proband's, but they cannot fill the relative column. Round 6 (0.3.0): husband, wife and partner moved to experiencer_relatives."
   },
   "experiencer_termination": {
     "value": [
@@ -309,9 +379,12 @@
       "paternal",
       "older",
       "younger",
-      "elder"
+      "elder",
+      "twin",
+      "half",
+      "step"
     ],
-    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A modifier before a relative word stays in the relative's name ('maternal uncle', 'an older sister' is 'older sister', v1 H06, H10, H16). A proposer may leave one out, never add or change one."
+    "source": "project prior, written 2026-12-06 for hpo-extractor (round 3, from the development set v1). A modifier before a relative word stays in the relative's name ('maternal uncle', 'an older sister' is 'older sister', v1 H06, H10, H16). A proposer may leave one out, never add or change one. Round 5 (0.3.0): 'twin' added, so 'Twin sister' is one relative; before, 'twin' and 'sister' were two relative words and only the second named the relative (release re-check, finding 8). 'twin' alone still names a relative. Round 6 (0.3.0): 'half' and 'step' added, so 'half brother' and 'step sister' written apart are one relative and not the brother or the sister; the hyphenated and solid forms are words of experiencer_relatives, and a name is compared ignoring hyphens and spaces."
   },
   "family_history_headings": {
     "value": [

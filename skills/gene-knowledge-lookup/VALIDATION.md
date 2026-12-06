@@ -158,6 +158,19 @@ The level-2 results above come from the live run and do not use the fixture, so 
 unchanged. Two known-answer tests that named real Xenbase genes now check the synthetic frog
 rows; the real orientation of Monarch homology rows is still checked through the ZFIN rows.
 
+### Run on merged code (gate 2)
+
+Rerun on 2026-12-06 from merge commit `a27b2427` on `monogenic` (0.1.1 with the host-list
+fix `bd83f8c7`), with a fresh cache, by `/data/runs/gkl-level2-a27b2427/run.sh` (same two
+commands as above). Log: `/data/runs/gkl-level2-a27b2427/run.log`.
+
+| Check | Result |
+|---|---|
+| Live lookup, 20 genes | exit 0; 7475 facts, 0 unresolved (same count as the builder's run) |
+| Second route, five genes | 178 of 178 checks agree (IntAct 4, MaveDB 4, Monarch 66, Reactome 86, UniProt 18) |
+
+**Result: level 2 passes on merged code.** It rests on live services on 2026-12-06.
+
 ### Not verified
 
 - Licences: PANTHER's was read second-hand (a search excerpt; its terms page refused the

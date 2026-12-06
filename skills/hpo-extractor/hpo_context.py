@@ -6,7 +6,9 @@ case-insensitively, on word boundaries, and each scoping trigger reaches:
 
 - a pre-trigger: forward to the end of the sentence or the next trigger of another kind;
 - a post-trigger: back to the start of the sentence, the previous trigger of another kind,
-  a post-scope stop ("and", "but") or a line break;
+  a post-scope stop ("and", "but") or a line break; a short post-cue ("normal", "absent")
+  also stops at a comma and at a short-post stop ("with", "despite", "after"), since it describes the noun
+  next to it ("seizures with a normal EEG");
 - pseudo-triggers and termination terms only stop scopes.
 
 A span is negated when the scope of a definite trigger covers it, uncertain when only an
@@ -26,23 +28,24 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-NEG_KINDS = ("PREN", "POST", "POSTS", "DNEG", "PSEU", "CONJ", "ONSET", "PREP", "POSP", "PSTOP")
+NEG_KINDS = ("PREN", "POST", "POSTS", "DNEG", "PSEU", "CONJ", "ONSET", "PREP", "POSP", "PSTOP", "SSTOP")
 # Forward scopes stop at every trigger of another kind except a post-scope stop; backward
 # scopes stop at every trigger of another kind. POSTS is a short post-cue ("normal",
-# "absent"), whose backward scope also stops at a comma. DNEG is a pre-negation written
-# right before a short post-cue ("not normal", "not absent"): a double negative, which
-# negates nothing and has the backward scope of a short post-cue. ONSET ("until") stops
-# scopes like CONJ, and a pre-negation whose scope runs into it negates nothing: "did not
-# walk until 26 months" is a late onset.
+# "absent"), whose backward scope also stops at a comma and at a short-post stop (SSTOP,
+# "with", "despite", "after"), which stops no other scope. DNEG is a pre-negation written right before a short
+# post-cue ("not normal", "not absent"): a double negative, which negates nothing and has
+# the backward scope of a short post-cue. ONSET ("until") stops scopes like CONJ, and the
+# last pre-negation whose scope runs into it negates nothing: "did not walk until 26
+# months" is a late onset.
 _STOPS = {
     # A short post-cue does not end a forward scope: "no cysts, normal size" keeps the
     # cysts in the scope of "no" (v1 H16). Right after the pre-cue it forms a DNEG instead.
-    "PREN": {k for k in NEG_KINDS if k not in ("PREN", "PSTOP", "POSTS")},
-    "PREP": {k for k in NEG_KINDS if k not in ("PREP", "PSTOP", "POSTS")},
-    "POST": {k for k in NEG_KINDS if k != "POST"},
+    "PREN": {k for k in NEG_KINDS if k not in ("PREN", "PSTOP", "POSTS", "SSTOP")},
+    "PREP": {k for k in NEG_KINDS if k not in ("PREP", "PSTOP", "POSTS", "SSTOP")},
+    "POST": {k for k in NEG_KINDS if k not in ("POST", "SSTOP")},
     "POSTS": {k for k in NEG_KINDS if k != "POSTS"},
     "DNEG": {k for k in NEG_KINDS if k != "DNEG"},
-    "POSP": {k for k in NEG_KINDS if k != "POSP"},
+    "POSP": {k for k in NEG_KINDS if k not in ("POSP", "SSTOP")},
 }
 _FORWARD = ("PREN", "PREP")
 _NEGATING = ("PREN", "POST", "POSTS")
@@ -76,6 +79,12 @@ class Context:
     family_reason: str | None
     relative: str | None
     double_negative: str | None = None
+    # "not ... until": the pre-negation and the onset word that make the span a late onset.
+    onset: str | None = None
+    # Where the deciding cue and the double negative stand in the text (start, end), so a
+    # caller can tell a cue inside its quote from the same word outside it.
+    cue_span: tuple[int, int] | None = None
+    double_span: tuple[int, int] | None = None
 
 
 class Lexicon:
@@ -86,6 +95,7 @@ class Lexicon:
         negation: dict[str, list[str]],
         experiencer: dict[str, list[str]],
         relative_triggers: set[str],
+        kinship_words: list[str],
         relative_modifiers: list[str],
         family_headings: list[str],
         family_headings_exact: list[str],
@@ -101,6 +111,7 @@ class Lexicon:
         self.negation = self._compile(negation)
         self.experiencer = self._compile(experiencer)
         self.relative_triggers = {_key(p) for p in relative_triggers}
+        self.kinship_words = {_key(p) for p in kinship_words}
         self.relative_modifiers = [_key(m) for m in relative_modifiers]
         self.family_headings = [_phrase_pattern(h) for h in family_headings]
         self.family_headings_exact = {_key(h) for h in family_headings_exact}
@@ -140,12 +151,14 @@ class Lexicon:
                 "PREP": d["uncertain_pre"],
                 "POSP": d["uncertain_post"],
                 "PSTOP": d["post_scope_stops"],
+                "SSTOP": d["negation_post_short_stops"],
             },
             experiencer={
                 "PREN": sorted(relatives) + list(d["experiencer_others"]),
                 "CONJ": list(d["experiencer_termination"]) + list(d["experiencer_reporting"]),
             },
             relative_triggers=relatives,
+            kinship_words=base + list(d["relative_name_only_words"]),
             relative_modifiers=d["relative_modifiers"],
             family_headings=d["family_history_headings"],
             family_headings_exact=d["family_section_headings_exact"],
@@ -206,9 +219,11 @@ def _triggers(sentence: str, offset: int, table) -> list[Trigger]:
     return sorted(found, key=lambda t: (t.start, t.end))
 
 
-def _scopes(triggers: list[Trigger], bounds: tuple[int, int], kinds: dict[str, set[str]], text: str | None = None) -> list[tuple[Trigger, int, int]]:
+def _scopes(triggers: list[Trigger], bounds: tuple[int, int], kinds: dict[str, set[str]], text: str | None = None, name: tuple[int, int] | None = None) -> list[tuple[Trigger, int, int]]:
     """(trigger, scope start, scope end) for each scoping trigger. With ``text``, a
-    backward scope also stops at a line break."""
+    backward scope also stops at a line break, and a short post-cue's at a comma; a comma
+    inside ``name``, the span of a finding's own name, is part of the finding and stops
+    nothing ("Intellectual disability, profound")."""
     lo, hi = bounds
     out = []
     for t in triggers:
@@ -226,6 +241,8 @@ def _scopes(triggers: list[Trigger], bounds: tuple[int, int], kinds: dict[str, s
                     start = newline + 1
                 if t.kind in _COMMA_BOUND:
                     comma = text.rfind(",", start, t.start)
+                    while comma != -1 and name is not None and name[0] <= comma < name[1]:
+                        comma = text.rfind(",", start, comma)
                     if comma != -1:
                         start = comma + 1
             out.append((t, start, t.start))
@@ -293,6 +310,23 @@ def normalize_relative(name: str | None, lex: Lexicon) -> str:
     return _bare_relative(text)
 
 
+def names_kin(name: str | None, lex: Lexicon) -> bool:
+    """Whether a relative's name holds a kinship word: one of the family trigger list
+    (``experiencer_relatives``) or of ``relative_name_only_words`` ("child", which is no
+    trigger because in a report it is most often the proband), as a whole word or as a
+    part of a hyphenated one ("great-aunt"), with or without a plural s ("twins"). "has"
+    and "the neighbour" name no relative; neither does "person", which only holds the
+    letters of "son", nor "in-law" alone."""
+
+    def kin(word: str) -> bool:
+        return word in lex.kinship_words or (word.endswith("s") and word[:-1] in lex.kinship_words)
+
+    for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", _key(name or "")):
+        if kin(word) or any(kin(part) for part in word.split("-")):
+            return True
+    return False
+
+
 def _side_of(section: str | None, lex: Lexicon) -> str | None:
     words = section.split() if section else []
     return words[0] if words and words[0] in lex.side_modifiers else None
@@ -333,19 +367,35 @@ def context_of(text: str, start: int, end: int, lex: Lexicon, finding_words: boo
     if finding_words:
         neg = [t for t in neg if not (start <= t.start and t.end <= end)]
     neg = _pair_double_negatives(neg, text)
-    negated = possible = double = None
-    onsets = {t.start for t in neg if t.kind == "ONSET"}
-    for trig, a, b in _scopes(neg, (s_start, s_end), _STOPS, text):
-        if not _covers(trig, a, b, start, end, neg, (s_start, s_end), text):
-            continue
+    negated = possible = double = onset = None
+    at: dict[str, tuple[int, int]] = {}
+    onsets = {t.start: t for t in neg if t.kind == "ONSET"}
+    scopes = _scopes(neg, (s_start, s_end), _STOPS, text, (start, end) if finding_words else None)
+    # The last pre-negation before an onset word makes the onset ("did not walk until");
+    # an earlier one whose scope would also run into it ends where that one starts
+    # ("never had seizures and did not walk until 2 years": the seizures are absent).
+    onset_negator: dict[int, Trigger] = {}
+    for trig, a, b in scopes:
+        if trig.kind == "PREN" and b in onsets and (b not in onset_negator or trig.start > onset_negator[b].start):
+            onset_negator[b] = trig
+    for trig, a, b in scopes:
         if trig.kind == "PREN" and b in onsets:
+            if onset_negator[b] is trig:
+                if onset is None and _covers(trig, a, b, start, end, neg, (s_start, s_end), text):
+                    onset = f"{trig.phrase} ... {onsets[b].phrase}"
+                continue
+            b = onset_negator[b].start
+        if not _covers(trig, a, b, start, end, neg, (s_start, s_end), text):
             continue
         if trig.kind in _NEGATING and negated is None:
             negated = trig.phrase
+            at["negated"] = (trig.start, trig.end)
         elif trig.kind in ("PREP", "POSP") and possible is None:
             possible = trig.phrase
+            at["possible"] = (trig.start, trig.end)
         elif trig.kind == "DNEG" and double is None:
             double = trig.phrase
+            at["double"] = (trig.start, trig.end)
     if negated is not None:
         negation, cue = "negated", negated
     elif possible is not None:
@@ -384,4 +434,7 @@ def context_of(text: str, start: int, end: int, lex: Lexicon, finding_words: boo
         if side is not None and relative in lex.side_relatives:
             relative = f"{side} {relative}"
     reason = "section" if in_family_section else ("trigger" if covering else None)
-    return Context((s_start, s_end), section, negation, cue, family, reason, relative, double)
+    return Context(
+        (s_start, s_end), section, negation, cue, family, reason, relative, double, onset if negation == "affirmed" else None,
+        cue_span=at.get(negation), double_span=at.get("double"),
+    )
