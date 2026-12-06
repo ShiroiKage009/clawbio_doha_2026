@@ -40,6 +40,7 @@ Follow PLAN.md section 10.9.
 - Pass `model: fable` on an Agent call when: the gene has no established human disease link; two evidence lines conflict; a result still contradicts expectation after one investigation; the scoring logic or a contract is being designed or changed; a ranking is about to be reported.
 - Do not use Fable for routine coding, file handling, pipeline monitoring or abstract screening. Do not use Sonnet for steps that read biomedical text. Do not use `max` effort.
 - Record the model and effort in every agent-produced evidence row.
+- When the Fable weekly limit is used up, pause all Fable work until it resets: park each Fable step on its branch and record it in `BUILD_STATUS.md`. Never fall back to paid usage credits without asking the user first (user, 6 December 2026). Do not substitute another model for a step this section assigns to Fable.
 
 ### Spawning
 

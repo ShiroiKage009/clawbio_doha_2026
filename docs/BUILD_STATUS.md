@@ -144,3 +144,4 @@ Dated, one line each: a changed order (including one caused by a late download),
 - 2026-12-06: the user kept the Europe PMC fixtures of skill 4 for abstracts whose record licence is CC BY (with NOTICE and capture date); the rest become synthetic rows in the same layout.
 - 2026-12-06: Fable subagents failed with "usage credits ran out"; the skill 7 builder and the skill 4 fix builder stopped early, work parked as WIP commits. Fable work resumes when credits allow.
 - 2026-12-06: the user asked for a printable report of every synthetic-case-builder case; made outside the skill from the level-2 cases (see showcase or the session summary).
+- 2026-12-06: the user's standing rule: Fable work pauses until the weekly limit resets; paid usage credits only with the user's approval (CLAUDE.md, Models). Skill 4 fixes, skill 7 build and any Fable review wait for the reset.
