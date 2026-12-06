@@ -71,10 +71,10 @@ deck is 13 main slides plus a 4-slide technical appendix, about 7 minutes 25 sec
 | 5 | Three kinds of added evidence | 0:40 |
 | 6 | How the score works | 0:35 |
 | 7 | Rules that keep the score honest | 0:30 |
-| 8 | Demo: test-case builder | 0:30 |
-| 9 | Demo: evidence integrator | 0:45 |
-| 10 | Status | 0:25 |
-| 11 | Status by skill | 0:25 |
+| 8 | Status by skill (moved here from 11 at the user's request) | 0:25 |
+| 9 | Demo: test-case builder | 0:30 |
+| 10 | Demo: evidence integrator | 0:45 |
+| 11 | Status | 0:25 |
 | 12 | Team: names from the user, roles reworded at their request | 0:30 |
 | 13 | End card: a work in progress, five next steps as the user wrote them | 0:30 |
 | A | Appendix: phenotype, genome, base score; phenotype extractor evaluation; RNA linker | not presented |
@@ -91,7 +91,7 @@ The stand-alone-and-integrated point is on the why, pipeline and skills slides a
 Palette (6 December 2026): deep teal and coral, chosen by the user. The secondary teal is
 #1F7A70, a shade deeper than the #2A9D8F first shown, so pill text on light slides stays legible.
 
-PDF export: `showcase/monogenic-prioritisation-pitch-2026-12-06.pdf`, all 17 slides of deck version 1796557832-1963 (cover eyebrow "Proposal and progress"),
+PDF export: `showcase/monogenic-prioritisation-pitch-2026-12-06.pdf`, all 17 slides of deck version 76 (skills matrix at slide 8),
 printed with headless Microsoft Edge from the deck sources (`showcase/deck/build_print_html.py`
 builds the printable page; speaker notes are left out). The page's own download may differ slightly
 in table styling and the pipeline arrows.
