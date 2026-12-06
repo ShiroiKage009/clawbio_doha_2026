@@ -1,0 +1,11 @@
+{
+  "organism": "Homo sapiens",
+  "cell_types": [
+    {"id": "CL:0008024", "label": "pancreatic endocrine cell"},
+    {"id": "CL:0002457", "label": "epidermal Langerhans cell"},
+    {"id": "CL:0000449", "label": "brown adipocyte"}
+  ],
+  "tissues": [],
+  "genes": ["ENSG00000254647", "ENSG00000115263", "ENSG00000157005", "ENSG00000100604", "ENSG00000116031", "ENSG00000111640"],
+  "primary_only": true
+}

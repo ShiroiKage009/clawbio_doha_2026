@@ -1,0 +1,71 @@
+{
+  "_about": "Tunables of cellxgene-census-fetch. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source. Census documentation was read at commit 2d356b05178dec539857982f6e8e3cb3ee58fd4b of chanzuckerberg/cellxgene-census (docs/, main branch, committed 2026-06-25) on 2026-12-06.",
+  "census_version": {
+    "value": "2025-11-08",
+    "source": "The current long-term-supported (LTS) Census release. docs/cellxgene_census_docsite_data_release_info.md: 'The most recent LTS Census data release is the default opened by the APIs and recognized as census_version = \"stable\"' and 'LTS 2025-11-08 ... Open this data release by specifying census_version = \"2025-11-08\"'; LTS releases are kept 'for at least 5 years upon publication'. The release directory https://census.cellxgene.cziscience.com/cellxgene-census/v1/release.json read 2026-12-06 gives \"stable\": \"2025-11-08\", flags {\"lts\": true}. PLAN.md names no release. Opened by this exact tag, never by 'stable' or 'latest', so a run does not move when the alias moves."
+  },
+  "census_schema_version": {
+    "value": "2.4.0",
+    "source": "Version information table of LTS 2025-11-08 in docs/cellxgene_census_docsite_data_release_info.md ('Census schema version 2.4.0'; dataset schema 7.0.0; 1845 datasets). A live run reads census_info/summary and refuses a release whose census_schema_version differs."
+  },
+  "census_package": {
+    "value": "cellxgene-census>=1.17.0,<1.18",
+    "source": "docs/cellxgene_census_docsite_data_release_info.md, 'Compatibility with package versions': 'The current LTS release (2025-11-08) is compatible with the following package versions: 1.17.x'. Declared in the pyproject extra cellxgene-census-fetch; informational here."
+  },
+  "organism": {
+    "value": "Homo sapiens",
+    "source": "project prior: the monogenic project studies human patients. A query may name another organism of the release (census_info/organisms)."
+  },
+  "x_layer": {
+    "value": "raw",
+    "source": "docs/cellxgene_census_schema.md 2.4.0, 'Matrix Data, count (raw) matrix': counts encoded as float32; the 'normalized' layer 'is an experimental data artifact - it may be removed at any time'. raw is written as matrix 'raw_counts' in the manifest; 'normalized' as 'normalized'."
+  },
+  "primary_only": {
+    "value": true,
+    "source": "docs/cellxgene_census_docsite_landing.md: the data includes 'Duplicate cells present across multiple datasets, these can be filtered in or out using the cell metadata variable is_primary_data'. Keeping only primary cells counts each cell once, which is what an enrichment across cell types needs; this choice is a project prior. A query may set primary_only false."
+  },
+  "tissue_match_column": {
+    "value": "tissue_general_ontology_term_id",
+    "source": "docs/cellxgene_census_schema.md 2.4.0, 'Cell metadata': tissue_general_ontology_term_id is the 'UBERON ontology term identifier for the high-level tissue mapping assigned by the TissueMapper'; the release summary has a tissue_general category to compare counts with. The atlas-slice example manifest names tissue_general columns. tissue_ontology_term_id (the dataset's own, finer term) is the alternative."
+  },
+  "obs_columns": {
+    "value": ["dataset_id", "donor_id", "assay", "assay_ontology_term_id", "cell_type", "cell_type_ontology_term_id", "tissue", "tissue_ontology_term_id", "tissue_general", "tissue_general_ontology_term_id", "disease", "disease_ontology_term_id", "development_stage_ontology_term_id", "sex", "is_primary_data", "suspension_type", "nnz", "n_measured_vars"],
+    "source": "Column names of census_data[organism].obs in docs/cellxgene_census_schema.md 2.4.0 ('Cell metadata'); the set kept is a project prior (what skill 7 and a reader need to group, filter and check a slice)."
+  },
+  "var_columns": {
+    "value": ["feature_id", "feature_name", "feature_length", "nnz", "n_measured_obs"],
+    "source": "Column names of census_data[organism].ms['RNA'].var in docs/cellxgene_census_schema.md 2.4.0 ('Feature metadata'). nnz and n_measured_obs are release-wide statistics of each gene, kept so a reader can compare the slice with the release."
+  },
+  "max_cells": {
+    "value": 200000,
+    "source": "project prior. The most cells a fetch may return without --allow-large, judged before the matrix is read from the release's own cell counts (summary_cell_counts; an upper bound when tissues narrow the query). The Census installation page recommends '>16 GB of memory'; get_anndata holds the slice in memory."
+  },
+  "max_cells_all_genes": {
+    "value": 20000,
+    "source": "project prior. The same limit when the query asks for every gene (genes null): 20,000 cells by the release's 61,497 human genes at the estimate below is about 1.5 GB."
+  },
+  "estimate_nonzero_fraction": {
+    "value": 0.1,
+    "source": "project prior, used only for the size estimate shown before a fetch (cells x genes x fraction x bytes per value). Not calibrated."
+  },
+  "estimate_bytes_per_nonzero": {
+    "value": 12,
+    "source": "4 bytes of float32 value (docs/cellxgene_census_schema.md 2.4.0: counts 'MUST be encoded as float32') plus 8 bytes of a 64-bit index, for a compressed sparse row matrix; an estimate, not a measurement."
+  },
+  "estimate_bytes_per_cell_obs": {
+    "value": 400,
+    "source": "project prior, used only for the size estimate: the cell metadata held per cell (the 18 columns of obs_columns, mostly short strings, at roughly 20 bytes each). Added after a live estimate of T cell (CL:0000084, 1,330,245 primary cells, one gene) gave 1.6 MB for the matrix alone, leaving out the metadata that dominates such a slice. Not calibrated."
+  },
+  "max_summary_genes": {
+    "value": 50,
+    "source": "project prior: the per cell type and gene table of the report and result.json is written for at most this many genes; a larger slice gets cell counts only."
+  },
+  "recorded_dir": {
+    "value": "recorded/census-2025-11-08",
+    "source": "The recorded capture used by --demo and the offline tests: a trimmed real slice of the pinned release, with its query, capture date and the release metadata it is checked against (capture.json). Path relative to the skill folder."
+  },
+  "demo_query": {
+    "value": "demo/query.json",
+    "source": "The demo's query; path relative to the skill folder."
+  }
+}
