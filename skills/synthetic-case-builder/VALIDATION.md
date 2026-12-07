@@ -177,6 +177,13 @@ each `truth.json` note). One background record was replaced by a planted variant
   string sits in the case files (`producer`, `tool_version`, `createdBy`), so "byte-identical"
   holds only modulo it.
 
+### Rerun on the merged code (gate 2, 0.2.0)
+
+- Commit: `864e31ac` on `monogenic` (merge 4d48ce38 of `skill/synthetic-case-builder-r2` at 2a25258d), 7 December 2026.
+- Script `/data/runs/scb-level2-4d48ce38/run.sh`: the level-2 plan on template A and on the raredisease 4.0.0 test-profile template B, each built twice; then the background, the selection and the real-variant plan built twice, all as in the commands above.
+- Result: all three `diff -r` empty; `verified 20 cases: PASS` on each of synthetic, raredisease and real.
+- Against the earlier runs: the 120 differing case files of each template versus 0.1.0 at `11d26165` differ only in the version string; the 20 real-variant cases equal the branch run at `ae34ecd4` file for file; the selection plan differs only in its output paths.
+
 ### Limits
 
 - The background parents are simulated: no de novo calls, no parent-only variants, no

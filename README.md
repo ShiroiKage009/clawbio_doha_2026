@@ -13,7 +13,7 @@ reporting and reproducibility code, so they run inside a ClawBio tree that `setu
 | # | Skill | State | Version |
 |---|---|---|---|
 | 10 | [`monogenic-evidence-integrator`](skills/monogenic-evidence-integrator/) | released 2026-12-06 | 0.1.0 |
-| 12 | [`synthetic-case-builder`](skills/synthetic-case-builder/) | released 2026-12-06 | 0.1.0 |
+| 12 | [`synthetic-case-builder`](skills/synthetic-case-builder/) | released 2026-12-07 | 0.2.0 |
 | 9 | [`rna-evidence-linker`](skills/rna-evidence-linker/) | built 2026-12-06 | 0.1.1 |
 | 1 | [`hpo-extractor`](skills/hpo-extractor/) | released 2026-12-06 | 0.3.0 |
 | 5 | [`gene-knowledge-lookup`](skills/gene-knowledge-lookup/) | released 2026-12-06 | 0.1.1 |
@@ -67,4 +67,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `864e31aca1b1d2f6e6634747e23fcfb280e0096e` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `cfb5a88bf03e263a6784027d5693c273a5063b54` of the project's working fork by `tools/export_clean_repo.py`.
