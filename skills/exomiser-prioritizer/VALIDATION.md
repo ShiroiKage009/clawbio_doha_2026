@@ -56,7 +56,45 @@ The cases folder links to L2-01, L2-02 and L2-03 of skill 12's level-2 output (`
 
 The files of skill 12 pass this skill's checks (manifest, PED, Phenopacket, QC) and Exomiser runs on them. **Top 1, 5 and 10 cannot be measured on these cases.** They plant the reserved genes FAKE1 to FAKE8 at synthetic positions (L2-01: `1-1200-A-G`), which Exomiser's transcript data does not annotate. The empty ranking is correct for them. The skill does not refuse it, because the log reports 0 analysed variants.
 
-### Still to run: top 1, 5 and 10 on skill-12 cases with real genes
+### Run 3: top 1, 5 and 10 on skill-12 real-variant cases (code at 69e98766, 7 December 2026)
+
+```bash
+uv run python skills/exomiser-prioritizer/validation/exo_level2.py \
+  --exomiser-home /data/refs/exomiser/cli/exomiser-cli-15.1.0 --exomiser-data /data/refs/exomiser/data \
+  --work /data/work/exomiser-l2real-69e98766/runs --out /data/runs/exomiser-l2real-69e98766 \
+  --steps cases --cases /data/work/exomiser-l2real-69e98766/cases
+```
+
+The cases folder links to the 20 cases of synthetic-case-builder 0.2.0's gate-2 run (`/data/runs/scb-level2-4d48ce38/real_a/cases/`): published GRCh38 variants from phenopacket-store 0.1.27 planted on an HG002 GIAB v5.0q background (about 5.2 million records per case) with simulated parents. Result (`level2.json`): **top 1: 18 of 20, top 5: 19, top 10: 19**; every case exited 0 in about 2 minutes.
+
+| Case | Truth gene | Mode | Planted variants | Exit | Time | Rows | Truth gene place |
+|---|---|---|---|---|---|---|---|
+| REAL-00031312 | GNB1 | AD | 1 | 0 | 113 s | 346 | 1 |
+| REAL-0020009a | BRAF | AD | 1 | 0 | 114 s | 346 | 1 |
+| REAL-00376d6d | NFU1 | AR | 1 | 0 | 101 s | 281 | 1 |
+| REAL-0038b965 | NIPBL | AD | 1 | 0 | 113 s | 281 | 1 |
+| REAL-003b952e | SLC6A17 | AR | 1 | 0 | 105 s | 281 | 1 |
+| REAL-005fcc83 | FBXO11 | AD | 1 | 0 | 109 s | 346 | 1 |
+| REAL-006619ab | RNU4-2 | AD | 1 | 0 | 115 s | 344 | not ranked |
+| REAL-007b0931 | ANKRD11 | AD | 1 | 0 | 110 s | 344 | 1 |
+| REAL-00818e11 | FBN1 | AD | 1 | 0 | 107 s | 335 | 1 |
+| REAL-00a86e3e | TBK1 | AR | 1 | 0 | 110 s | 346 | 1 |
+| REAL-00d01186 | NHLRC1 | AR | 1 | 0 | 106 s | 346 | 1 |
+| REAL-00d64f87 | CLDN16 | AR | 2 | 0 | 101 s | 346 | 1 |
+| REAL-00e3a3fd | LONP1 | AR | 2 | 0 | 109 s | 346 | 3 |
+| REAL-00fd794c | SLC45A2 | AR | 2 | 0 | 114 s | 281 | 1 |
+| REAL-0120b231 | FGD1 | XR | 1 | 0 | 125 s | 346 | 1 |
+| REAL-0152d8f3 | PCYT1A | AR | 2 | 0 | 113 s | 281 | 1 |
+| REAL-01b59b9e | ZMYM3 | XD | 1 | 0 | 102 s | 403 | 1 |
+| REAL-027238cf | PIGA | XR | 1 | 0 | 100 s | 346 | 1 |
+| REAL-030e885e | MECP2 | XD | 1 | 0 | 113 s | 334 | 1 |
+| REAL-09c0d865 | ABCB7 | XR | 1 | 0 | 114 s | 346 | 1 |
+
+- RNU4-2 is not ranked as a gene, but its variant is: Exomiser labels `12-120291839-T-TA` `intergenic_variant` and assigns it to PXN, which ranks 2 on this variant alone (contributing, whitelisted, ClinVar primary interpretation PATHOGENIC in `variants.tsv`). So the truth variant is at place 2 under the wrong gene. That RNU4-2, a non-coding snRNA gene, is missing from Exomiser 2512's transcript data is inferred from the label, not looked up. Gene-level top-k counts this case as a miss, as it should: a reader would see PXN.
+- A pilot of three cases on 0.1.0 (`/data/runs/exomiser-l2real-cfb5a88b-pilot`) found the dbVar `RS_ID` values fixed in 0.1.1; NFU1 was rank 1 there too.
+- Limits: the parents are simulated from HG002 by Mendelian transmission (no real de novo background, no parent-only variants), so inheritance filtering is easier than on a real trio. The truth variants are published records; 9 of the 24 are on Exomiser's whitelist (`WHITELIST_VARIANT` 1), which keeps a variant through the frequency and effect filters. These numbers measure the skill on this case set, not Exomiser's accuracy in general.
+
+### Planning note kept from before run 3: top 1, 5 and 10 on skill-12 cases with real genes
 
 This needs a case set from skill 12 whose plan plants real disease variants (for example the GRCh38 `vcfRecord` of the CAUSATIVE interpretations in the phenopacket-store files at `/data/runs/lit-level2-prerun/phenopackets/`) on a template whose background is real exome or genome calls on GRCh38. Building it is skill 12's job, run separately. Then:
 
