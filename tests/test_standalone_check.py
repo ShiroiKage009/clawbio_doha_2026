@@ -294,3 +294,63 @@ def test_a_work_directory_inside_the_repository_is_refused(tmp_path):
     _skill(skills, "inside-skill")
     result = _run("inside-skill", skills, "--work-dir", str(REPO / "skills"))
     assert result.returncode == 1 and _failed_step(result) == "environment", result.stdout
+
+
+# ------------------------------------------------------------------ what is copied
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args], cwd=cwd, check=True, capture_output=True)
+
+
+def test_in_a_git_checkout_only_what_git_would_commit_is_copied(tmp_path):
+    """An ignored file exists only on the builder's disk, so the copy leaves it out.
+
+    synthetic-case-builder 0.2.0 at 9ec7cc1b (monogenic, 7 December 2026): its tests read a
+    fixture under tests/data/, which the repository .gitignore ('data/') kept out of every
+    commit; the check copied the working tree and passed, and gate 1 failed on the merge.
+    An untracked file that is not ignored is copied: a builder may run the check before
+    committing a new file.
+    """
+    skills = tmp_path / "repo" / "skills"
+    folder = _skill(skills, "git-skill", extra={"tests/data/fixture.json": "{}", "notes/new.txt": "x"})
+    (tmp_path / "repo" / ".gitignore").write_text("data/\n__pycache__/\n", encoding="utf-8")
+    _git(tmp_path / "repo", "init", "-q")
+    _git(tmp_path / "repo", "add", ".gitignore", "skills/git-skill/SKILL.md", "skills/git-skill/git_skill.py", "skills/git-skill/tests")
+    _git(tmp_path / "repo", "commit", "-q", "-m", "skill")
+    (folder / "__pycache__").mkdir()
+    (folder / "__pycache__" / "x.pyc").write_bytes(b"")
+    files = sc.files_to_copy(folder)
+    assert "tests/data/fixture.json" not in files
+    assert "notes/new.txt" in files
+    assert {"SKILL.md", "git_skill.py", "tests/test_git_skill.py"} <= files
+    assert not any(f.startswith("__pycache__") for f in files)
+
+
+def test_outside_a_git_checkout_the_whole_folder_is_copied(tmp_path):
+    folder = _skill(tmp_path / "skills", "plain-skill", extra={"tests/data/fixture.json": "{}"})
+    assert sc.files_to_copy(folder) is None
+
+
+def test_a_deleted_tracked_file_is_not_copied(tmp_path):
+    skills = tmp_path / "repo" / "skills"
+    folder = _skill(skills, "gone-skill", extra={"old.txt": "x"})
+    _git(tmp_path / "repo", "init", "-q")
+    _git(tmp_path / "repo", "add", ".")
+    _git(tmp_path / "repo", "commit", "-q", "-m", "skill")
+    (folder / "old.txt").unlink()
+    assert "old.txt" not in sc.files_to_copy(folder)
+
+
+@pytest.mark.slow
+@needs_uv
+def test_a_test_that_needs_an_ignored_fixture_fails_at_tests(tmp_path):
+    skills = tmp_path / "repo" / "skills"
+    reads = "from pathlib import Path\n\ndef test_fixture():\n    assert (Path(__file__).parent / 'data' / 'fixture.json').read_text() == '{}'\n"
+    _skill(skills, "ignored-skill", tests=reads, extra={"tests/data/fixture.json": "{}"})
+    (tmp_path / "repo" / ".gitignore").write_text("data/\n", encoding="utf-8")
+    _git(tmp_path / "repo", "init", "-q")
+    _git(tmp_path / "repo", "add", ".")
+    _git(tmp_path / "repo", "commit", "-q", "-m", "skill")
+    result = _run("ignored-skill", skills)
+    assert result.returncode == 1 and _failed_step(result) == "tests", result.stdout

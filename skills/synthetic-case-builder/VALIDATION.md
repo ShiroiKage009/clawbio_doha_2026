@@ -196,3 +196,74 @@ each `truth.json` note). One background record was replaced by a planted variant
   serve the novel-gene benchmark yet; ClinVar status is `not_checked`.
 - It shows determinism and internal consistency, not that Exomiser ranks the genes; that is
   skill 3's level 2, run by the main session.
+
+## Version 0.2.1 (7 December 2026)
+
+Patch release. The case-building code is unchanged from 0.2.0. New: the release sample report in `docs/sample-report/` (user, 7 December 2026: a sample report for each release), whose family table gives one row per person with roles from the PED links; `reportlab` added to the `synthetic-case-builder` extra.
+
+- Demo snapshot: every changed line is the version string (0.2.0 to 0.2.1); `uv run pytest skills/synthetic-case-builder/tests -m demo_snapshot --inline-snapshot=fix`.
+- Sample report: `uv run --extra synthetic-case-builder python skills/synthetic-case-builder/docs/sample-report/make_sample_report.py --output <dir>` run twice into separate folders gave identical case files and an identical PDF (reportlab 5.1.0, invariant mode).
+- Skill tests 130 passed with all extras installed; from a fresh worktree with plain `uv sync`, the 3 rendering tests skip.
+
+## Version 0.3.0 (7 December 2026): designed variants
+
+A plan case with `"origin": "designed"` plants a variant the plan author chose in a real gene. Requested by the user on 7 December 2026 ("Pick my own"). Reviewed as a plan by the main session the same day.
+
+### Inputs (on disk, not in the repository)
+
+| Input | File | Release |
+|---|---|---|
+| Gene annotation | /data/refs/annotation/gencode_v29/gencode.v29.annotation.gtf.gz | GENCODE 29 (Ensembl 94), header date 2018-08-30 |
+| HPO ontology | /data/refs/hpo/v2025-05-06/hp.obo | data-version hp/releases/2025-05-06 |
+| gnomAD | /data/refs/gnomad/4.1/vcf/genomes | v4.1 genomes sites VCFs |
+| Background, reference | as for 0.2.0 | HG002 v5.0q trio with simulated parents; Homo_sapiens_assembly38.fasta |
+
+Coordinates: GENCODE's data format page gives column 4 as 1-based; Ensembl's GFF/GTF format page (release 116) says both start and end are included. Both were read on 7 December 2026 and are cited in `tests/test_scb_designed.py`.
+
+### Checks on real data
+
+The 20 published variants of the 0.2.0 run (`/data/runs/scb-real-ae34ecd4/selection/real_plan.json`) were checked with `scb_designed.gene_problems` against the real GENCODE v29 file. All 20 lie in their genes, including the snRNA gene RNU4-2 (ENSG00000202538.1). Reading the 20 gene rows took 11 s.
+
+Their 487 HPO terms checked against hp.obo 2025-05-06:
+- With names only, 6 were refused.
+- Accepting EXACT synonyms clears 2 of them: "Sleep disturbance" for HP:0002360.
+- The other 4 are labels from the records' newer HPO release, such as "Moderate intellectual disability" for HP:0002342, which the pinned release names "Intellectual disability, moderate". They stay refused; see Gotchas.
+
+### Designed run
+
+Run folder: `/data/runs/scb-designed-266afaa3/` (code at 266afaa3, version string 0.2.1; the code is otherwise as released). Plan: `/data/work/scb-designed-266afaa3/designed_plan.json`. It has two designed cases, each a different allele at the position of a published variant, with that record's terms relabelled from the pinned hp.obo:
+
+| Case | Gene | Variant (published allele) | Pattern | gnomAD v4.1 AF |
+|---|---|---|---|---|
+| DESIGNED-BRAF | BRAF ENSG00000157764.13, chr7:140719327-140924928 | 7-140778066-G-A (G>T) | de_novo | absent |
+| DESIGNED-FBN1 | FBN1 ENSG00000166147.13, chr15:48408306-48645849 | 15-48425483-C-G (C>T) | ad | absent |
+
+```bash
+uv run python skills/synthetic-case-builder/synthetic_case_builder.py --input designed_plan.json --output designed_a \
+  --gene-annotation gencode.v29.annotation.gtf.gz --hpo-obo hp.obo --gnomad /data/refs/gnomad/4.1/vcf/genomes
+uv run python skills/synthetic-case-builder/synthetic_case_builder.py --verify --input designed_a
+```
+
+Results:
+- Built twice (designed_a and designed_b, about 45 s each, 976 MB in all); `diff -r` of the cases is empty.
+- `--verify`: `verified 2 cases: PASS`.
+- A plan naming MECP2 (ENSG00000169057) for the chr7 variant is refused before anything is written: `MECP2 is on chrX, not chr7`.
+
+### Unchanged
+
+- The synthetic demo snapshot changes only in the version string, as do the sample report case files.
+- Cases without `origin` take none of the new checks; a test builds a real-gene plan without it, outside its gene, as before.
+
+### Limits
+
+- The checks place a variant in a gene's span; they do not predict its consequence, which can be intronic.
+- The HGNC id is not checked against its symbol, because GENCODE has no HGNC ids.
+- Derived variants (similar to published but different, and novel) are not built. They need a truth contract change and Fable design; see the main session's board.
+
+### Rerun on the merged code (gate 2, 0.3.0)
+
+- Commit: `60fa0234` on `monogenic` (merge f5d8c1d2 of `skill/synthetic-case-builder-r4` at ced6c61d), 7 December 2026. Script `/data/runs/scb-level2-60fa0234/run.sh`.
+- Synthetic template A, raredisease template B, and the real-variant selection and plan, each built twice: all `diff -r` empty, `verified 20 cases: PASS` on each.
+- Designed plan (`/data/work/scb-designed-266afaa3/designed_plan.json`) built twice: identical, `verified 2 cases: PASS`. The wrong plan (MECP2 named for a chr7 variant) exits 2 and writes nothing.
+- Against the earlier runs (0.1.0 at 11d26165, 0.2.0 at 4d48ce38, the designed run at 266afaa3): every differing case file differs only in the version string.
+- Sample report: `docs/sample-report/sample-case-report-v0.3.0.pdf`; its tests pass with the `synthetic-case-builder` extra (9 passed), and skip without reportlab.

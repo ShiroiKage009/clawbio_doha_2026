@@ -68,6 +68,7 @@ inh = _load_sibling("scb_inheritance")
 bgm = _load_sibling("scb_background")
 store = _load_sibling("scb_store")
 refm = _load_sibling("scb_reference")
+des = _load_sibling("scb_designed")
 
 VERSION = skill_version(__file__)
 CONTRACTS = {name: cio.contract_of(cio.load_schema(name)) for name in ("phenopacket", "hpo-terms", "pedigree", "variant-calls", "qc", "must-review", "truth")}
@@ -319,6 +320,7 @@ class Prepared:
     hpo_release: str
     proband_sex: str
     variants: list[dict]  # parsed keys
+    designed: dict | None = None  # origin "designed": what the gene, HPO and gnomAD checks found
 
 
 def _vcf_contig(contig: str) -> str:
@@ -558,7 +560,8 @@ def build_case(prepared: Prepared, template: Template, defaults: dict, seed: int
             "template_vcf": template.name,
             "source_paper": case.get("source_paper"),
             "gene_first_disease_report": case.get("gene_first_disease_report"),
-            "note": (case.get("note") or f"Synthetic case built by {SKILL_NAME} {VERSION}; pattern {pattern}.") + _background_note(template, prepared.proband_sex),
+            "note": (case.get("note") or f"Synthetic case built by {SKILL_NAME} {VERSION}; pattern {pattern}.") + _background_note(template, prepared.proband_sex)
+            + (prepared.designed["note"] if prepared.designed else ""),
         },
         "producer": {"skill": SKILL_NAME, "version": VERSION},
     }
@@ -582,6 +585,7 @@ def build_case(prepared: Prepared, template: Template, defaults: dict, seed: int
         "n_excluded_terms": len(excluded),
         "template_records_replaced": replaced,
         "files": sorted(p.name for p in case_dir.iterdir()),
+        **({"designed": {k: prepared.designed[k] for k in ("gene", "gnomad")}} if prepared.designed else {}),
     }
 
 
@@ -734,7 +738,8 @@ def verify_output(output_dir: Path) -> list[str]:
 # ------------------------------------------------------------------- build
 
 
-def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, template_vcf: Path | None = None, template_ped: Path | None = None, config: Path | None = None, reference: Path | None = None, argv_record: list | None = None) -> dict:
+def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, template_vcf: Path | None = None, template_ped: Path | None = None, config: Path | None = None, reference: Path | None = None,
+          gene_annotation: Path | None = None, hpo_obo: Path | None = None, gnomad: Path | None = None, argv_record: list | None = None) -> dict:
     """Build every case of the plan under ``output_dir/cases`` and write the report,
     result.json and the reproducibility bundle. Checks every case before writing any."""
     output_dir = Path(output_dir)
@@ -743,6 +748,7 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
     fasta = _fasta(plan.reference)
     template = read_template(plan.template_vcf, plan.template_ped)
     prepared = [prepare_case(case, template, defaults, fasta) for case in plan.cases]
+    designed_inputs = _check_designed(prepared, fasta, gene_annotation, hpo_obo, gnomad)
     cases_dir = output_dir / "cases"
     if cases_dir.exists() and any(cases_dir.iterdir()):
         raise BuildError(f"{output_dir.name}/cases already holds cases; choose an empty output folder")
@@ -750,6 +756,9 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
     summaries = [build_case(p, template, defaults, plan.seed, cases_dir / p.case["case_id"]) for p in prepared]
 
     report = _report(plan, template, summaries)
+    if designed_inputs:
+        report = report.replace("\n## Background", "\n" + "\n".join(_designed_section(designed_inputs, summaries)) + "\n## Background", 1) \
+            if "\n## Background" in report else report.rstrip("\n") + "\n\n" + "\n".join(_designed_section(designed_inputs, summaries))
     (output_dir / "report.md").write_bytes(report.encode("utf-8"))
     summary = {
         "n_cases": len(summaries),
@@ -772,6 +781,8 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
                               "parents": "simulated by Mendelian transmission", "seed": template.background.get("Seed")}
     if fasta is not None:
         data["reference"] = {"name": fasta.path.name, "fai_sha256": cio.sha256_of(Path(str(fasta.path) + ".fai"))}
+    if designed_inputs:
+        data["designed"] = designed_inputs
     write_result_json(
         output_dir, SKILL_NAME, VERSION, summary, data,
         input_checksum=cio.sha256_of(plan.path),
@@ -779,6 +790,67 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
     )
     _reproducibility(output_dir, argv_record or ["--input", ReproPath(Path(plan_path).resolve()), "--output", ReproPath(output_dir, anchor="output_dir")])
     return {"summary": summary, "cases": summaries}
+
+
+def _check_designed(prepared: list, fasta, gene_annotation: Path | None, hpo_obo: Path | None, gnomad: Path | None) -> dict | None:
+    """For cases of origin "designed": the variant must lie in the named gene (GENCODE GTF), every
+    HPO term must be current with its ontology name (hp.obo), and REF must have been checked
+    against a reference. Fills Prepared.designed; raises BuildError listing every problem."""
+    designed = [p for p in prepared if p.case.get("origin") == "designed"]
+    if not designed:
+        return None
+    missing = [flag for flag, value in (("--gene-annotation", gene_annotation), ("--hpo-obo", hpo_obo)) if value is None]
+    if missing:
+        raise BuildError(f"designed cases ({', '.join(p.case['case_id'] for p in designed)}) need {' and '.join(missing)}")
+    if fasta is None:
+        raise BuildError("designed cases need a reference (--reference or the plan's reference_fasta): their REF must be checked against GRCh38")
+    try:
+        genes = des.read_genes(gene_annotation, ids={p.case["gene_id"] for p in designed if p.case["gene_id"].startswith("ENSG")},
+                               symbols={p.case["gene_symbol"] for p in designed})
+        onto = des.read_obo(hpo_obo)
+    except des.DesignError as error:
+        raise BuildError(str(error)) from error
+    gtf_name = Path(gene_annotation).name
+    problems = []
+    for p in designed:
+        cid = p.case["case_id"]
+        keys = [v["variant_key"] for v in p.variants]
+        gene_issues, gene = des.gene_problems(p.case["gene_id"], p.case["gene_symbol"], keys, genes)
+        problems += [f"{cid}: {m}" for m in gene_issues + des.hpo_problems(p.features, onto)]
+        if gene_issues:
+            continue
+        span = f"chr{gene.contig}:{gene.start}-{gene.end}"
+        freqs = [{"variant_key": k, **(des.gnomad_af(gnomad, k) if gnomad else {"status": "not_checked", "af": None, "file": None})} for k in keys]
+        hgnc = "" if p.case["gene_id"].startswith("ENSG") else f" The HGNC id {p.case['gene_id']} was not checked against the symbol."
+        p.designed = {
+            "gene": {"gene_id": gene.version_id, "name": gene.name, "span": span},
+            "gnomad": freqs,
+            "note": (f" Designed variant: chosen by the plan author, not a published variant; whether it would cause disease is not established."
+                     f" It lies in {gene.name} {gene.version_id} ({span}) in {gtf_name}; HPO terms checked against hp.obo {onto.version}.{hgnc}"),
+        }
+    if problems:
+        raise BuildError("designed cases do not pass their checks: " + "; ".join(problems))
+    result = {"gene_annotation": {"name": gtf_name, "sha256": cio.sha256_of(Path(gene_annotation))},
+              "hpo_obo": {"name": Path(hpo_obo).name, "version": onto.version, "sha256": cio.sha256_of(Path(hpo_obo))}}
+    if gnomad:
+        result["gnomad"] = {"folder": Path(gnomad).name}
+    return result
+
+
+def _designed_section(inputs: dict, summaries: list[dict]) -> list[str]:
+    lines = ["## Designed variants", "",
+             f"Chosen by the plan author in real genes; checked against {inputs['gene_annotation']['name']} (the variant lies in the gene) "
+             f"and hp.obo {inputs['hpo_obo']['version']} (current terms, with their names or EXACT synonyms). They are not published variants, "
+             "and nothing here says they would cause disease.", "",
+             "| Case | Gene | Gene span | Variant | gnomAD AF |", "|---|---|---|---|---|"]
+    for s in summaries:
+        d = s.get("designed")
+        if not d:
+            continue
+        for f in d["gnomad"]:
+            af = "not checked" if f["status"] == "not_checked" else ("absent" if f["af"] is None else f"{f['af']:g}")
+            lines.append(f"| {s['case_id']} | {d['gene']['name']} ({d['gene']['gene_id']}) | {d['gene']['span']} | {f['variant_key']} | {af} |")
+    return lines + [""]
 
 
 def _fasta(path: Path | None):
@@ -1004,6 +1076,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--make-background", action="store_true", help="make a template trio from a single-sample VCF (--input); parents simulated")
     parser.add_argument("--select-real", action="store_true", help="choose real published variants from a phenopacket-store release folder (--input) into a plan")
     parser.add_argument("--hpoa", type=Path, default=None, help="with --select-real: phenotype.hpoa of the pinned HPO release (inheritance modes)")
+    parser.add_argument("--gene-annotation", type=Path, default=None, help="GENCODE GTF (gzip): a designed case's variant must lie in its gene")
+    parser.add_argument("--hpo-obo", type=Path, default=None, help="hp.obo of the pinned HPO release: a designed case's terms must be current, with their names")
+    parser.add_argument("--gnomad", type=Path, default=None, help="folder of gnomAD sites VCFs (bgzip + tabix, one per chromosome): AF of each designed variant, reported only")
     parser.add_argument("--pubmed", type=Path, default=None, help="with --select-real: NCBI E-utilities esummary JSON for the PMIDs (publication dates)")
     return parser
 
@@ -1046,11 +1121,13 @@ def main(argv: list[str] | None = None) -> int:
         if plan is None:
             raise BuildError("give --input <plan.json> or --demo")
         record = ["--demo"] if args.demo else ["--input", ReproPath(Path(plan).resolve())]
-        for flag, value in (("--seed", args.seed), ("--template-vcf", args.template_vcf), ("--template-ped", args.template_ped), ("--config", args.config), ("--reference", args.reference)):
+        for flag, value in (("--seed", args.seed), ("--template-vcf", args.template_vcf), ("--template-ped", args.template_ped), ("--config", args.config), ("--reference", args.reference),
+                            ("--gene-annotation", args.gene_annotation), ("--hpo-obo", args.hpo_obo), ("--gnomad", args.gnomad)):
             if value is not None:
                 record += [flag, ReproPath(Path(value).resolve()) if isinstance(value, Path) else str(value)]
         record += ["--output", ReproPath(args.output, anchor="output_dir")]
-        result = build(plan, args.output, seed=args.seed, template_vcf=args.template_vcf, template_ped=args.template_ped, config=args.config, reference=args.reference, argv_record=record)
+        result = build(plan, args.output, seed=args.seed, template_vcf=args.template_vcf, template_ped=args.template_ped, config=args.config, reference=args.reference,
+                       gene_annotation=args.gene_annotation, hpo_obo=args.hpo_obo, gnomad=args.gnomad, argv_record=record)
     except BuildError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

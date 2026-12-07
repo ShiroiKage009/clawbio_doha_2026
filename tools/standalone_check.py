@@ -13,7 +13,8 @@ fails ends the check:
    can bundle other skills there); a string holding the absolute path of this checkout;
    a string naming another skill's folder (``skills/<other>``). Docstrings are not read.
 3. ``environment``: copies the folder to ``<tmp>/skills/<name>`` in a new temporary
-   directory outside the repository, and creates a virtual environment there with
+   directory outside the repository (in a git checkout only what git would commit:
+   tracked files and untracked ones that are not ignored), and creates a virtual environment there with
    ``uv``, holding the ``clawbio`` package of this checkout (a wheel built with the
    build hooks off, so no other skill is bundled) and the packages the frontmatter
    declares (``metadata.dependencies.packages`` and ``metadata.openclaw.install``
@@ -302,12 +303,41 @@ def _pytest_markers(repo: Path) -> str:
     return parser.get("pytest", "markers", fallback="").strip()
 
 
+def files_to_copy(skill_dir: Path) -> set[str] | None:
+    """The files of ``skill_dir`` that git would commit, relative to it, or None outside a git checkout.
+
+    Tracked files plus untracked ones that are not ignored, as they are on disk; a deleted file
+    is left out. An ignored file lives only on the builder's disk, and a test that needs it
+    passes here and fails on the merge (synthetic-case-builder 0.2.0, 7 December 2026).
+    """
+    proc = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."],
+                          cwd=skill_dir, capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    files = set()
+    for rel in proc.stdout.split("\0"):
+        parts = Path(rel).parts
+        if rel and (skill_dir / rel).is_file() and not set(parts) & set(_CACHE_DIRS) and not rel.endswith(".pyc"):
+            files.add(Path(rel).as_posix())
+    return files
+
+
+def _copy_skill(skill_dir: Path, copy: Path) -> None:
+    files = files_to_copy(skill_dir)
+    if files is None:
+        shutil.copytree(skill_dir, copy, ignore=shutil.ignore_patterns(*_CACHE_DIRS, "*.pyc"))
+        return
+    for rel in sorted(files):
+        (copy / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(skill_dir / rel, copy / rel)
+
+
 def build_environment(plan: Plan, work: Path, repo: Path, timeout: int) -> Path:
     uv = shutil.which("uv")
     if not uv:
         raise StepFailed("environment", "uv is not on PATH (https://docs.astral.sh/uv/)")
     copy = work / "skills" / plan.name
-    shutil.copytree(plan.skill_dir, copy, ignore=shutil.ignore_patterns(*_CACHE_DIRS, "*.pyc"))
+    _copy_skill(plan.skill_dir, copy)
     (work / "run").mkdir()
     markers = _pytest_markers(repo).replace("\n", "\n    ")
     (work / "pytest.ini").write_text(f"[pytest]\naddopts = --import-mode=importlib\nmarkers =\n    {markers}\n", encoding="utf-8")

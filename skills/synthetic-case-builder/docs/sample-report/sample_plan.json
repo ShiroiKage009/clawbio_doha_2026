@@ -1,0 +1,16 @@
+{
+  "plan_version": "1",
+  "note": "Sample case of the release documentation: one autosomal recessive homozygous case on the bundled synthetic template trio, with the bundled synthetic phenopacket 0004. FAKE4 and HGNC:99999904 are reserved example identifiers of contracts/index.json; the position is synthetic.",
+  "template_vcf": "../../demo/synthetic_template_trio.vcf",
+  "template_ped": "../../demo/synthetic_template_trio.ped",
+  "cases": [
+    {
+      "case_id": "SAMPLE-ARHOM",
+      "phenopacket": "../../demo/phenopackets/synthetic-pp-0004.json",
+      "pattern": "ar_hom",
+      "gene_id": "HGNC:99999904",
+      "gene_symbol": "FAKE4",
+      "variants": [{"variant_key": "12-2500000-G-A"}]
+    }
+  ]
+}

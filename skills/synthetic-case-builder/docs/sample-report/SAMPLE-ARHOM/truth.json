@@ -1,0 +1,52 @@
+{
+  "contract": "truth/1.0",
+  "case_id": "SAMPLE-ARHOM",
+  "seed": 20261206,
+  "genome_build": "GRCh38",
+  "planted": true,
+  "gene_id": "HGNC:99999904",
+  "gene_symbol": "FAKE4",
+  "moi": "AR",
+  "variants": [
+    {
+      "variant_key": "12-2500000-G-A",
+      "genotypes": {
+        "PROBAND": "1/1",
+        "MOTHER": "0/1",
+        "FATHER": "0/1"
+      },
+      "clinvar": {
+        "status": "not_checked",
+        "variation_id": null,
+        "classification": null,
+        "checked": null,
+        "release": null
+      }
+    }
+  ],
+  "hpo_terms": {
+    "observed": [
+      {
+        "id": "HP:0001250",
+        "label": "Seizure"
+      },
+      {
+        "id": "HP:0001363",
+        "label": "Craniosynostosis"
+      }
+    ],
+    "excluded": []
+  },
+  "rna_signal": null,
+  "source": {
+    "phenopacket_id": "synthetic-pp-0004",
+    "template_vcf": "synthetic_template_trio.vcf",
+    "source_paper": null,
+    "gene_first_disease_report": null,
+    "note": "Synthetic case built by synthetic-case-builder 0.3.0; pattern ar_hom."
+  },
+  "producer": {
+    "skill": "synthetic-case-builder",
+    "version": "0.3.0"
+  }
+}

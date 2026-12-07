@@ -24,6 +24,7 @@
           "case_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
           "phenopacket": {"description": "Phenopacket (GA4GH 2.0 JSON, the phenopacket/1.0 profile), relative to the plan file.", "type": "string", "minLength": 1},
           "pattern": {"enum": ["ad", "de_novo", "ar_hom", "ar_comp_het", "xr", "xd", "none"]},
+          "origin": {"description": "Where the planted variant comes from. 'designed': chosen by the plan author in a real gene; the build then needs --gene-annotation, --hpo-obo and a reference, and checks the variant lies in the gene and the terms are current. Left out: no such checks (synthetic and published cases).", "enum": ["designed"]},
           "gene_id": {"type": ["string", "null"], "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"},
           "gene_symbol": {"type": ["string", "null"], "pattern": "^\\S+$"},
           "variants": {

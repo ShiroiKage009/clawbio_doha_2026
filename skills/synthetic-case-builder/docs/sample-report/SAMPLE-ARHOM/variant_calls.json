@@ -1,0 +1,39 @@
+{
+  "contract": "variant-calls/0.9",
+  "case_id": "SAMPLE-ARHOM",
+  "genome_build": "GRCh38",
+  "contig_style": "chr",
+  "reference": {
+    "name": "not stated in the template VCF",
+    "sha256": null
+  },
+  "proband_id": "PROBAND",
+  "pedigree": {
+    "path": "family.ped",
+    "sha256": "104411d561331c8ceb0f4784fcafe49a9ed3dcbc48c78b097a3de48e7af597ef"
+  },
+  "files": [
+    {
+      "path": "calls.snv_indel.vcf",
+      "sha256": "4f8078a9ab3799e85c0847b08d53d7ddf89defb70a1e96830150eb13ee9b9eb5",
+      "variant_class": "snv_indel",
+      "selection": "research",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "deepvariant",
+        "synthetic-case-builder"
+      ],
+      "normalised": false,
+      "info_fields": [],
+      "format_fields": []
+    }
+  ],
+  "producer": {
+    "skill": "synthetic-case-builder",
+    "version": "0.3.0"
+  }
+}

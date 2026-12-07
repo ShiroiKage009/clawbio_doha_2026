@@ -1,0 +1,11 @@
+#contract=must-review/0.9
+case_id	sample_id	sample_role	call_type	status	gene_id	gene_symbol	locus	genome_build	contig	start	end	measure	values	value_intervals	locus_coverage	filters	tool_calls	catalogue_normal_max	catalogue_pathologic_min	reference_source	inheritance_mode	disease_label	tool	tool_version	source_file	detail
+SAMPLE-ARHOM	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+SAMPLE-ARHOM	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.

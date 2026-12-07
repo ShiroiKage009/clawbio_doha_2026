@@ -587,7 +587,8 @@ A skill's level-2 validation starts only when its downloads are verified. If the
 
 8. The level-2 validation (9.2) has run on the merged code. `skills/<name>/VALIDATION.md` records the command, the data and tool versions, the result and the limits, including any reduced route.
 9. `final-reviewer` has reviewed every skill that scores, grades or decides assessability (1, 3, 4, 7, 9, 10). Its findings are closed or listed as known limits.
-10. The commit is tagged `<name>-v<version>` (an annotated tag) and `BUILD_STATUS.md` is updated. If a backup remote is set, every branch and tag is pushed to it.
+10. A sample report of this version is committed with the skill's documentation (user, 7 December 2026; every skill, every release): the skill's report on its synthetic demo or a small synthetic case, rendered to PDF, with a test that fails while the current version has none or while it no longer matches a fresh run. Skills released before this rule get one at their next release.
+11. The commit is tagged `<name>-v<version>` (an annotated tag) and `BUILD_STATUS.md` is updated. If a backup remote is set, every branch and tag is pushed to it.
 
 **Contracts still at 0.9** (proposed 6 December 2026 in `contracts/README.md`; agreed by the user on 6 December 2026, which covers the contract changes it plans after a release). Skills 2, 3, 8 and 9 are not released while a 0.9 contract they write or rest on is unpromoted. Skills 10 and 12 may be released while `must-review` (10) or `qc`, `variant-calls` and `must-review` (12) are at 0.9. When such a contract is promoted, the promotion and patch releases of 10 and 12 land in one merge; the patched skills pass gates 1 and 2 again (skill 12 with its level-2 run), `final-reviewer` on Fable reviews the promotion, and skill 10's `VALIDATION.md` says its must-review block is unvalidated until then. A promotion reopens no other skill.
 

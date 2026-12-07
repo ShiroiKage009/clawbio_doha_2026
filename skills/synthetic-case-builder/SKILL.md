@@ -5,10 +5,11 @@ description: >-
   trio VCF with genotypes that fit AD, de novo, AR (homozygous or compound heterozygous), XR or
   XD in every family member, and writes the case's Phenopacket, HPO table, PED, VCF manifest, QC,
   must-review table and a truth.json naming the planted gene, variants and terms. The variant is
-  made up, or a real published one with its HPO terms from phenopacket-store, on a real GRCh38 background.
+  made up, a real published one with its HPO terms from phenopacket-store, or one the plan author
+  chose in a real gene (checked against GENCODE and hp.obo), on a real GRCh38 background.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -55,6 +56,12 @@ metadata:
       format:
         - json
       description: With --select-real, the unpacked release folder of phenopacket-store (pinned 0.1.27), with phenotype.hpoa of HPO v2025-05-06 (--hpoa) and optionally an E-utilities esummary JSON (--pubmed)
+      required: false
+    - name: gene_annotation
+      type: file
+      format:
+        - gtf.gz
+      description: For cases of origin designed, a GENCODE GTF (pinned v29) in which each chosen variant must lie in its named gene (--gene-annotation), with hp.obo of HPO v2025-05-06 (--hpo-obo) and optionally a folder of gnomAD sites VCFs (--gnomad)
       required: false
     - name: reference
       type: file
@@ -148,6 +155,7 @@ You are **Synthetic Case Builder**, a specialised ClawBio agent for test data. Y
 3. **Self-check**: every case is read back; the spiked genotypes must equal `truth.json` and follow the pattern's GENMOD model.
 4. **Reproducible**: the same seed, plan and template give byte-identical case files; a case does not depend on the order or presence of other cases.
 5. **Real-variant mode** (0.2.0): `--make-background` turns a single-sample GRCh38 VCF into a template trio (real proband calls, parents simulated by Mendelian transmission); `--select-real` picks published causal variants, their HPO terms and paper from a pinned phenopacket-store release into a plan, checking each against the GRCh38 FASTA; the ordinary build then plants them. Synthetic mode is unchanged: its case files equal 0.1.0's apart from the version string.
+6. **Designed variants** (0.3.0): a plan case with `"origin": "designed"` plants a variant the plan author chose in a real gene. Before anything is written the build checks that it lies in the named gene in a GENCODE GTF, that its REF matches the reference, and that every HPO term is current in the pinned hp.obo with its name or an EXACT synonym; it reports the allele's gnomAD frequency. Nothing checks what the variant does.
 
 ## Scope
 
@@ -187,6 +195,8 @@ Optional per case: `clinvar` per variant (as truth/1.0; default `not_checked`), 
 
 `--verify --input <output folder>` repeats step 6 on an earlier run and writes nothing.
 
+Designed cases (plan `"origin": "designed"`) add to step 3 (prescriptive): the build needs `--gene-annotation`, `--hpo-obo` and a reference. An Ensembl `gene_id` picks the gene and its GTF name must be `gene_symbol`; an HGNC id picks it by symbol, which must name one gene (an HGNC id is not checked against its symbol offline). Every variant's REF span must overlap a gene line of that gene on the variant's contig (1-based, inclusive). Every term must be a current primary id in hp.obo and carry its name or an EXACT synonym. With `--gnomad`, the AF of exactly the planted allele is reported, never used to refuse. The truth note says the variant is designed, not published, and names the gene span and the files.
+
 Real-variant mode adds two preparation steps before step 1 (both prescriptive):
 
 8. **Background** (`--make-background --input single.vcf.gz`): keep chr1-22 and chrX records with FILTER `.`/PASS, every allele called, an ALT in the sample, sequence alleles only (spanning-deletion `*` records are dropped) and a ploidy that fits; read the sample's sex from its non-PAR chrX calls (`background_male_haploid_x_share`); simulate each parent's genotype from sha256(seed|CHROM|POS|REF|ALT): one proband allele from each parent, the other parental allele REF; a male's non-PAR X allele from the mother. Write `background_trio.vcf.gz` (FORMAT GT only, a `##scb_background` header line), `background_trio.ped`, `background.json` with the counts dropped per reason.
@@ -213,6 +223,11 @@ python skills/synthetic-case-builder/synthetic_case_builder.py --select-real \
   --template-vcf <bg>/background_trio.vcf.gz --template-ped <bg>/background_trio.ped \
   --reference Homo_sapiens_assembly38.fasta --output <sel>
 python skills/synthetic-case-builder/synthetic_case_builder.py --input <sel>/real_plan.json --output <cases>
+
+# designed variants (plan cases with "origin": "designed")
+python skills/synthetic-case-builder/synthetic_case_builder.py --input designed_plan.json --output <cases> \
+  --reference Homo_sapiens_assembly38.fasta --gene-annotation gencode.v29.annotation.gtf.gz \
+  --hpo-obo hp.obo [--gnomad <gnomad v4.1 genomes vcf folder>]
 ```
 
 ## Demo
@@ -300,6 +315,10 @@ output_directory/
 - `jsonschema` >= 4.26.0; validation of the plan and of every contract file
 - `clawbio` (this repository); reproducibility bundle and result.json
 
+**Optional**:
+- `reportlab` >= 5.1.0, < 6 (extra `synthetic-case-builder`); only for the release sample report in `docs/sample-report/`, never for building cases
+- `tabix` (htslib), only with `--gnomad`, to read the planted allele's gnomAD frequency
+
 No network access: the real-variant inputs (phenopacket-store release, phenotype.hpoa, an esummary JSON, the FASTA) are files fetched beforehand. Contract versions written: phenopacket/1.0, hpo-terms/1.0, pedigree/1.0, truth/1.0, and the provisional **variant-calls/0.9, qc/0.9, must-review/0.9**, which are rebuilt when those contracts are promoted (contracts/README.md, "Provisional contracts and releases").
 
 ## Gotchas
@@ -310,13 +329,16 @@ No network access: the real-variant inputs (phenopacket-store release, phenotype
 - **You will want to put an X-linked variant anywhere on chrX. Do not.** Positions inside the GRCh38 PAR intervals are refused, because X-linked genotypes do not hold there. On a template whose contigs are cut test regions (the raredisease test profile's chrX has 35001 bases), positions are not genomic: keep X positions below 10000 there, as `examples/level2_plan.json` does.
 - **You will want to read `must_review.tsv` as "nothing found". Do not.** Every row is `not_assessed`: there are no reads, so no repeat, SMN1 or mitochondrial caller ran.
 - **You will want to use these VCFs for a blind agent-reading test. Do not.** A spiked record has an empty INFO column and missing PL, so it stands out to anyone reading the file. Tools such as Exomiser score genotypes and annotation, not INFO provenance.
-- **You will want to trust REF.** The builder has no reference sequence: it checks a key's format and parsimony, not that REF matches GRCh38. Take REF from the source record. A template record overlapping a spike is replaced and counted in `template_records_replaced`.
+- **You will want to trust REF.** Without `--reference` the builder checks a key's format and parsimony, not that REF matches GRCh38 (designed cases always need a reference). Take REF from the source record. A template record overlapping a spike is replaced and counted in `template_records_replaced`.
 - **You will want to call a real-variant case a patient. Do not.** Each record is a published patient from phenopacket-store, not a patient of this project. The case plants the published gene, variant and terms in a family the builder made up: the parents' genotypes, whether the variant is de novo or inherited, and which parent is affected are the builder's choice, not the paper's.
 - **You will want to trust the background trio as a family. Do not.** Only the proband's calls are real (HG002). The parents are simulated, carry REF beside each transmitted allele, and have no variants of their own; the background has no de novo calls. A trio-aware tool finds filtering easier than on a real trio.
 - **You will want to ignore the proband's sex. Check it.** The background proband is male. A female case gets a PED and phenopacket that say female while its background chrX calls are hemizygous; truth.json and the report name these cases. `xr` needs a male record; `xd` takes a hemizygous male or a heterozygous female record.
 - **You will want to take any phenopacket-store variant. Check its build and REF.** Only hg38/GRCh38 VCF records are read; give `--reference` so REF is compared with GRCh38 and indels must be left-aligned, or a wrong record plants a variant no caller would write.
 - **You will want to hand `real_plan.json`, `selection.tsv` or the selection report to the tool under test. Do not.** They name gene, variant, disease and paper. Give the tool the case folder's files only.
 - **You will want to drop an awkward selected gene. Do not.** Selection is a seeded rank, not a choice; removing a hard case (such as the non-coding RNU4-2) biases the benchmark. Change the seed or the quotas and record why.
+- **You will want to call a designed variant pathogenic. Do not.** The checks say it lies in the gene with a correct REF, not that it changes the protein: a position inside a gene's span can be intronic. truth.json names it as the answer to find because the plan says so; its note says it is designed and not published.
+- **You will want to copy labels from a phenopacket-store record into a designed case. Check them.** Records were curated against a newer HPO release than the pinned hp.obo 2025-05-06: four of 487 terms in the 0.2.0 selection carry labels the pinned release does not know ("Moderate intellectual disability" for HP:0002342, named "Intellectual disability, moderate" in 2025-05-06). The build refuses them; use the pinned name.
+- **You will want to give a designed case an HGNC id and trust it. Do not.** GENCODE has no HGNC ids, so the build checks the symbol, not the id. Give the Ensembl id when the symbol could be ambiguous; the truth note says when the HGNC id was not checked.
 - **Renaming a case changes it.** The case seed is sha256(seed|case_id), so a new `case_id` draws new carrier choices and depths; reordering or removing other cases changes nothing.
 
 ## Safety
@@ -352,6 +374,7 @@ Files only; no skill calls another (PLAN.md 5.1, 6.4).
 ## Maintenance
 
 - **Review cadence**: when any of the seven contracts changes version, and at each promotion of variant-calls, qc or must-review to 1.0 (patch release, level-2 run again).
+- **Sample report at each release** (user, 7 December 2026): `docs/sample-report/` holds one synthetic case (`SAMPLE-ARHOM`, from `sample_plan.json` and the bundled demo files) and `sample-case-report-v<version>.pdf`. Before a release, regenerate them with `uv run --extra synthetic-case-builder python skills/synthetic-case-builder/docs/sample-report/make_sample_report.py --output skills/synthetic-case-builder/docs/sample-report`. `tests/test_make_sample_report.py` fails while the current version has no report or the case no longer matches the builder.
 - **Staleness signals**: a new phenopacket-store release or HPO annotation release (pins in `scb_defaults.json`); a new GIAB benchmark or a real public trio VCF that would replace the simulated parents; a new GENMOD release changing its model conditions; a new nf-core/raredisease output layout; a new HPO release (demo terms were checked in v2026-09-01).
 - **Deprecation**: if PhEval gains trio-aware spiking with the same contracts, archive this skill to `skills/_deprecated/` with a note.
 

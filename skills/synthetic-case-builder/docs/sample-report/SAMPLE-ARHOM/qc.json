@@ -1,0 +1,200 @@
+{
+  "contract": "qc/0.9",
+  "case_id": "SAMPLE-ARHOM",
+  "genome_build": "GRCh38",
+  "samples": [
+    "PROBAND",
+    "MOTHER",
+    "FATHER"
+  ],
+  "overall_status": "pass",
+  "checks": [
+    {
+      "check": "sex",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "synthetic: sex set by construction",
+      "value": "male",
+      "expected": "male",
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "sex",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: sex set by construction",
+      "value": "female",
+      "expected": "female",
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "sex",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: sex set by construction",
+      "value": "male",
+      "expected": "male",
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "PROBAND",
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: relatedness set by construction",
+      "value": 0.5,
+      "expected": 0.5,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "PROBAND",
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: relatedness set by construction",
+      "value": 0.5,
+      "expected": 0.5,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "MOTHER",
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: relatedness set by construction",
+      "value": 0.0,
+      "expected": 0.0,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "synthetic: contamination set by construction",
+      "value": 0.0,
+      "expected": null,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: contamination set by construction",
+      "value": 0.0,
+      "expected": null,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: contamination set by construction",
+      "value": 0.0,
+      "expected": null,
+      "region": null,
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "synthetic: mean coverage set by construction",
+      "value": 30.0,
+      "expected": null,
+      "region": "total",
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: mean coverage set by construction",
+      "value": 30.0,
+      "expected": null,
+      "region": "total",
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "synthetic: mean coverage set by construction",
+      "value": 30.0,
+      "expected": null,
+      "region": "total",
+      "tool": "synthetic-case-builder",
+      "tool_version": "0.3.0",
+      "source_file": null,
+      "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
+    }
+  ],
+  "producer": {
+    "skill": "synthetic-case-builder",
+    "version": "0.3.0"
+  }
+}
