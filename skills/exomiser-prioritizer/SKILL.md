@@ -240,7 +240,7 @@ output_dir/
 
 ## Dependencies
 
-**Required**: Python 3.12+, `jsonschema`, `pyyaml`. **For a run**: Java 21+ (exomiser-cli-15.1.0 README), Exomiser CLI 15.1.0 and its data release 2512 (phenotype, hg38; hg19 for the bundled examples), about 12 GB of memory. `--demo` and `--parse` need neither Java nor the data.
+**Required**: Python 3.12+, `jsonschema`, `pyyaml`. **For the release sample report only**: `reportlab` >= 5.1.0, < 6 (extra `exomiser-prioritizer`), never for a run or a parse. **For a run**: Java 21+ (exomiser-cli-15.1.0 README), Exomiser CLI 15.1.0 and its data release 2512 (phenotype, hg38; hg19 for the bundled examples), about 12 GB of memory. `--demo` and `--parse` need neither Java nor the data.
 
 ## Gotchas
 
@@ -288,6 +288,7 @@ Files only; no skill imports or calls another (PLAN.md 5.1, 6.4).
 ## Maintenance
 
 - **Review cadence**: at each new Exomiser release or data release, and when base-scores or candidates change version.
+- **Sample report at each release** (user, 7 December 2026; PLAN.md 11.3 gate 2 item 10): `docs/sample-report/` holds the demo's text outputs (`demo_output/`, masked as the demo snapshot masks them) and `sample-report-v<version>.pdf` rendered from them. Before a release, regenerate both with `uv run --extra exomiser-prioritizer python skills/exomiser-prioritizer/docs/sample-report/make_sample_report.py --output skills/exomiser-prioritizer/docs/sample-report`. `tests/test_make_sample_report.py` fails while the current version has no PDF, while `demo_output/` differs from a fresh demo, or (with reportlab 5.1.0) while the PDF is not the rendering of `demo_output/`.
 - **Staleness signals**: a log line the parser reads changes wording; a new column in genes.tsv or variants.tsv; a data release not in `release_dates`; Exomiser accepting Phenopacket version 2 (then the version 1 copy can go).
 - **Deprecation**: if a later Exomiser writes contract files itself, archive this skill to `skills/_deprecated/` with a note.
 

@@ -1,4 +1,4 @@
 #contract=hpo-terms/1.0
 case_id	subject	relative	hpo_id	hpo_label	status	quote	quote_start	quote_end	report_sha256	hpo_release	producer_skill	producer_version	model	effort
-SAMPLE-ARHOM	proband		HP:0001250	Seizure	observed					2026-09-01	synthetic-case-builder	0.3.0		
-SAMPLE-ARHOM	proband		HP:0001363	Craniosynostosis	observed					2026-09-01	synthetic-case-builder	0.3.0		
+SAMPLE-ARHOM	proband		HP:0001250	Seizure	observed					2026-09-01	synthetic-case-builder	0.3.1		
+SAMPLE-ARHOM	proband		HP:0001363	Craniosynostosis	observed					2026-09-01	synthetic-case-builder	0.3.1		

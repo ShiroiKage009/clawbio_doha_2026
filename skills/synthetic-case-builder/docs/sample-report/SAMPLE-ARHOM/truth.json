@@ -43,10 +43,10 @@
     "template_vcf": "synthetic_template_trio.vcf",
     "source_paper": null,
     "gene_first_disease_report": null,
-    "note": "Synthetic case built by synthetic-case-builder 0.3.0; pattern ar_hom."
+    "note": "Synthetic case built by synthetic-case-builder 0.3.1; pattern ar_hom."
   },
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }

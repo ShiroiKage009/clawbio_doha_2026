@@ -1,0 +1,202 @@
+{
+  "skill": "exomiser-prioritizer",
+  "version": "0.1.1",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:dca6029281937885ce9ea1c46e8423b697cd471081fa2973f16b81afd5d96917",
+  "datasets": [
+    {
+      "namespace": "clawbio",
+      "name": "skills/exomiser-prioritizer/demo/exomiser_output",
+      "version": "0.1.1"
+    }
+  ],
+  "summary": {
+    "mode": "demo",
+    "n_base_rows": 9,
+    "n_genes": 8,
+    "n_candidate_rows": 10,
+    "n_shortlisted_genes": 8,
+    "top_genes": [
+      "FAKE1",
+      "FAKE2",
+      "FAKE3",
+      "FAKE-CLONE.4",
+      "FAKE2",
+      "FAKE5",
+      "FAKE6",
+      "FAKE8",
+      "FAKE7"
+    ],
+    "hiphive_sources": [
+      "human",
+      "mouse",
+      "fish",
+      "ppi"
+    ],
+    "hiphive_default": true,
+    "exomiser_version": "15.1.0",
+    "genome_build": "GRCh38",
+    "rs_id_not_dbsnp": {
+      "n_rows": 0,
+      "n_dbvar": 0,
+      "n_other": 0,
+      "by_prefix": {}
+    },
+    "contracts": {
+      "base_scores": "base-scores/1.0",
+      "candidates": "candidates/1.0"
+    },
+    "warnings": [
+      "FAKE7: mode ANY (no inheritance mode applied); its scores are the four decimals of genes.tsv, as the JSON holds no ANY entry"
+    ]
+  },
+  "data": {
+    "exomiser_output": {
+      "prefix": "demo-trio",
+      "files": [
+        "demo-trio.genes.tsv",
+        "demo-trio.jsonl",
+        "demo-trio.log",
+        "demo-trio.variants.tsv"
+      ]
+    },
+    "releases": {
+      "exomiser_version": "15.1.0",
+      "genome_build": "GRCh38",
+      "genome_data_release": "2512",
+      "clinvar_data_release": "2512",
+      "phenotype_data_release": "2512",
+      "clinvar_data_date": "2025-12-04",
+      "phenotype_data_date": "2025-11-06",
+      "phenotype_data_date_for_release": "2512",
+      "phenotype_data_date_source": "Entry date of 2512_phenotype/2512_phenotype.mv.db in 2512_phenotype.zip (<TIMESTAMP>), from 'unzip -l' of the archive fetched from data.monarchinitiative.org/exomiser/data/, read 2026-12-06. The phenotype database cannot hold data newer than the day it was written. The archive's folder entry is dated 2025-12-04; the bundled hp.obo says data-version hp/releases/2025-05-06."
+    },
+    "log": {
+      "assembly": "hg38",
+      "proband": "PROBAND",
+      "proband_index": 2,
+      "n_samples": 3,
+      "inheritance_filter": true,
+      "omim_prioritiser": true,
+      "hiphive_flags": {
+        "human": true,
+        "mouse": true,
+        "fish": true,
+        "ppi": true
+      },
+      "analysed_genes": 8,
+      "analysed_variants": 11
+    },
+    "shortlisted_gene_ids": [
+      "ENSG99999999904",
+      "HGNC:99999901",
+      "HGNC:99999902",
+      "HGNC:99999903",
+      "HGNC:99999905",
+      "HGNC:99999906",
+      "HGNC:99999907",
+      "HGNC:99999908"
+    ],
+    "settings": {
+      "exomiser_version": "15.1.0",
+      "data_version": "2512",
+      "java_min_major": 21,
+      "java_xmx": "12g",
+      "required_data_files": {
+        "phenotype": [
+          "{v}_phenotype/{v}_phenotype.mv.db",
+          "{v}_phenotype/hp.obo",
+          "{v}_phenotype/rw_string_10.mv"
+        ],
+        "assembly": [
+          "{v}_{a}/{v}_{a}_variants.mv.db",
+          "{v}_{a}/{v}_{a}_genome.mv.db",
+          "{v}_{a}/{v}_{a}_clinvar.mv.db",
+          "{v}_{a}/{v}_{a}_transcripts_ensembl.ser"
+        ]
+      },
+      "release_dates": {
+        "phenotype": {
+          "2512": {
+            "date": "2025-11-06",
+            "source": "Entry date of 2512_phenotype/2512_phenotype.mv.db in 2512_phenotype.zip (<TIMESTAMP>), from 'unzip -l' of the archive fetched from data.monarchinitiative.org/exomiser/data/, read 2026-12-06. The phenotype database cannot hold data newer than the day it was written. The archive's folder entry is dated 2025-12-04; the bundled hp.obo says data-version hp/releases/2025-05-06."
+          }
+        },
+        "clinvar": {
+          "hg38": {
+            "2512": {
+              "date": "2025-12-04",
+              "source": "Entry date of 2512_hg38/2512_hg38_clinvar.mv.db in 2512_hg38.zip (<TIMESTAMP>), from 'unzip -l', read 2026-12-06."
+            }
+          },
+          "hg19": {
+            "2512": {
+              "date": "2025-12-04",
+              "source": "Entry date of 2512_hg19/2512_hg19_clinvar.mv.db in 2512_hg19.zip (<TIMESTAMP>), from 'unzip -l', read 2026-12-06."
+            }
+          }
+        }
+      },
+      "analysis": {
+        "analysisMode": "PASS_ONLY",
+        "inheritanceModes": {
+          "AUTOSOMAL_DOMINANT": 0.1,
+          "AUTOSOMAL_RECESSIVE_HOM_ALT": 0.1,
+          "AUTOSOMAL_RECESSIVE_COMP_HET": 2.0,
+          "X_DOMINANT": 0.1,
+          "X_RECESSIVE_HOM_ALT": 0.1,
+          "X_RECESSIVE_COMP_HET": 2.0,
+          "MITOCHONDRIAL": 0.2
+        },
+        "frequencySources": [
+          "UK10K",
+          "GNOMAD_E_AFR",
+          "GNOMAD_E_AMR",
+          "GNOMAD_E_EAS",
+          "GNOMAD_E_NFE",
+          "GNOMAD_E_SAS",
+          "GNOMAD_G_AFR",
+          "GNOMAD_G_AMR",
+          "GNOMAD_G_EAS",
+          "GNOMAD_G_NFE",
+          "GNOMAD_G_SAS"
+        ],
+        "pathogenicitySources": [
+          "REVEL",
+          "MVP",
+          "ALPHA_MISSENSE",
+          "SPLICE_AI"
+        ],
+        "variantEffectFilterRemove": [
+          "FIVE_PRIME_UTR_EXON_VARIANT",
+          "FIVE_PRIME_UTR_INTRON_VARIANT",
+          "THREE_PRIME_UTR_EXON_VARIANT",
+          "THREE_PRIME_UTR_INTRON_VARIANT",
+          "NON_CODING_TRANSCRIPT_EXON_VARIANT",
+          "NON_CODING_TRANSCRIPT_INTRON_VARIANT",
+          "CODING_TRANSCRIPT_INTRON_VARIANT",
+          "UPSTREAM_GENE_VARIANT",
+          "DOWNSTREAM_GENE_VARIANT",
+          "INTERGENIC_VARIANT",
+          "REGULATORY_REGION_VARIANT"
+        ],
+        "maxFrequency": 2.0,
+        "keepNonPathogenic": true
+      },
+      "hiphive_run_params": "",
+      "variant_class": "snv_indel",
+      "vcf_selection": "research",
+      "shortlist_top_genes": 10,
+      "qc_refuse_status": [
+        "fail"
+      ],
+      "tsv_json_tolerance": 5.0001e-05,
+      "spliceai_source": "Exomiser {version}, data {release}: variants.tsv ALL_PATH entry SPLICE_AI",
+      "dbvar_id_prefixes": [
+        "nsv",
+        "esv"
+      ],
+      "demo_case_id": "DEMO-TRIO"
+    }
+  }
+}

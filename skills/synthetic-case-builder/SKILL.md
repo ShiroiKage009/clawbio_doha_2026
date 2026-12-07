@@ -9,7 +9,7 @@ description: >-
   chose in a real gene (checked against GENCODE and hp.obo), on a real GRCh38 background.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -375,6 +375,7 @@ Files only; no skill calls another (PLAN.md 5.1, 6.4).
 
 - **Review cadence**: when any of the seven contracts changes version, and at each promotion of variant-calls, qc or must-review to 1.0 (patch release, level-2 run again).
 - **Sample report at each release** (user, 7 December 2026): `docs/sample-report/` holds one synthetic case (`SAMPLE-ARHOM`, from `sample_plan.json` and the bundled demo files) and `sample-case-report-v<version>.pdf`. Before a release, regenerate them with `uv run --extra synthetic-case-builder python skills/synthetic-case-builder/docs/sample-report/make_sample_report.py --output skills/synthetic-case-builder/docs/sample-report`. `tests/test_make_sample_report.py` fails while the current version has no report or the case no longer matches the builder.
+- **Designed-case report** (user, 7 December 2026): `docs/sample-report/make_designed_report.py --run <run> --output <pdf>` prints the designed cases of one run: part 1 is what a tool under test receives, part 2 the answer key. At each release, render it from the level-2 designed run into that run's folder; it reads real-background calls, so the PDF stays outside the repository.
 - **Staleness signals**: a new phenopacket-store release or HPO annotation release (pins in `scb_defaults.json`); a new GIAB benchmark or a real public trio VCF that would replace the simulated parents; a new GENMOD release changing its model conditions; a new nf-core/raredisease output layout; a new HPO release (demo terms were checked in v2026-09-01).
 - **Deprecation**: if PhEval gains trio-aware spiking with the same contracts, archive this skill to `skills/_deprecated/` with a note.
 

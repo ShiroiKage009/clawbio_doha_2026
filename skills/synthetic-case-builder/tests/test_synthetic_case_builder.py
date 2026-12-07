@@ -483,21 +483,21 @@ DEMO-COMPHET	FATHER	0	0	1	1
 """, 'cases/DEMO-COMPHET/hpo_terms.tsv': """\
 #contract=hpo-terms/1.0
 case_id	subject	relative	hpo_id	hpo_label	status	quote	quote_start	quote_end	report_sha256	hpo_release	producer_skill	producer_version	model	effort
-DEMO-COMPHET	proband		HP:0000316	Hypertelorism	excluded					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-COMPHET	proband		HP:0000486	Strabismus	observed					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-COMPHET	proband		HP:0001250	Seizure	observed					2026-09-01	synthetic-case-builder	0.3.0		
+DEMO-COMPHET	proband		HP:0000316	Hypertelorism	excluded					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-COMPHET	proband		HP:0000486	Strabismus	observed					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-COMPHET	proband		HP:0001250	Seizure	observed					2026-09-01	synthetic-case-builder	0.3.1		
 """, 'cases/DEMO-COMPHET/must_review.tsv': """\
 #contract=must-review/0.9
 case_id	sample_id	sample_role	call_type	status	gene_id	gene_symbol	locus	genome_build	contig	start	end	measure	values	value_intervals	locus_coverage	filters	tool_calls	catalogue_normal_max	catalogue_pathologic_min	reference_source	inheritance_mode	disease_label	tool	tool_version	source_file	detail
-DEMO-COMPHET	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
 """, 'cases/DEMO-COMPHET/phenopacket.json': """\
 {
   "id": "DEMO-COMPHET",
@@ -528,7 +528,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
   ],
   "metaData": {
     "created": "<TIMESTAMP>",
-    "createdBy": "synthetic-case-builder 0.3.0",
+    "createdBy": "synthetic-case-builder 0.3.1",
     "resources": [
       {
         "id": "hp",
@@ -565,7 +565,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": "female",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -580,7 +580,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": "female",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -595,7 +595,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": "male",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -611,7 +611,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -627,7 +627,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -643,7 +643,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": 0.0,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -658,7 +658,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -673,7 +673,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -688,7 +688,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -703,7 +703,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -718,7 +718,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -733,14 +733,14 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     }
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-COMPHET/truth.json': """\
@@ -809,11 +809,11 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
     "template_vcf": "synthetic_template_trio.vcf",
     "source_paper": null,
     "gene_first_disease_report": null,
-    "note": "Synthetic case built by synthetic-case-builder 0.3.0; pattern ar_comp_het."
+    "note": "Synthetic case built by synthetic-case-builder 0.3.1; pattern ar_comp_het."
   },
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-COMPHET/variant_calls.json': """\
@@ -853,7 +853,7 @@ DEMO-COMPHET	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38						
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-DENOVO/calls.snv_indel.vcf': """\
@@ -938,21 +938,21 @@ DEMO-DENOVO	FATHER	0	0	1	1
 """, 'cases/DEMO-DENOVO/hpo_terms.tsv': """\
 #contract=hpo-terms/1.0
 case_id	subject	relative	hpo_id	hpo_label	status	quote	quote_start	quote_end	report_sha256	hpo_release	producer_skill	producer_version	model	effort
-DEMO-DENOVO	proband		HP:0001159	Syndactyly	observed					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-DENOVO	proband		HP:0001250	Seizure	excluded					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-DENOVO	proband		HP:0001363	Craniosynostosis	observed					2026-09-01	synthetic-case-builder	0.3.0		
+DEMO-DENOVO	proband		HP:0001159	Syndactyly	observed					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-DENOVO	proband		HP:0001250	Seizure	excluded					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-DENOVO	proband		HP:0001363	Craniosynostosis	observed					2026-09-01	synthetic-case-builder	0.3.1		
 """, 'cases/DEMO-DENOVO/must_review.tsv': """\
 #contract=must-review/0.9
 case_id	sample_id	sample_role	call_type	status	gene_id	gene_symbol	locus	genome_build	contig	start	end	measure	values	value_intervals	locus_coverage	filters	tool_calls	catalogue_normal_max	catalogue_pathologic_min	reference_source	inheritance_mode	disease_label	tool	tool_version	source_file	detail
-DEMO-DENOVO	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
 """, 'cases/DEMO-DENOVO/phenopacket.json': """\
 {
   "id": "DEMO-DENOVO",
@@ -983,7 +983,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
   ],
   "metaData": {
     "created": "<TIMESTAMP>",
-    "createdBy": "synthetic-case-builder 0.3.0",
+    "createdBy": "synthetic-case-builder 0.3.1",
     "resources": [
       {
         "id": "hp",
@@ -1020,7 +1020,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": "female",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1035,7 +1035,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": "female",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1050,7 +1050,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": "male",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1066,7 +1066,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1082,7 +1082,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1098,7 +1098,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": 0.0,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1113,7 +1113,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1128,7 +1128,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1143,7 +1143,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1158,7 +1158,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1173,7 +1173,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1188,14 +1188,14 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     }
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-DENOVO/truth.json': """\
@@ -1249,11 +1249,11 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
     "template_vcf": "synthetic_template_trio.vcf",
     "source_paper": null,
     "gene_first_disease_report": null,
-    "note": "Synthetic case built by synthetic-case-builder 0.3.0; pattern de_novo."
+    "note": "Synthetic case built by synthetic-case-builder 0.3.1; pattern de_novo."
   },
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-DENOVO/variant_calls.json': """\
@@ -1293,7 +1293,7 @@ DEMO-DENOVO	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38							
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-XR/calls.snv_indel.vcf': """\
@@ -1378,21 +1378,21 @@ DEMO-XR	FATHER	0	0	1	1
 """, 'cases/DEMO-XR/hpo_terms.tsv': """\
 #contract=hpo-terms/1.0
 case_id	subject	relative	hpo_id	hpo_label	status	quote	quote_start	quote_end	report_sha256	hpo_release	producer_skill	producer_version	model	effort
-DEMO-XR	proband		HP:0000316	Hypertelorism	observed					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-XR	proband		HP:0000486	Strabismus	observed					2026-09-01	synthetic-case-builder	0.3.0		
-DEMO-XR	proband		HP:0001159	Syndactyly	excluded					2026-09-01	synthetic-case-builder	0.3.0		
+DEMO-XR	proband		HP:0000316	Hypertelorism	observed					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-XR	proband		HP:0000486	Strabismus	observed					2026-09-01	synthetic-case-builder	0.3.1		
+DEMO-XR	proband		HP:0001159	Syndactyly	excluded					2026-09-01	synthetic-case-builder	0.3.1		
 """, 'cases/DEMO-XR/must_review.tsv': """\
 #contract=must-review/0.9
 case_id	sample_id	sample_role	call_type	status	gene_id	gene_symbol	locus	genome_build	contig	start	end	measure	values	value_intervals	locus_coverage	filters	tool_calls	catalogue_normal_max	catalogue_pathologic_min	reference_source	inheritance_mode	disease_label	tool	tool_version	source_file	detail
-DEMO-XR	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
-DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.0		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	PROBAND	proband	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	PROBAND	proband	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	PROBAND	proband	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	MOTHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	MOTHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	MOTHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	FATHER	relative	repeat_expansion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	FATHER	relative	smn1_copy_number	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
+DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38															synthetic-case-builder	0.3.1		Synthetic case built from a template VCF without reads: no caller ran for this call type. Not a normal result.
 """, 'cases/DEMO-XR/phenopacket.json': """\
 {
   "id": "DEMO-XR",
@@ -1423,7 +1423,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
   ],
   "metaData": {
     "created": "<TIMESTAMP>",
-    "createdBy": "synthetic-case-builder 0.3.0",
+    "createdBy": "synthetic-case-builder 0.3.1",
     "resources": [
       {
         "id": "hp",
@@ -1460,7 +1460,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": "male",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1475,7 +1475,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": "female",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1490,7 +1490,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": "male",
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1506,7 +1506,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1522,7 +1522,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": 0.5,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1538,7 +1538,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": 0.0,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1553,7 +1553,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1568,7 +1568,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1583,7 +1583,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": null,
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1598,7 +1598,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1613,7 +1613,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     },
@@ -1628,14 +1628,14 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
       "expected": null,
       "region": "total",
       "tool": "synthetic-case-builder",
-      "tool_version": "0.3.0",
+      "tool_version": "0.3.1",
       "source_file": null,
       "detail": "Synthetic case: set by construction from the pedigree, not measured from reads."
     }
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-XR/truth.json': """\
@@ -1689,11 +1689,11 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
     "template_vcf": "synthetic_template_trio.vcf",
     "source_paper": null,
     "gene_first_disease_report": null,
-    "note": "Synthetic case built by synthetic-case-builder 0.3.0; pattern xr."
+    "note": "Synthetic case built by synthetic-case-builder 0.3.1; pattern xr."
   },
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'cases/DEMO-XR/variant_calls.json': """\
@@ -1733,7 +1733,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
   ],
   "producer": {
     "skill": "synthetic-case-builder",
-    "version": "0.3.0"
+    "version": "0.3.1"
   }
 }
 """, 'report.md': """\
@@ -1742,7 +1742,7 @@ DEMO-XR	FATHER	relative	mitochondrial_deletion	not_assessed				GRCh38											
 **Plan**: `demo_plan.json` (3 cases)  \n\
 **Template trio**: `synthetic_template_trio.vcf` (proband PROBAND, father FATHER, mother MOTHER; 36 records)  \n\
 **Seed**: 20261206  \n\
-**Skill version**: 0.3.0
+**Skill version**: 0.3.1
 
 ## Cases
 
@@ -1779,7 +1779,7 @@ Three of these contracts are provisional: `variant-calls/0.9`, `qc/0.9` and `mus
 """, 'result.json': """\
 {
   "skill": "synthetic-case-builder",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:5c94e2f9942fa62583f02297d53eb979cf27d250d6e9402afce23d323e3a13a2",
   "datasets": [

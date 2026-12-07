@@ -116,10 +116,10 @@ index f7b33d5b..3d59f7c6 100644
  | `pubmed-summariser` | eutils.ncbi.nlm.nih.gov; with `--summary-method llm`, api.openai.com or localhost:11434 by default, or the configured provider endpoint | Your free-text query goes to PubMed. LLM mode additionally sends each retrieved public article's title and complete abstract to the selected provider. Default `first-sentence` mode makes no LLM requests. | PubMed and local Ollama: none. OpenAI: `OPENAI_API_KEY` (or `LLM_API_KEY`). |
  | `article-data-fetcher` | eutils, pmc, ftp and edata at ncbi.nlm.nih.gov, api.crossref.org, api.datacite.org, api.figshare.com, datadryad.org, www.ebi.ac.uk | Article identifiers (PMID, PMCID, DOI). | none |
 diff --git a/pyproject.toml b/pyproject.toml
-index 6caf74ea..73a72d56 100644
+index 6caf74ea..3736b0b6 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -78,6 +78,33 @@ otlp = [
+@@ -78,6 +78,34 @@ otlp = [
  # Declared here so `uv sync --all-extras` in CI can run their test suites;
  # each SKILL.md already documents pysam>=0.22 for local installs (#406).
  region-fetch = ["pysam>=0.22"]
@@ -134,7 +134,8 @@ index 6caf74ea..73a72d56 100644
 +rna-evidence-linker = ["jsonschema>=4.26.0"]
 +# skills/exomiser-prioritizer validates its inputs and the base-scores and candidates rows it
 +# writes against its own contract schema copies at run time (PLAN.md 5.1); Exomiser itself is Java.
-+exomiser-prioritizer = ["jsonschema>=4.26.0"]
++# reportlab renders only the release sample report in docs/sample-report/ (PLAN.md 11.3 item 10).
++exomiser-prioritizer = ["jsonschema>=4.26.0", "reportlab>=5.1.0,<6"]
 +# skills/gene-knowledge-lookup validates gene_facts.json and its inputs against its contract
 +# schemas at run time; its HTTP clients use the standard library only.
 +gene-knowledge-lookup = ["jsonschema>=4.26.0"]
@@ -153,7 +154,7 @@ index 6caf74ea..73a72d56 100644
  # Light imaging dependencies for skills/cell-detection, so `uv sync --all-extras`
  # can run its tests: 76 of its 80 tests need only these. cellpose itself is
  # deliberately absent, because torch's default Linux wheels pull the CUDA
-@@ -92,6 +119,9 @@ labstep = ["labstep>=3.0"]
+@@ -92,6 +120,9 @@ labstep = ["labstep>=3.0"]
  galaxy-bridge = ["bioblend>=1.2"]
  affinity-proteomics = ["statsmodels>=0.14"]
  drug-repurposing-screen = ["pyarrow>=26.0.1"]
@@ -163,7 +164,7 @@ index 6caf74ea..73a72d56 100644
  # Scanpy/Leiden for skills/spatial-transcriptomics. Squidpy is not on this
  # extra: 1.4–1.6 all pull spatialdata + dask + s3fs into `uv sync --all-extras`
  # for every CI job. Spatial statistics (Moran's I, neighbourhood enrichment,
-@@ -159,6 +189,7 @@ dev = [
+@@ -159,6 +190,7 @@ dev = [
      "pypdf>=7.1.1,<8",
      "inline-snapshot>=0.37.0",
      "pytest-xdist>=3.8.0",
@@ -172,7 +173,7 @@ index 6caf74ea..73a72d56 100644
  
  [tool.hatch.version]
 diff --git a/uv.lock b/uv.lock
-index 58495278..ca55dbac 100644
+index 58495278..c3c24b8e 100644
 --- a/uv.lock
 +++ b/uv.lock
 @@ -19,6 +19,24 @@ resolution-markers = [
@@ -261,7 +262,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "certifi"
  version = "2026.10.23"
-@@ -659,18 +717,32 @@ cell-detection = [
+@@ -659,18 +717,33 @@ cell-detection = [
      { name = "scikit-image" },
      { name = "tifffile" },
  ]
@@ -278,6 +279,7 @@ index 58495278..ca55dbac 100644
  ]
 +exomiser-prioritizer = [
 +    { name = "jsonschema" },
++    { name = "reportlab" },
 +]
  fine-mapping = [
      { name = "sushie" },
@@ -294,7 +296,7 @@ index 58495278..ca55dbac 100644
  just-prs = [
      { name = "fastmcp" },
      { name = "typer" },
-@@ -678,6 +750,9 @@ just-prs = [
+@@ -678,6 +751,9 @@ just-prs = [
  labstep = [
      { name = "labstep" },
  ]
@@ -304,7 +306,7 @@ index 58495278..ca55dbac 100644
  otlp = [
      { name = "opentelemetry-exporter-otlp-proto-http" },
  ]
-@@ -688,6 +763,9 @@ prs-abstain = [
+@@ -688,6 +764,9 @@ prs-abstain = [
  region-fetch = [
      { name = "pysam" },
  ]
@@ -314,7 +316,7 @@ index 58495278..ca55dbac 100644
  scrna = [
      { name = "celltypist" },
      { name = "scanpy", extra = ["scrublet"] },
-@@ -696,11 +774,16 @@ spatial = [
+@@ -696,11 +775,16 @@ spatial = [
      { name = "leidenalg" },
      { name = "scanpy" },
  ]
@@ -331,7 +333,7 @@ index 58495278..ca55dbac 100644
      { name = "pypdf" },
      { name = "pytest" },
      { name = "pytest-xdist" },
-@@ -713,10 +796,18 @@ requires-dist = [
+@@ -713,10 +797,18 @@ requires-dist = [
      { name = "bioblend", marker = "extra == 'galaxy-bridge'", specifier = ">=1.2" },
      { name = "biopython", specifier = ">=1.88" },
      { name = "celltypist", marker = "extra == 'scrna'", specifier = ">=1.7" },
@@ -350,15 +352,17 @@ index 58495278..ca55dbac 100644
      { name = "labstep", marker = "extra == 'labstep'", specifier = ">=3.0" },
      { name = "leidenalg", marker = "extra == 'spatial'", specifier = ">=0.10" },
      { name = "matplotlib", specifier = ">=3.11.2" },
-@@ -732,6 +823,7 @@ requires-dist = [
+@@ -731,7 +823,9 @@ requires-dist = [
+     { name = "pydeseq2", specifier = ">=0.6.0" },
      { name = "pysam", marker = "extra == 'region-fetch'", specifier = ">=0.22" },
      { name = "pyyaml", specifier = ">=6.0.4" },
++    { name = "reportlab", marker = "extra == 'exomiser-prioritizer'", specifier = ">=5.1.0,<6" },
      { name = "reportlab", marker = "extra == 'prs-abstain'", specifier = ">=5.1.0,<6" },
 +    { name = "reportlab", marker = "extra == 'synthetic-case-builder'", specifier = ">=5.1.0,<6" },
      { name = "rocrate", specifier = ">=0.16.0" },
      { name = "scanpy", marker = "extra == 'spatial'", specifier = ">=1.12.6" },
      { name = "scanpy", extras = ["scrublet"], marker = "extra == 'scrna'" },
-@@ -742,14 +834,16 @@ requires-dist = [
+@@ -742,14 +836,16 @@ requires-dist = [
      { name = "statsmodels", marker = "extra == 'affinity-proteomics'", specifier = ">=0.14" },
      { name = "sushie", marker = "extra == 'fine-mapping'", specifier = ">=0.20,<0.21" },
      { name = "tifffile", marker = "extra == 'cell-detection'", specifier = ">=2026.11.16" },
@@ -376,7 +380,7 @@ index 58495278..ca55dbac 100644
      { name = "pypdf", specifier = ">=7.1.1,<8" },
      { name = "pytest", specifier = ">=9.2.0" },
      { name = "pytest-xdist", specifier = ">=3.8.0" },
-@@ -1462,6 +1556,15 @@ wheels = [
+@@ -1462,6 +1558,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/9a/9a/e35b4a917281c0b8419d4207f4334c8e8c5dbf4f3f5f9ada73958d937dcc/frozenlist-1.8.0-py3-none-any.whl", hash = "sha256:0c18a16eab41e82c295618a77502e17b195883241c563b00f0aa5106fc4eaa0d", size = 13409, upload-time = "2025-10-06T05:38:16.721Z" },
  ]
  
@@ -392,7 +396,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "genoio"
  version = "0.2.0"
-@@ -2143,6 +2246,15 @@ wheels = [
+@@ -2143,6 +2248,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/78/f7/18a1afcd64f35314b68c1f23afcd9994d0bc13e65cc77517afff4e83986d/jiter-0.16.0-graalpy312-graalpy250_312_native-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:64d613743df53199b1aa256a7d328340da6d7078aac7705a7db9d7a791e9cfd2", size = 343885, upload-time = "2026-06-29T13:05:12.087Z" },
  ]
  
@@ -408,7 +412,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "joblib"
  version = "1.5.3"
-@@ -3592,6 +3704,15 @@ wheels = [
+@@ -3592,6 +3706,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/df/bf/8e29b47c61fc961e92e96db129d5dc7b716c2091dfe05359e70f20d712b9/pyarrow-26.0.1-cp315-cp315t-win_amd64.whl", hash = "sha256:55b1d871f21c8ed249c93f7375a35c35aa9b7b3af6896405cb8a6b67ad9bc7f9", size = 29909417, upload-time = "2026-11-03T10:54:09.613Z" },
  ]
  
@@ -424,7 +428,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "pyasn1"
  version = "0.6.3"
-@@ -4223,6 +4344,20 @@ wheels = [
+@@ -4223,6 +4346,20 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
  ]
  
@@ -445,7 +449,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "scanpy"
  version = "1.12.6"
-@@ -4528,6 +4663,71 @@ wheels = [
+@@ -4528,6 +4665,71 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/9d/76/f789f7a86709c6b087c5a2f52f911838cad707cc613162401badc665acfe/setuptools-82.0.1-py3-none-any.whl", hash = "sha256:a59e362652f08dcd477c78bb6e7bd9d80a7995bc73ce773050228a348ce2e5bb", size = 1006223, upload-time = "2026-03-09T12:47:15.026Z" },
  ]
  
@@ -517,7 +521,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "shellingham"
  version = "1.5.4"
-@@ -4577,6 +4777,26 @@ wheels = [
+@@ -4577,6 +4779,26 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl", hash = "sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2", size = 10235, upload-time = "2024-02-25T23:20:01.196Z" },
  ]
  
@@ -544,7 +548,7 @@ index 58495278..ca55dbac 100644
  [[package]]
  name = "sortedcontainers"
  version = "2.4.0"
-@@ -4748,6 +4968,34 @@ wheels = [
+@@ -4748,6 +4970,34 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/cf/3a/483491be6f7eb070d1c22b1182bbbc0243e85bf5903fafe3f80b6aeb3dba/tifffile-2026.11.16-py3-none-any.whl", hash = "sha256:d2103c2537f185868f0a880eceba590b316aa1981bd76d91028e5f2eb0e1a6e6", size = 279737, upload-time = "2026-11-17T03:35:18.375Z" },
  ]
  

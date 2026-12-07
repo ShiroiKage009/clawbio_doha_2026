@@ -267,3 +267,17 @@ Results:
 - Designed plan (`/data/work/scb-designed-266afaa3/designed_plan.json`) built twice: identical, `verified 2 cases: PASS`. The wrong plan (MECP2 named for a chr7 variant) exits 2 and writes nothing.
 - Against the earlier runs (0.1.0 at 11d26165, 0.2.0 at 4d48ce38, the designed run at 266afaa3): every differing case file differs only in the version string.
 - Sample report: `docs/sample-report/sample-case-report-v0.3.0.pdf`; its tests pass with the `synthetic-case-builder` extra (9 passed), and skip without reportlab.
+
+## Version 0.3.1: designed-case report in the docs
+
+- New `docs/sample-report/make_designed_report.py`: renders the designed cases of a run as a PDF (reportlab, `invariant=1`). Part 1 holds the family, the HPO terms, VCF record counts per chromosome, QC and must-review; part 2, after a page break, the answer key: gene and span, planted records read back from the VCF by exact allele, and file checksums.
+- Tests (`tests/test_make_designed_report.py`, 6): exact-allele VCF scan, never another allele at the same position; part 1 carries no gene symbol, gene id, position or variant key and part 2 carries all four; two renders are byte-identical and write only under `--output`; a run without designed cases exits 2 and writes nothing; without reportlab a designed run exits 2 with the install hint (found by the standalone check, which runs without extras).
+- Real run: `/data/runs/scb-level2-60fa0234/designed_a` (gate 2 of 0.3.0) rendered to `/data/runs/scb-level2-60fa0234-report/designed-cases-v0.3.0-docs-script.pdf`, 3 pages; read page by page. The planted records read back are 7-140778066-G-A (HG002 0/1, parents 0/0) and 15-48425483-C-G (HG002 and father 0/1, mother 0/0), as in each truth.json.
+- The builder is unchanged: the demo snapshot and the sample case differ from 0.3.0 only in the version string. Sample report: `docs/sample-report/sample-case-report-v0.3.1.pdf`.
+
+### Rerun on the merged code (gate 2, 0.3.1)
+
+- Commit: `118da69d` on `monogenic` (merge of `skill/synthetic-case-builder-r5` at 4dba96db), 7 December 2026. Script `/data/runs/scb-level2-118da69d/run.sh`, the 0.3.0 gate-2 script plus the designed-case report.
+- Synthetic, raredisease, real and designed cases each built twice: identical, `--verify` PASS on all four; the wrong designed plan exits 2 and writes nothing.
+- Against 0.3.0 at `60fa0234`: the designed and real case files differ only in the version string.
+- Designed-case report rendered from `designed_a` to `/data/runs/scb-level2-118da69d/designed-cases-report.pdf` (exit 0, 13,450 bytes); it stays outside the repository because it quotes real-background calls.

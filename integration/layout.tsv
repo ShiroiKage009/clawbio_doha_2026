@@ -109,6 +109,12 @@ skills/exomiser-prioritizer/demo/exomiser_output/demo-trio.log	skills/exomiser-p
 skills/exomiser-prioritizer/demo/exomiser_output/demo-trio.variants.tsv	skills/exomiser-prioritizer/demo/exomiser_output/demo-trio.variants.tsv
 skills/exomiser-prioritizer/demo/family.ped	skills/exomiser-prioritizer/demo/family.ped
 skills/exomiser-prioritizer/demo/make_demo_output.py	skills/exomiser-prioritizer/demo/make_demo_output.py
+skills/exomiser-prioritizer/docs/sample-report/demo_output/base_scores.tsv	skills/exomiser-prioritizer/docs/sample-report/demo_output/base_scores.tsv
+skills/exomiser-prioritizer/docs/sample-report/demo_output/candidates.tsv	skills/exomiser-prioritizer/docs/sample-report/demo_output/candidates.tsv
+skills/exomiser-prioritizer/docs/sample-report/demo_output/report.md	skills/exomiser-prioritizer/docs/sample-report/demo_output/report.md
+skills/exomiser-prioritizer/docs/sample-report/demo_output/result.json	skills/exomiser-prioritizer/docs/sample-report/demo_output/result.json
+skills/exomiser-prioritizer/docs/sample-report/make_sample_report.py	skills/exomiser-prioritizer/docs/sample-report/make_sample_report.py
+skills/exomiser-prioritizer/docs/sample-report/sample-report-v0.1.1.pdf	skills/exomiser-prioritizer/docs/sample-report/sample-report-v0.1.1.pdf
 skills/exomiser-prioritizer/exo_contract_io.py	skills/exomiser-prioritizer/exo_contract_io.py
 skills/exomiser-prioritizer/exo_defaults.json	skills/exomiser-prioritizer/exo_defaults.json
 skills/exomiser-prioritizer/exo_parse.py	skills/exomiser-prioritizer/exo_parse.py
@@ -131,6 +137,7 @@ skills/exomiser-prioritizer/tests/test_catalog_consistency.py	skills/exomiser-pr
 skills/exomiser-prioritizer/tests/test_exo_parse.py	skills/exomiser-prioritizer/tests/test_exo_parse.py
 skills/exomiser-prioritizer/tests/test_exo_runner.py	skills/exomiser-prioritizer/tests/test_exo_runner.py
 skills/exomiser-prioritizer/tests/test_exomiser_prioritizer.py	skills/exomiser-prioritizer/tests/test_exomiser_prioritizer.py
+skills/exomiser-prioritizer/tests/test_make_sample_report.py	skills/exomiser-prioritizer/tests/test_make_sample_report.py
 skills/exomiser-prioritizer/validation/exo_level2.py	skills/exomiser-prioritizer/validation/exo_level2.py
 skills/gene-knowledge-lookup/SKILL.md	skills/gene-knowledge-lookup/SKILL.md
 skills/gene-knowledge-lookup/VALIDATION.md	skills/gene-knowledge-lookup/VALIDATION.md
@@ -364,8 +371,9 @@ skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/phenopacket.json	s
 skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/qc.json	skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/qc.json
 skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/truth.json	skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/truth.json
 skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/variant_calls.json	skills/synthetic-case-builder/docs/sample-report/SAMPLE-ARHOM/variant_calls.json
+skills/synthetic-case-builder/docs/sample-report/make_designed_report.py	skills/synthetic-case-builder/docs/sample-report/make_designed_report.py
 skills/synthetic-case-builder/docs/sample-report/make_sample_report.py	skills/synthetic-case-builder/docs/sample-report/make_sample_report.py
-skills/synthetic-case-builder/docs/sample-report/sample-case-report-v0.3.0.pdf	skills/synthetic-case-builder/docs/sample-report/sample-case-report-v0.3.0.pdf
+skills/synthetic-case-builder/docs/sample-report/sample-case-report-v0.3.1.pdf	skills/synthetic-case-builder/docs/sample-report/sample-case-report-v0.3.1.pdf
 skills/synthetic-case-builder/docs/sample-report/sample_plan.json	skills/synthetic-case-builder/docs/sample-report/sample_plan.json
 skills/synthetic-case-builder/examples/level2_plan.json	skills/synthetic-case-builder/examples/level2_plan.json
 skills/synthetic-case-builder/scb_background.py	skills/synthetic-case-builder/scb_background.py
@@ -387,6 +395,7 @@ skills/synthetic-case-builder/synthetic_case_builder.py	skills/synthetic-case-bu
 skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/AAGAB/PMID_28239884_Family_1_proband.json	skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/AAGAB/PMID_28239884_Family_1_proband.json
 skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/NOTICE	skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/NOTICE
 skills/synthetic-case-builder/tests/test_catalog_consistency.py	skills/synthetic-case-builder/tests/test_catalog_consistency.py
+skills/synthetic-case-builder/tests/test_make_designed_report.py	skills/synthetic-case-builder/tests/test_make_designed_report.py
 skills/synthetic-case-builder/tests/test_make_sample_report.py	skills/synthetic-case-builder/tests/test_make_sample_report.py
 skills/synthetic-case-builder/tests/test_scb_background.py	skills/synthetic-case-builder/tests/test_scb_background.py
 skills/synthetic-case-builder/tests/test_scb_designed.py	skills/synthetic-case-builder/tests/test_scb_designed.py
