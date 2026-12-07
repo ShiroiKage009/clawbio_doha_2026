@@ -43,5 +43,29 @@
   "template_vcf_normalised": {
     "value": false,
     "source": "project prior. variant_calls.json 'normalised' is the writer's statement; the builder cannot check left-alignment of the template's records without the reference, so it does not claim it unless told."
+  },
+  "background_male_haploid_x_share": {
+    "value": 0.95,
+    "source": "project prior. --make-background reads the single sample's sex from its passing non-PAR chrX calls: male when at least this share is haploid, female when none is, refused in between. HG002 GRCh38 v5.0q gave 136087 haploid and 99 diploid (2026-12-06)."
+  },
+  "real_store_pin": {
+    "value": {"release": "0.1.27", "commit": "3f3619800b2c949f8bfb457a122346c2fae7e482", "licence": "BSD-3-Clause", "url": "https://github.com/monarch-initiative/phenopacket-store/releases/tag/0.1.27"},
+    "source": "GitHub releases API for monarch-initiative/phenopacket-store, read 2026-12-06: release 0.1.27 (published 2026-06-09), asset all_phenopackets.zip sha256 d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a, tag commit from git/ref/tags/0.1.27; licence from LICENSE at the tag. --select-real refuses a store folder of another name."
+  },
+  "real_hpoa_version": {
+    "value": "2025-05-06",
+    "source": "HPO release v2025-05-06 (the release /data/refs/hpo holds), phenotype.hpoa '#version' line. --select-real refuses a phenotype.hpoa of another version."
+  },
+  "real_moi_terms": {
+    "value": {"HP:0000006": "AD", "HP:0000007": "AR", "HP:0001419": "XR", "HP:0001423": "XD"},
+    "source": "hp.obo of HPO v2025-05-06: HP:0000006 'Autosomal dominant inheritance', HP:0000007 'Autosomal recessive inheritance', HP:0001419 'X-linked recessive inheritance', HP:0001423 'X-linked dominant inheritance'. Other aspect-I terms (modifiers such as HP:0003745 'Sporadic') are not modes and are ignored."
+  },
+  "real_quotas": {
+    "value": [["xd", 2], ["xr", 3], ["ar_comp_het", 4], ["ar_hom", 4], ["de_novo", 4], ["ad", 3]],
+    "source": "project prior: twenty cases covering every planted pattern, filled in this order (rarest records first) so the distinct-gene rule takes from the common patterns."
+  },
+  "real_min_observed_terms": {
+    "value": 3,
+    "source": "project prior: a record needs at least three observed HPO terms to be a case."
   }
 }

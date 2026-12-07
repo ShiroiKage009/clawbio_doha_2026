@@ -15,7 +15,7 @@ index 89bb7d6f..471e9b09 100644
  brief.md
  
 diff --git a/clawbio/cli.py b/clawbio/cli.py
-index 2d9d5aec..e000cc9b 100644
+index 2d9d5aec..daff6fe3 100644
 --- a/clawbio/cli.py
 +++ b/clawbio/cli.py
 @@ -1350,6 +1350,72 @@ SKILLS = {
@@ -34,9 +34,9 @@ index 2d9d5aec..e000cc9b 100644
 +        "script": SKILLS_DIR / "synthetic-case-builder" / "synthetic_case_builder.py",
 +        "demo_args": ["--demo"],
 +        "description": "Synthetic rare-disease trio cases with a known answer: spiked VCF, PED, Phenopacket, QC and truth.json",
-+        "allowed_extra_flags": {"--seed", "--template-vcf", "--template-ped", "--config", "--verify"},
-+        "allowed_extra_flags_without_values": {"--verify"},
-+        "extra_path_flags": {"--template-vcf", "--template-ped", "--config"},
++        "allowed_extra_flags": {"--seed", "--template-vcf", "--template-ped", "--config", "--verify", "--reference", "--make-background", "--select-real", "--hpoa", "--pubmed"},
++        "allowed_extra_flags_without_values": {"--verify", "--make-background", "--select-real"},
++        "extra_path_flags": {"--template-vcf", "--template-ped", "--config", "--reference", "--hpoa", "--pubmed"},
 +        "accepts_genotypes": False,
 +    },
 +    "hpo-extractor": {

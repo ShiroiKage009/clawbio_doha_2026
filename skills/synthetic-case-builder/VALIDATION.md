@@ -88,3 +88,104 @@ Level 2: **PASS** on both templates.
   10000, outside all PAR intervals, and the PAR refusal is tested only on template A.
 - No RNA signal is planted (`rna_signal` in `truth.json` records only what the plan
   states).
+
+## Version 0.2.0: real published variants on a real GRCh38 background
+
+Why: skill 3 (`exomiser-prioritizer`) must measure top 1, 5 and 10 on cases from this skill
+(PLAN.md 9.2 row 3). The 0.1.0 cases plant made-up genes at made-up positions, which
+Exomiser cannot annotate (`/data/runs/exomiser-l2cases-27060231`: 37 variants loaded, none kept).
+
+Criterion: PLAN.md 9.2 row 12 again (twenty cases build twice to identical files; the
+spiked genotypes fit the mode in every member; `truth.json` lists gene, variant and terms),
+now with real variants, plus: the 0.1.0 synthetic outputs do not change.
+
+### Inputs (all outside the repository)
+
+| Input | Release and file | Checksum (sha256) | Licence |
+|---|---|---|---|
+| Published cases | phenopacket-store 0.1.27, `all_phenopackets.zip` (GitHub release asset; tag commit `3f3619800b2c949f8bfb457a122346c2fae7e482`), unpacked to `/data/work/scb-sources/phenopacket-store-0.1.27/unpacked/0.1.27` (10,377 records) | zip `d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a`, matching the digest GitHub publishes | BSD-3-Clause (LICENSE at the tag) |
+| Inheritance modes | HPO release v2025-05-06, `phenotype.hpoa` (`/data/work/scb-sources/hpo-v2025-05-06/`) | `c58e5296828054d5e9eca80297944e05b4b72f8610d58dc51405fdc99284cad3` (no digest published; recorded on arrival) | not read: LICENSE.md points to hpo.jax.org/app/license, which returned 404 on 2026-12-06. Used locally, not redistributed |
+| Publication dates | NCBI E-utilities esummary for the 20 selected PMIDs, captured 2026-12-06 (`/data/work/scb-sources/pubmed/esummary-2026-12-06.json`) | `6d3e7c58e5c6e94ee1a33ab1895064fa4ff7092790b5c6c1f91847cc661cd67f` | public metadata |
+| Background | GIAB HG002 GRCh38 v5.0q small-variant benchmark VCF, a draft release (`conf/downloads.tsv`, verified by the prefetch queue) | `c7f9d7a4781f1f0a8a42ec54b051d6b95db1935c5e12318bae219740f9c50dc8` | public (GIAB) |
+| Reference | Broad `Homo_sapiens_assembly38.fasta` and `.fai` (`/data/refs/grch38_broad`, verified by the prefetch queue) | fasta `93157a161863464c9435062fd67c173fdaf99cb8b32f1455018361387ffa5564` (published md5 matched; `/data/runs/prefetch/state.json`) | public |
+
+**Background choice.** GIAB HG002 v5.0q was chosen over the nf-core/raredisease test trio
+because it is genome-wide (chr1 to chr22, X and Y: 5,945,525 records), while the test trio
+covers nine short regions. The machine holds a GIAB benchmark VCF for HG002 only, so the
+parents are simulated (`--make-background`): one proband allele from each parent, the
+other parental allele REF; a male's non-PAR chrX allele from the mother. Kept 5,106,242
+records (chr1-22 and chrX); dropped 690,722 for FILTER (HET, GAP, DIP), 85,168 on chrY,
+63,392 with a spanning-deletion `*` allele, 1 for ploidy. HG002's sex was read from its
+non-PAR chrX calls: 136,087 haploid, 99 diploid, so male. Each case VCF is about 256 MB
+(4.8 GB for 20 cases).
+
+### Commands
+
+Run from the repository root on commit `ae34ecd4` (script `/data/runs/scb-real-ae34ecd4/run.sh`,
+launched detached with `state.json`):
+
+```bash
+S=skills/synthetic-case-builder/synthetic_case_builder.py
+R=/data/runs/scb-real-ae34ecd4
+BG=/data/work/scb-bg-v5.0q-ae34ecd4
+uv run python $S --make-background --input /data/refs/giab/benchmark/v5.0q/HG002_GRCh38_v5.0q_smvar.vcf.gz --output $BG
+uv run python $S --select-real --input /data/work/scb-sources/phenopacket-store-0.1.27/unpacked/0.1.27 \
+  --output $R/selection --hpoa /data/work/scb-sources/hpo-v2025-05-06/phenotype.hpoa \
+  --pubmed /data/work/scb-sources/pubmed/esummary-2026-12-06.json \
+  --template-vcf $BG/background_trio.vcf.gz --template-ped $BG/background_trio.ped \
+  --reference /data/refs/grch38_broad/Homo_sapiens_assembly38.fasta
+uv run python $S --input $R/selection/real_plan.json --output $R/real_a
+uv run python $S --input $R/selection/real_plan.json --output $R/real_b
+diff -r $R/real_a/cases $R/real_b/cases
+uv run python $S --verify --input $R/real_a
+```
+
+The PMIDs for the esummary call were taken from a first selection run with the same inputs
+and no `--pubmed` (selection does not depend on dates), then fetched with
+`esummary.fcgi?db=pubmed&retmode=json&id=<the 20 PMIDs>`.
+
+### Result (2026-12-06)
+
+- Background: 1 min 46 s. Selection: 6 s, 20 cases from 10,377 records (6,336 usable;
+  left out: 1,928 disease with no mode in phenotype.hpoa, 1,142 fewer than three observed
+  terms, 635 no VCF record, 202 disease with several modes, 131 no pattern fits, 3 other).
+  Every selected variant's REF matched GRCh38 and was left-aligned. Each build about 3 min.
+- `diff -r` of the two builds: empty. `--verify`: `verified 20 cases: PASS`.
+  sha256 of the sorted `cases/` checksums (first 16): `487dbd83dbb95722`.
+
+| Pattern | Cases (gene, variant) |
+|---|---|
+| de_novo | GNB1 1-1806509-T-C; BRAF 7-140778066-G-T; NIPBL 5-36984850-TA-T; FBXO11 2-47822260-A-C |
+| ad | RNU4-2 12-120291839-T-TA; ANKRD11 16-89282151-TTC-T; FBN1 15-48425483-C-T |
+| ar_hom | NFU1 2-69419545-A-G; SLC6A17 1-110174012-G-A; TBK1 12-64474323-T-G; NHLRC1 6-18122148-A-C |
+| ar_comp_het | CLDN16; LONP1; SLC45A2; PCYT1A (two variants each, one from each parent) |
+| xr | FGD1 X-54470712-A-AG; PIGA X-15331551-G-A; ABCB7 X-75070433-C-T |
+| xd | ZMYM3 X-71242334-A-G (male); MECP2 X-154030948-G-A (female) |
+
+Eight cases have a female proband on the male background (listed in `report.md`, and in
+each `truth.json` note). One background record was replaced by a planted variant (SLC45A2).
+
+### Synthetic mode unchanged
+
+- Demo: a test pins the sha256 of every 0.1.0 demo case file, as the released code wrote
+  them (`test_synthetic_mode_writes_the_released_0_1_0_case_files_apart_from_the_version_string`);
+  0.2.0 matches with the producer version written back to 0.1.0. The demo snapshot's
+  `report.md`, `result.json` and case files differ from 0.1.0's only in the version string.
+- Level-2 plan rebuilt on both templates (`/data/runs/scb-real-ae34ecd4/synthetic-recheck`)
+  against `/data/runs/scb-level2-11d26165`: 160 case files each, 0 differ after the version
+  string is normalised; the VCFs are byte-identical without normalisation. The version
+  string sits in the case files (`producer`, `tool_version`, `createdBy`), so "byte-identical"
+  holds only modulo it.
+
+### Limits
+
+- The background parents are simulated: no de novo calls, no parent-only variants, no
+  homozygous-ALT parent where the proband is heterozygous. Trio filtering is easier than on
+  a real trio. A real public trio VCF would remove this limit.
+- Phenopacket-store records are published patients, not this project's; the family
+  genotypes (de novo or inherited, which parent is affected) are the builder's choice.
+- HG002 is male; female cases carry a male's chrX background calls.
+- `gene_first_disease_report` is null in every case (not looked up), so these cases cannot
+  serve the novel-gene benchmark yet; ClinVar status is `not_checked`.
+- It shows determinism and internal consistency, not that Exomiser ranks the genes; that is
+  skill 3's level 2, run by the main session.

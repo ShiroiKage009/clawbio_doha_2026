@@ -11,6 +11,7 @@
     "seed": {"description": "Overrides the defaults file; --seed overrides both.", "type": "integer", "minimum": 0},
     "template_vcf": {"description": "Template trio VCF, plain or gzip, relative to the plan file.", "type": "string", "minLength": 1},
     "template_ped": {"description": "PED file of the template trio: three individuals, one child with both parents.", "type": "string", "minLength": 1},
+    "reference_fasta": {"description": "GRCh38 FASTA with its .fai index, relative to the plan file; when given, every planted variant's REF must match it and the variant must be left-aligned and parsimonious on it. --reference overrides it.", "type": "string", "minLength": 1},
     "note": {"type": "string"},
     "cases": {
       "type": "array",

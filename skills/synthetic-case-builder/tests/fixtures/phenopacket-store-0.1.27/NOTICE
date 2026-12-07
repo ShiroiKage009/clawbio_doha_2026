@@ -1,0 +1,42 @@
+One record of GA4GH phenopacket-store, copied unchanged as a known-answer fixture.
+
+File:     AAGAB/PMID_28239884_Family_1_proband.json
+Source:   all_phenopackets.zip of phenopacket-store release 0.1.27
+          https://github.com/monarch-initiative/phenopacket-store/releases/tag/0.1.27
+          (tag commit 3f3619800b2c949f8bfb457a122346c2fae7e482; zip sha256
+          d0c70005bb09b87035087516252b6b539fbc0415be7c664b73c9cde7eedf205a, as GitHub publishes it)
+Captured: 2026-12-06
+Citation: Danis et al., "A corpus of GA4GH phenopackets: Case-level phenotyping for genomic
+          diagnostics and discovery", Human Genetics and Genomics Advances 6(1):100371.
+The record describes a published patient (PMID 28239884). It is not a patient of this project.
+
+Licence of phenopacket-store (LICENSE at tag 0.1.27):
+
+BSD 3-Clause License
+
+Copyright (c) 2022, Monarch Initiative
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

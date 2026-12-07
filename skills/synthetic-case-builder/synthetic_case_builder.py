@@ -20,6 +20,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import bisect
 import gzip
 import hashlib
 import importlib.util
@@ -27,6 +28,7 @@ import json
 import random
 import re
 import sys
+from array import array
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,6 +65,9 @@ def _load_sibling(name: str):
 
 cio = _load_sibling("scb_contract_io")
 inh = _load_sibling("scb_inheritance")
+bgm = _load_sibling("scb_background")
+store = _load_sibling("scb_store")
+refm = _load_sibling("scb_reference")
 
 VERSION = skill_version(__file__)
 CONTRACTS = {name: cio.contract_of(cio.load_schema(name)) for name in ("phenopacket", "hpo-terms", "pedigree", "variant-calls", "qc", "must-review", "truth")}
@@ -79,6 +84,12 @@ SEX_CODE = {"MALE": "1", "FEMALE": "2"}
 SEX_WORD = {"1": "male", "2": "female"}
 AUTOSOMES = {str(i) for i in range(1, 23)}
 NOT_CHECKED = {"status": "not_checked", "variation_id": None, "classification": None, "checked": None, "release": None}
+# The defaults a build reads; result.json of a build records these. --make-background and
+# --select-real read the others and record them in their own result.json.
+BUILD_DEFAULTS = (
+    "seed", "spike_depth_min", "spike_depth_max", "het_alt_allele_fraction", "spike_qual", "spike_gq",
+    "male_x_style", "par_x_bed_grch38", "qc_mean_coverage", "qc_contamination", "template_vcf_normalised",
+)
 
 
 class BuildError(ValueError):
@@ -128,6 +139,7 @@ class Plan:
     template_vcf: Path
     template_ped: Path
     cases: list[dict]
+    reference: Path | None = None
 
 
 def _resolve(base: Path, value: str) -> Path:
@@ -135,7 +147,7 @@ def _resolve(base: Path, value: str) -> Path:
     return path if path.is_absolute() else (base / path).resolve()
 
 
-def load_plan(path: Path, *, seed: int | None, template_vcf: Path | None, template_ped: Path | None, defaults: dict) -> Plan:
+def load_plan(path: Path, *, seed: int | None, template_vcf: Path | None, template_ped: Path | None, defaults: dict, reference: Path | None = None) -> Plan:
     import jsonschema
 
     path = Path(path)
@@ -164,6 +176,7 @@ def load_plan(path: Path, *, seed: int | None, template_vcf: Path | None, templa
         template_vcf=Path(template_vcf) if template_vcf else _resolve(base, doc["template_vcf"]),
         template_ped=Path(template_ped) if template_ped else _resolve(base, doc["template_ped"]),
         cases=sorted(cases, key=lambda c: c["case_id"]),
+        reference=Path(reference) if reference else (_resolve(base, doc["reference_fasta"]) if doc.get("reference_fasta") else None),
     )
 
 
@@ -177,7 +190,9 @@ class Template:
     chrom_line: str
     samples: list[str]
     contigs: dict[str, int | None]
-    records: list[list[str]]
+    lines: list[str]  # the records, as written in the template
+    keys: array  # per record: contig index * 2**32 + POS, in file order
+    ref_lens: array  # per record: length of REF
     proband: str
     father: str
     mother: str
@@ -188,6 +203,7 @@ class Template:
     id_style: str = "."
     callers: list[str] = field(default_factory=list)
     reference: str = "not stated in the template VCF"
+    background: dict | None = None
 
 
 def _open_text(path: Path):
@@ -213,7 +229,7 @@ def read_template(vcf: Path, ped: Path) -> Template:
     if sexes[child["paternal_id"]] != "1" or sexes[child["maternal_id"]] != "2":
         raise BuildError(f"template PED {Path(ped).name}: the father must have sex 1 and the mother sex 2")
 
-    meta, chrom_line, records = [], None, []
+    meta, chrom_line, raw = [], None, []
     with _open_text(vcf) as handle:
         for number, line in enumerate(handle):
             line = line.rstrip("\n")
@@ -226,7 +242,7 @@ def read_template(vcf: Path, ped: Path) -> Template:
             elif line:
                 if chrom_line is None:
                     raise BuildError(f"template VCF {Path(vcf).name}: a record comes before the #CHROM line")
-                records.append(line.split("\t"))
+                raw.append(line)
     if chrom_line is None:
         raise BuildError(f"template VCF {Path(vcf).name} has no #CHROM line")
     samples = chrom_line.split("\t")[9:]
@@ -246,40 +262,46 @@ def read_template(vcf: Path, ped: Path) -> Template:
         raise BuildError(f"template VCF contigs must carry the chr prefix (variant-calls/0.9); found {bare[:3]}")
     if not any(line.startswith("##FORMAT=<ID=GT,") for line in meta):
         raise BuildError(f"template VCF {Path(vcf).name} declares no FORMAT GT")
-    order = list(contigs)
-    previous = (-1, 0)
-    for record in records:
+    index = {name: i for i, name in enumerate(contigs)}
+    keys, ref_lens = array("q"), array("i")
+    formats, filters, found = Counter(), Counter(), set()
+    styled = 0
+    previous = -1
+    for line in raw:
+        record = line.split("\t")
         if len(record) != 9 + len(samples):
             raise BuildError(f"template VCF record at {record[0]}:{record[1]} has {len(record)} columns, expected {9 + len(samples)}")
-        if record[0] not in contigs:
+        if record[0] not in index:
             raise BuildError(f"template VCF record on {record[0]}, a contig its header does not declare")
-        key = (order.index(record[0]), int(record[1]))
+        key = index[record[0]] * 2**32 + int(record[1])
         if key < previous:
             raise BuildError(f"template VCF is not sorted by its contig order and position (at {record[0]}:{record[1]})")
         previous = key
+        keys.append(key)
+        ref_lens.append(len(record[3]))
+        formats[record[8]] += 1
+        filters[record[6]] += 1
+        styled += record[2] == f"{record[0]}_{record[1]}_{record[3]}_{record[4]}"
+        if "FOUND_IN=" in record[7]:
+            for item in record[7].split(";"):
+                if item.startswith("FOUND_IN="):
+                    found.update(v for v in item[len("FOUND_IN="):].split(",") if v)
 
     template = Template(
-        name=Path(vcf).name, meta=meta, chrom_line=chrom_line, samples=samples, contigs=contigs, records=records,
+        name=Path(vcf).name, meta=meta, chrom_line=chrom_line, samples=samples, contigs=contigs, lines=raw, keys=keys, ref_lens=ref_lens,
         proband=child["individual_id"], father=child["paternal_id"], mother=child["maternal_id"], sexes=sexes,
         pedigree_order=[p["individual_id"] for p in people],
     )
-    if records:
-        formats = Counter(r[8] for r in records)
+    if raw:
         template.format_keys = sorted(formats.items(), key=lambda kv: (-kv[1], kv[0]))[0][0].split(":")
-        filters = Counter(r[6] for r in records)
         template.filter_value = sorted(filters.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
-        styled = sum(r[2] == f"{r[0]}_{r[1]}_{r[3]}_{r[4]}" for r in records)
-        template.id_style = "chrom_pos_ref_alt" if styled * 2 > len(records) else "."
-        found = set()
-        for r in records:
-            for item in r[7].split(";"):
-                if item.startswith("FOUND_IN="):
-                    found.update(v for v in item[len("FOUND_IN="):].split(",") if v)
+        template.id_style = "chrom_pos_ref_alt" if styled * 2 > len(raw) else "."
         template.callers = sorted(found)
     if "GT" not in template.format_keys:
         template.format_keys = ["GT"] + [k for k in template.format_keys if k != "GT"] if template.format_keys else ["GT"]
     if template.format_keys[0] != "GT":
         template.format_keys = ["GT"] + [k for k in template.format_keys if k != "GT"]
+    template.background = bgm.read_background_header(meta)
     for line in meta:
         if line.startswith("##reference="):
             template.reference = Path(line.split("=", 1)[1].replace("file://", "")).name or template.reference
@@ -303,7 +325,7 @@ def _vcf_contig(contig: str) -> str:
     return "chrM" if contig == "MT" else f"chr{contig}"
 
 
-def prepare_case(case: dict, template: Template, defaults: dict) -> Prepared:
+def prepare_case(case: dict, template: Template, defaults: dict, fasta=None) -> Prepared:
     """Check one case against its pattern and the template before anything is written."""
     cid = case["case_id"]
     spec = inh.PATTERNS[case["pattern"]]
@@ -362,6 +384,10 @@ def prepare_case(case: dict, template: Template, defaults: dict) -> Prepared:
         length = template.contigs[chrom]
         if length is not None and parts["pos"] + len(parts["ref"]) - 1 > length:
             raise BuildError(f"{cid}: {key} ends past the length of {chrom} ({length}) in the template VCF")
+        if fasta is not None:
+            problems = refm.key_problems(key, fasta)
+            if problems:
+                raise BuildError(f"{cid}: " + "; ".join(problems))
         clinvar = variant.get("clinvar") or NOT_CHECKED
         parsed.append({**parts, "variant_key": key, "chrom": chrom, "clinvar": clinvar})
     if len({p["variant_key"] for p in parsed}) != len(parsed):
@@ -411,21 +437,39 @@ def build_case(prepared: Prepared, template: Template, defaults: dict, seed: int
 
     # VCF: the template's records, those overlapping a spike replaced by it.
     spikes = [_spike_record(v, g, template, defaults, rng) for v, g in zip(prepared.variants, genotypes)]
-    spans = [(v["chrom"], v["pos"], v["pos"] + len(v["ref"]) - 1) for v in prepared.variants]
-    kept, replaced = [], 0
-    for record in template.records:
-        start = int(record[1])
-        end = start + len(record[3]) - 1
-        if any(record[0] == chrom and start <= s_end and s_start <= end for chrom, s_start, s_end in spans):
-            replaced += 1
-            continue
-        kept.append(record)
-    order = list(template.contigs)
-    merged = sorted([(order.index(r[0]), int(r[1]), 0, r) for r in kept] + [(order.index(r[0]), int(r[1]), 1, r) for r in spikes], key=lambda item: item[:3])
+    index = {name: i for i, name in enumerate(template.contigs)}
+    widest = max(template.ref_lens, default=1)
+    replaced_at: set[int] = set()
+    for v in prepared.variants:
+        base = index[v["chrom"]] * 2**32
+        s_start, s_end = v["pos"], v["pos"] + len(v["ref"]) - 1
+        lo = bisect.bisect_left(template.keys, base + max(1, s_start - widest + 1))
+        hi = bisect.bisect_right(template.keys, base + s_end)
+        for i in range(lo, hi):
+            start = template.keys[i] - base
+            if start <= s_end and s_start <= start + template.ref_lens[i] - 1:
+                replaced_at.add(i)
+    replaced = len(replaced_at)
+    # each spike goes after every template record at or before its (contig, POS), as a
+    # stable sort of template records then spikes by (contig, POS) puts it
+    inserts = sorted(((bisect.bisect_right(template.keys, index[r[0]] * 2**32 + int(r[1])), index[r[0]], int(r[1]), n), r) for n, r in enumerate(spikes))
     case_dir.mkdir(parents=True)
     vcf_path = case_dir / VCF_NAME
-    lines = template.meta + [template.chrom_line] + ["\t".join(item[3]) for item in merged]
-    vcf_path.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    with open(vcf_path, "wb") as out:
+        out.write(("\n".join(template.meta + [template.chrom_line]) + "\n").encode("utf-8"))
+        cursor = 0
+
+        def flush(upto: int) -> None:
+            nonlocal cursor
+            chunk = [template.lines[i] for i in range(cursor, upto) if i not in replaced_at] if replaced_at else template.lines[cursor:upto]
+            if chunk:
+                out.write(("\n".join(chunk) + "\n").encode("utf-8"))
+            cursor = upto
+
+        for (position, *_), record in inserts:
+            flush(position)
+            out.write(("\t".join(record) + "\n").encode("utf-8"))
+        flush(len(template.lines))
 
     # PED: the template trio as a family of its own.
     ped_rows = []
@@ -514,7 +558,7 @@ def build_case(prepared: Prepared, template: Template, defaults: dict, seed: int
             "template_vcf": template.name,
             "source_paper": case.get("source_paper"),
             "gene_first_disease_report": case.get("gene_first_disease_report"),
-            "note": case.get("note") or f"Synthetic case built by {SKILL_NAME} {VERSION}; pattern {pattern}.",
+            "note": (case.get("note") or f"Synthetic case built by {SKILL_NAME} {VERSION}; pattern {pattern}.") + _background_note(template, prepared.proband_sex),
         },
         "producer": {"skill": SKILL_NAME, "version": VERSION},
     }
@@ -539,6 +583,20 @@ def build_case(prepared: Prepared, template: Template, defaults: dict, seed: int
         "template_records_replaced": replaced,
         "files": sorted(p.name for p in case_dir.iterdir()),
     }
+
+
+def _background_note(template: Template, proband_sex: str) -> str:
+    """For a background made by --make-background: what in the case is simulated, and a sex
+    mismatch between the background proband and the case's proband."""
+    if template.background is None:
+        return ""
+    note = (f" Background: {template.background.get('Source')} (proband {template.proband}, real calls); the parents' "
+            "background genotypes are simulated by Mendelian transmission.")
+    background_sex = template.background.get("proband_sex")
+    if background_sex in SEX_WORD and proband_sex in SEX_WORD and background_sex != proband_sex:
+        note += (f" The background proband is {SEX_WORD[background_sex]} and this case's proband is {SEX_WORD[proband_sex]}: "
+                 "the background's chrX calls are those of a " + SEX_WORD[background_sex] + ", which a sex check from genotypes would flag.")
+    return note
 
 
 def _write_json(path: Path, doc: dict) -> None:
@@ -610,14 +668,28 @@ def verify_case(case_dir: Path) -> list[str]:
         problems.append("truth.json: hpo_terms differ from the phenopacket's terms")
     rows = cio.read_tsv(case_dir / "family.ped", cio.load_schema("pedigree"))
     family = {r["individual_id"]: {"father": None if r["paternal_id"] == "0" else r["paternal_id"], "mother": None if r["maternal_id"] == "0" else r["maternal_id"], "sex": r["sex"], "affected": r["phenotype"] == "2"} for r in rows}
-    with open(case_dir / VCF_NAME, encoding="utf-8") as handle:
-        lines = handle.read().splitlines()
-    samples = next(line for line in lines if line.startswith("#CHROM")).split("\t")[9:]
-    records = [line.split("\t") for line in lines if line and not line.startswith("#")]
-    found = []
+    wanted = {}
     for variant in truth["variants"]:
         parts = cio.parse_variant_key(variant["variant_key"])
-        hits = [r for r in records if r[0] == _vcf_contig(parts["contig"]) and r[1] == str(parts["pos"]) and r[3] == parts["ref"] and r[4] == parts["alt"]]
+        wanted[(_vcf_contig(parts["contig"]), str(parts["pos"]))] = parts
+    samples, hits_by_key = [], {v["variant_key"]: [] for v in truth["variants"]}
+    with open(case_dir / VCF_NAME, encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("#CHROM"):
+                samples = line.rstrip("\n").split("\t")[9:]
+                continue
+            if line.startswith("#") or not wanted:
+                continue
+            head = line.split("\t", 2)
+            if (head[0], head[1] if len(head) > 1 else "") in wanted:
+                record = line.rstrip("\n").split("\t")
+                for variant in truth["variants"]:
+                    parts = cio.parse_variant_key(variant["variant_key"])
+                    if record[0] == _vcf_contig(parts["contig"]) and record[1] == str(parts["pos"]) and record[3] == parts["ref"] and record[4] == parts["alt"]:
+                        hits_by_key[variant["variant_key"]].append(record)
+    found = []
+    for variant in truth["variants"]:
+        hits = hits_by_key[variant["variant_key"]]
         if len(hits) != 1:
             problems.append(f"{VCF_NAME}: {len(hits)} records for planted variant {variant['variant_key']}, expected 1")
             continue
@@ -662,14 +734,15 @@ def verify_output(output_dir: Path) -> list[str]:
 # ------------------------------------------------------------------- build
 
 
-def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, template_vcf: Path | None = None, template_ped: Path | None = None, config: Path | None = None, argv_record: list | None = None) -> dict:
+def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, template_vcf: Path | None = None, template_ped: Path | None = None, config: Path | None = None, reference: Path | None = None, argv_record: list | None = None) -> dict:
     """Build every case of the plan under ``output_dir/cases`` and write the report,
     result.json and the reproducibility bundle. Checks every case before writing any."""
     output_dir = Path(output_dir)
     defaults = load_defaults(config)
-    plan = load_plan(plan_path, seed=seed, template_vcf=template_vcf, template_ped=template_ped, defaults=defaults)
+    plan = load_plan(plan_path, seed=seed, template_vcf=template_vcf, template_ped=template_ped, defaults=defaults, reference=reference)
+    fasta = _fasta(plan.reference)
     template = read_template(plan.template_vcf, plan.template_ped)
-    prepared = [prepare_case(case, template, defaults) for case in plan.cases]
+    prepared = [prepare_case(case, template, defaults, fasta) for case in plan.cases]
     cases_dir = output_dir / "cases"
     if cases_dir.exists() and any(cases_dir.iterdir()):
         raise BuildError(f"{output_dir.name}/cases already holds cases; choose an empty output folder")
@@ -690,9 +763,15 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
         "plan": plan.path.name,
         "template_vcf": template.name,
         "template_ped": plan.template_ped.name,
-        "defaults": defaults,
+        "defaults": {k: defaults[k] for k in BUILD_DEFAULTS},
         "cases": summaries,
     }
+    if template.background is not None:
+        data["background"] = {"source": template.background.get("Source"), "source_sha256": template.background.get("SourceSha256"),
+                              "proband": template.proband, "proband_sex": SEX_WORD.get(template.background.get("proband_sex") or "", "unknown"),
+                              "parents": "simulated by Mendelian transmission", "seed": template.background.get("Seed")}
+    if fasta is not None:
+        data["reference"] = {"name": fasta.path.name, "fai_sha256": cio.sha256_of(Path(str(fasta.path) + ".fai"))}
     write_result_json(
         output_dir, SKILL_NAME, VERSION, summary, data,
         input_checksum=cio.sha256_of(plan.path),
@@ -702,12 +781,38 @@ def build(plan_path: Path, output_dir: Path, *, seed: int | None = None, templat
     return {"summary": summary, "cases": summaries}
 
 
+def _fasta(path: Path | None):
+    if path is None:
+        return None
+    try:
+        return refm.Fasta(path)
+    except refm.ReferenceError as error:
+        raise BuildError(str(error)) from error
+
+
+def _background_section(template: Template, summaries: list[dict]) -> list[str]:
+    if template.background is None:
+        return []
+    bsex = SEX_WORD.get(template.background.get("proband_sex") or "", "unknown")
+    other = [s["case_id"] for s in summaries if s["proband_sex"] != bsex]
+    lines = [
+        "## Background",
+        "",
+        f"- Template made by `--make-background` from `{template.background.get('Source')}`: proband {template.proband} ({bsex}) with its own calls; "
+        f"parents {template.father} and {template.mother} simulated by Mendelian transmission (seed {template.background.get('Seed')}), so the background "
+        "holds no de novo and no parent-only variants.",
+    ]
+    if other:
+        lines.append(f"- Cases whose proband is not {bsex}, on a {bsex} background (their chrX background calls are a {bsex}'s): {', '.join(other)}.")
+    return lines + [""]
+
+
 def _report(plan: Plan, template: Template, summaries: list[dict]) -> str:
     lines = [
         "# Synthetic case builder report",
         "",
         f"**Plan**: `{plan.path.name}` ({len(summaries)} cases)  ",
-        f"**Template trio**: `{template.name}` (proband {template.proband}, father {template.father}, mother {template.mother}; {len(template.records)} records)  ",
+        f"**Template trio**: `{template.name}` (proband {template.proband}, father {template.father}, mother {template.mother}; {len(template.lines)} records)  ",
         f"**Seed**: {plan.seed}  ",
         f"**Skill version**: {VERSION}",
         "",
@@ -727,6 +832,7 @@ def _report(plan: Plan, template: Template, summaries: list[dict]) -> str:
         "Every file passed its contract with the skill's own reader, and the spiked genotypes were read back "
         "from the VCF and checked against GENMOD 3.10.2's conditions for the case's genetic model.",
         "",
+        *_background_section(template, summaries),
         "## Contract versions",
         "",
         "| File | Contract |",
@@ -750,6 +856,124 @@ def _report(plan: Plan, template: Template, summaries: list[dict]) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# ------------------------------------------------------ preparation modes
+
+
+def make_background_run(single_vcf: Path, output_dir: Path, *, seed: int | None = None, config: Path | None = None, argv_record: list | None = None) -> dict:
+    """--make-background: a template trio from a single-sample VCF (see scb_background)."""
+    defaults = load_defaults(config)
+    output_dir = Path(output_dir)
+    run_seed = int(seed if seed is not None else defaults["seed"])
+    try:
+        summary = bgm.make_background(
+            single_vcf, output_dir, seed=run_seed, par=defaults["par_x_bed_grch38"], male_x_style=defaults["male_x_style"],
+            male_haploid_x_share=float(defaults["background_male_haploid_x_share"]), producer=f"{SKILL_NAME} {VERSION}",
+        )
+    except bgm.BackgroundError as error:
+        raise BuildError(str(error)) from error
+    dropped = ", ".join(f"{k} {v}" for k, v in summary["dropped"].items()) or "none"
+    report = "\n".join([
+        "# Synthetic case builder: background trio",
+        "",
+        f"**Source**: `{summary['source']}` (sha256 `{summary['source_sha256']}`), one sample, {summary['proband']}  ",
+        f"**Sex read from non-PAR chrX calls**: {SEX_WORD[summary['proband_sex']]} ({summary['sex_evidence']['x_nonpar_haploid']} haploid, {summary['sex_evidence']['x_nonpar_diploid']} diploid passing calls)  ",
+        f"**Seed**: {summary['seed']}  ",
+        f"**Skill version**: {VERSION}",
+        "",
+        f"Kept {summary['records_kept']} of {summary['records_read']} records on {summary['contigs_kept'][0]} to {summary['contigs_kept'][-1]}. Dropped: {dropped}.",
+        "",
+        f"The proband's genotypes are the source sample's own calls, unphased. The parents ({summary['father']}, {summary['mother']}) are simulated: "
+        "at each kept site one proband allele comes from each parent (a male proband's non-PAR chrX allele from the mother), chosen from a generator "
+        "seeded by the run seed and the site; a parent's other allele is REF. The background therefore holds no de novo calls and no variant "
+        "carried by a parent alone. It is not a real family.",
+        "",
+        f"Files: `{bgm.BACKGROUND_VCF}` and `{bgm.BACKGROUND_PED}` are a template trio for `--template-vcf` and `--template-ped`; `{bgm.BACKGROUND_JSON}` records the counts.",
+        "",
+        f"*{DISCLAIMER}*",
+        "",
+    ])
+    (output_dir / "report.md").write_bytes(report.encode("utf-8"))
+    keys = ("seed", "par_x_bed_grch38", "male_x_style", "background_male_haploid_x_share")
+    write_result_json(output_dir, SKILL_NAME, VERSION, {"mode": "make-background", **{k: summary[k] for k in ("proband", "proband_sex", "records_read", "records_kept")}},
+                      {"background": summary, "defaults": {k: defaults[k] for k in keys}}, input_checksum=summary["source_sha256"],
+                      datasets=[Dataset("https://storage.googleapis.com", "deepvariant/case-study-testdata/GRCh38_PAR.bed", "2026-12-06")])
+    _reproducibility(output_dir, argv_record or ["--make-background", "--input", ReproPath(Path(single_vcf).resolve()), "--output", ReproPath(output_dir, anchor="output_dir")])
+    return summary
+
+
+def select_real_run(store_root: Path, output_dir: Path, *, hpoa: Path, template_vcf: Path, template_ped: Path, reference: Path | None = None,
+                    pubmed: Path | None = None, seed: int | None = None, config: Path | None = None, argv_record: list | None = None) -> dict:
+    """--select-real: choose real published variants from a phenopacket-store release into a plan."""
+    defaults = load_defaults(config)
+    output_dir = Path(output_dir)
+    run_seed = int(seed if seed is not None else defaults["seed"])
+    for label, path in (("phenotype.hpoa", hpoa), ("template VCF", template_vcf), ("template PED", template_ped)):
+        if path is None or not Path(path).is_file():
+            raise BuildError(f"--select-real needs the {label} as a file; {Path(path).name if path else 'none'} given")
+    fasta = _fasta(reference)
+    pin = defaults["real_store_pin"]
+    try:
+        version, _ = store.read_hpoa_moi(hpoa, defaults["real_moi_terms"])
+        if version != defaults["real_hpoa_version"]:
+            raise BuildError(f"{Path(hpoa).name} is HPO annotation release {version}; the pinned release is {defaults['real_hpoa_version']}")
+        picked, rows = store.select(
+            store_root, hpoa=hpoa, moi_terms=defaults["real_moi_terms"], quotas=defaults["real_quotas"], seed=run_seed,
+            min_observed=int(defaults["real_min_observed_terms"]), pin=pin, par=defaults["par_x_bed_grch38"], fasta=fasta, pubmed=pubmed,
+        )
+        counts = store.write_selection(
+            output_dir, picked, rows, template_vcf=Path(template_vcf).resolve(), template_ped=Path(template_ped).resolve(),
+            reference=Path(reference).resolve() if reference else None, seed=run_seed, about={"hpoa_version": version},
+            producer=f"{SKILL_NAME} {VERSION}", pin=pin,
+        )
+    except (store.SelectionError, refm.ReferenceError) as error:
+        raise BuildError(str(error)) from error
+    lines = [
+        "# Synthetic case builder: real-variant selection",
+        "",
+        f"**Store**: phenopacket-store {pin['release']} ({pin['url']}, commit `{pin['commit'][:12]}`, {pin['licence']}), {counts['n_records']} records read  ",
+        f"**Inheritance modes**: HPO annotations {version}  ",
+        f"**Reference check**: {fasta.path.name if fasta else 'none (REF not checked)'}  ",
+        f"**Publication dates**: {Path(pubmed).name if pubmed else 'none given (source_paper left empty)'}  ",
+        f"**Seed**: {run_seed}  ",
+        f"**Skill version**: {VERSION}",
+        "",
+        "## Cases chosen",
+        "",
+        "| Case | Pattern | Gene | Variants | Allelic state | Disease | Mode | PMID | Record |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for item in picked:
+        r = item["record"]
+        lines.append(f"| {item['case_id']} | {item['pattern']} | {r['gene_symbol']} ({r['gene_id']}) | {', '.join(v['variant_key'] for v in r['variants'])} | "
+                     f"{', '.join(v['allelic_state'] for v in r['variants'])} | {r['disease_id']} | {r['moi']} | {r['pmid']} | `{r['rel_path']}` |")
+    lines += ["", "## Records left out", "", "| Status | Records |", "|---|---|"]
+    lines += [f"| {k} | {v} |" for k, v in counts["statuses"].items()]
+    lines += [
+        "",
+        "This table names the answers: keep it, and `real_plan.json`, away from the tool under test. The records are published patients, "
+        "not patients of this project; each case plants the published gene, variant and HPO terms in a family whose genotypes the builder chooses.",
+        "",
+        f"*{DISCLAIMER}*",
+        "",
+    ]
+    (output_dir / "report.md").write_bytes("\n".join(lines).encode("utf-8"))
+    keys = ("seed", "par_x_bed_grch38", "real_store_pin", "real_hpoa_version", "real_moi_terms", "real_quotas", "real_min_observed_terms")
+    inputs = {"hpoa": {"name": Path(hpoa).name, "sha256": cio.sha256_of(hpoa)}, "pubmed": {"name": Path(pubmed).name, "sha256": cio.sha256_of(pubmed)} if pubmed else None,
+              "template_vcf": Path(template_vcf).name, "template_ped": Path(template_ped).name,
+              "reference": {"name": fasta.path.name, "fai_sha256": cio.sha256_of(Path(str(fasta.path) + ".fai"))} if fasta else None}
+    write_result_json(
+        output_dir, SKILL_NAME, VERSION, {"mode": "select-real", **counts},
+        {"cases": [{"case_id": i["case_id"], "pattern": i["pattern"], "gene_id": i["record"]["gene_id"], "gene_symbol": i["record"]["gene_symbol"],
+                    "variant_keys": [v["variant_key"] for v in i["record"]["variants"]], "record": i["record"]["rel_path"], "pmid": i["record"]["pmid"],
+                    "published": i["published"], "disease_id": i["record"]["disease_id"], "moi": i["record"]["moi"]} for i in picked],
+         "inputs": inputs, "defaults": {k: defaults[k] for k in keys}},
+        datasets=[Dataset("https://github.com", "monarch-initiative/phenopacket-store", pin["release"]),
+                  Dataset("https://github.com", "obophenotype/human-phenotype-ontology/phenotype.hpoa", str(version))],
+    )
+    _reproducibility(output_dir, argv_record or ["--select-real", "--input", ReproPath(Path(store_root).resolve()), "--output", ReproPath(output_dir, anchor="output_dir")])
+    return counts
 
 
 def _reproducibility(output_dir: Path, args: list) -> None:
@@ -776,6 +1000,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--template-ped", type=Path, default=None, help="PED file of the template trio (overrides the plan)")
     parser.add_argument("--config", type=Path, default=None, help="JSON file of {name: value} overriding scb_defaults.json")
     parser.add_argument("--verify", action="store_true", help="check every case folder of an earlier run (--input) and write nothing")
+    parser.add_argument("--reference", type=Path, default=None, help="GRCh38 FASTA with .fai: planted REF must match and keys be left-aligned (overrides the plan's reference_fasta); with --select-real, records that fail are left out")
+    parser.add_argument("--make-background", action="store_true", help="make a template trio from a single-sample VCF (--input); parents simulated")
+    parser.add_argument("--select-real", action="store_true", help="choose real published variants from a phenopacket-store release folder (--input) into a plan")
+    parser.add_argument("--hpoa", type=Path, default=None, help="with --select-real: phenotype.hpoa of the pinned HPO release (inheritance modes)")
+    parser.add_argument("--pubmed", type=Path, default=None, help="with --select-real: NCBI E-utilities esummary JSON for the PMIDs (publication dates)")
     return parser
 
 
@@ -793,15 +1022,35 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if not problems else 1
         if not args.output:
             raise BuildError("--output is required")
+        if args.make_background or args.select_real:
+            if args.make_background and args.select_real:
+                raise BuildError("give --make-background or --select-real, not both")
+            if not args.input:
+                raise BuildError("--make-background and --select-real need --input")
+            mode = "--make-background" if args.make_background else "--select-real"
+            record = [mode, "--input", ReproPath(Path(args.input).resolve())]
+            for flag, value in (("--seed", args.seed), ("--config", args.config), ("--hpoa", args.hpoa), ("--pubmed", args.pubmed),
+                                ("--template-vcf", args.template_vcf), ("--template-ped", args.template_ped), ("--reference", args.reference)):
+                if value is not None and (args.select_real or flag in ("--seed", "--config")):
+                    record += [flag, ReproPath(Path(value).resolve()) if isinstance(value, Path) else str(value)]
+            record += ["--output", ReproPath(args.output, anchor="output_dir")]
+            if args.make_background:
+                summary = make_background_run(args.input, args.output, seed=args.seed, config=args.config, argv_record=record)
+                print(f"background trio of {summary['proband']} ({SEX_WORD[summary['proband_sex']]}): {summary['records_kept']} of {summary['records_read']} records kept, in {args.output}")
+            else:
+                counts = select_real_run(args.input, args.output, hpoa=args.hpoa, template_vcf=args.template_vcf, template_ped=args.template_ped,
+                                         reference=args.reference, pubmed=args.pubmed, seed=args.seed, config=args.config, argv_record=record)
+                print(f"selected {counts['n_cases']} cases from {counts['n_records']} records into {Path(args.output) / 'real_plan.json'}")
+            return 0
         plan = DEMO_PLAN if args.demo else args.input
         if plan is None:
             raise BuildError("give --input <plan.json> or --demo")
         record = ["--demo"] if args.demo else ["--input", ReproPath(Path(plan).resolve())]
-        for flag, value in (("--seed", args.seed), ("--template-vcf", args.template_vcf), ("--template-ped", args.template_ped), ("--config", args.config)):
+        for flag, value in (("--seed", args.seed), ("--template-vcf", args.template_vcf), ("--template-ped", args.template_ped), ("--config", args.config), ("--reference", args.reference)):
             if value is not None:
                 record += [flag, ReproPath(Path(value).resolve()) if isinstance(value, Path) else str(value)]
         record += ["--output", ReproPath(args.output, anchor="output_dir")]
-        result = build(plan, args.output, seed=args.seed, template_vcf=args.template_vcf, template_ped=args.template_ped, config=args.config, argv_record=record)
+        result = build(plan, args.output, seed=args.seed, template_vcf=args.template_vcf, template_ped=args.template_ped, config=args.config, reference=args.reference, argv_record=record)
     except BuildError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

@@ -56,6 +56,8 @@ docs/PLAN.md	PLAN.md
 docs/SETUP_REPORT.md	SETUP_REPORT.md
 docs/machine_profile.json	machine_profile.json
 showcase/casebook/make_casebook.py	showcase/casebook/make_casebook.py
+showcase/casebook/make_real_casebook.py	showcase/casebook/make_real_casebook.py
+showcase/casebook/real-variant-casebook-2026-12-06.pdf	showcase/casebook/real-variant-casebook-2026-12-06.pdf
 showcase/casebook/synthetic-casebook-2026-12-06.pdf	showcase/casebook/synthetic-casebook-2026-12-06.pdf
 showcase/deck/build_print_html.py	showcase/deck/build_print_html.py
 showcase/deck/project/deck.css	showcase/deck/project/deck.css
@@ -354,10 +356,13 @@ skills/synthetic-case-builder/demo/phenopackets/synthetic-pp-0005.json	skills/sy
 skills/synthetic-case-builder/demo/synthetic_template_trio.ped	skills/synthetic-case-builder/demo/synthetic_template_trio.ped
 skills/synthetic-case-builder/demo/synthetic_template_trio.vcf	skills/synthetic-case-builder/demo/synthetic_template_trio.vcf
 skills/synthetic-case-builder/examples/level2_plan.json	skills/synthetic-case-builder/examples/level2_plan.json
+skills/synthetic-case-builder/scb_background.py	skills/synthetic-case-builder/scb_background.py
 skills/synthetic-case-builder/scb_contract_io.py	skills/synthetic-case-builder/scb_contract_io.py
 skills/synthetic-case-builder/scb_defaults.json	skills/synthetic-case-builder/scb_defaults.json
 skills/synthetic-case-builder/scb_inheritance.py	skills/synthetic-case-builder/scb_inheritance.py
 skills/synthetic-case-builder/scb_plan.schema.json	skills/synthetic-case-builder/scb_plan.schema.json
+skills/synthetic-case-builder/scb_reference.py	skills/synthetic-case-builder/scb_reference.py
+skills/synthetic-case-builder/scb_store.py	skills/synthetic-case-builder/scb_store.py
 skills/synthetic-case-builder/schemas/hpo-terms.schema.json	skills/synthetic-case-builder/schemas/hpo-terms.schema.json
 skills/synthetic-case-builder/schemas/must-review.schema.json	skills/synthetic-case-builder/schemas/must-review.schema.json
 skills/synthetic-case-builder/schemas/pedigree.schema.json	skills/synthetic-case-builder/schemas/pedigree.schema.json
@@ -366,8 +371,13 @@ skills/synthetic-case-builder/schemas/qc.schema.json	skills/synthetic-case-build
 skills/synthetic-case-builder/schemas/truth.schema.json	skills/synthetic-case-builder/schemas/truth.schema.json
 skills/synthetic-case-builder/schemas/variant-calls.schema.json	skills/synthetic-case-builder/schemas/variant-calls.schema.json
 skills/synthetic-case-builder/synthetic_case_builder.py	skills/synthetic-case-builder/synthetic_case_builder.py
+skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/AAGAB/PMID_28239884_Family_1_proband.json	skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/AAGAB/PMID_28239884_Family_1_proband.json
+skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/NOTICE	skills/synthetic-case-builder/tests/fixtures/phenopacket-store-0.1.27/NOTICE
 skills/synthetic-case-builder/tests/test_catalog_consistency.py	skills/synthetic-case-builder/tests/test_catalog_consistency.py
+skills/synthetic-case-builder/tests/test_scb_background.py	skills/synthetic-case-builder/tests/test_scb_background.py
 skills/synthetic-case-builder/tests/test_scb_inheritance.py	skills/synthetic-case-builder/tests/test_scb_inheritance.py
+skills/synthetic-case-builder/tests/test_scb_reference.py	skills/synthetic-case-builder/tests/test_scb_reference.py
+skills/synthetic-case-builder/tests/test_scb_store.py	skills/synthetic-case-builder/tests/test_scb_store.py
 skills/synthetic-case-builder/tests/test_synthetic_case_builder.py	skills/synthetic-case-builder/tests/test_synthetic_case_builder.py
 tests/test_contract_chain.py	tests/test_contract_chain.py
 tests/test_contract_drift.py	tests/test_contract_drift.py

@@ -1,13 +1,14 @@
 ---
 name: synthetic-case-builder
 description: >-
-  Builds synthetic rare-disease trio cases with a known answer: spikes a chosen variant into a
-  template trio VCF with genotypes that fit AD, de novo, AR (homozygous or compound
-  heterozygous), XR or XD in every family member, and writes the case's Phenopacket, HPO table,
-  PED, VCF manifest, QC, must-review table and a truth.json naming the planted gene, variants and terms.
+  Builds rare-disease trio cases with a known answer: spikes a chosen variant into a template
+  trio VCF with genotypes that fit AD, de novo, AR (homozygous or compound heterozygous), XR or
+  XD in every family member, and writes the case's Phenopacket, HPO table, PED, VCF manifest, QC,
+  must-review table and a truth.json naming the planted gene, variants and terms. The variant is
+  made up, or a real published one with its HPO terms from phenopacket-store, on a real GRCh38 background.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -42,6 +43,25 @@ metadata:
         - ped
       description: Sorted trio VCF with chr-prefixed contigs and FORMAT GT, and its PED file (three individuals, one child with both parents)
       required: true
+    - name: single_sample_vcf
+      type: file
+      format:
+        - vcf
+        - vcf.gz
+      description: With --make-background, a sorted single-sample GRCh38 VCF (such as GIAB HG002 v5.0q) made into a template trio with simulated parents
+      required: false
+    - name: phenopacket_store
+      type: directory
+      format:
+        - json
+      description: With --select-real, the unpacked release folder of phenopacket-store (pinned 0.1.27), with phenotype.hpoa of HPO v2025-05-06 (--hpoa) and optionally an E-utilities esummary JSON (--pubmed)
+      required: false
+    - name: reference
+      type: file
+      format:
+        - fasta
+      description: Optional GRCh38 FASTA with its .fai (--reference or the plan's reference_fasta); planted REF must match and keys be left-aligned
+      required: false
   outputs:
     - name: cases
       type: directory
@@ -93,6 +113,7 @@ metadata:
       - build test cases with a known answer
       - synthetic trio with planted variant
       - known-answer benchmark case
+      - plant a published variant from phenopacket-store
 ---
 
 # 🧪 Synthetic Case Builder
@@ -109,7 +130,7 @@ You are **Synthetic Case Builder**, a specialised ClawBio agent for test data. Y
 - "compound heterozygous test case", "synthetic trio with planted variant"
 
 **Do NOT fire when:**
-- The user wants real variants called from reads: that is a calling pipeline (`nfcore-raredisease-wrapper`, `sarek-pipeline`).
+- The user wants a real trio's variants called or checked: called and annotated trio VCFs come from `wgs-input-checker` (which checks them) or from the user's own annotated VCF. This skill calls nothing.
 - The user wants a real case ranked or interpreted: that is `exomiser-prioritizer` or the integrator, and this skill's output is never a diagnosis.
 - The user wants HPO terms read from a clinical report: that is `hpo-extractor`.
 - The user wants a synthetic population or genotype matrix: this skill builds family cases only.
@@ -126,6 +147,7 @@ You are **Synthetic Case Builder**, a specialised ClawBio agent for test data. Y
 2. **Answer-free inputs for the tool under test**: Phenopacket and HPO table hold only the terms; the answer is in `truth.json` alone.
 3. **Self-check**: every case is read back; the spiked genotypes must equal `truth.json` and follow the pattern's GENMOD model.
 4. **Reproducible**: the same seed, plan and template give byte-identical case files; a case does not depend on the order or presence of other cases.
+5. **Real-variant mode** (0.2.0): `--make-background` turns a single-sample GRCh38 VCF into a template trio (real proband calls, parents simulated by Mendelian transmission); `--select-real` picks published causal variants, their HPO terms and paper from a pinned phenopacket-store release into a plan, checking each against the GRCh38 FASTA; the ordinary build then plants them. Synthetic mode is unchanged: its case files equal 0.1.0's apart from the version string.
 
 ## Scope
 
@@ -165,6 +187,11 @@ Optional per case: `clinvar` per variant (as truth/1.0; default `not_checked`), 
 
 `--verify --input <output folder>` repeats step 6 on an earlier run and writes nothing.
 
+Real-variant mode adds two preparation steps before step 1 (both prescriptive):
+
+8. **Background** (`--make-background --input single.vcf.gz`): keep chr1-22 and chrX records with FILTER `.`/PASS, every allele called, an ALT in the sample, sequence alleles only (spanning-deletion `*` records are dropped) and a ploidy that fits; read the sample's sex from its non-PAR chrX calls (`background_male_haploid_x_share`); simulate each parent's genotype from sha256(seed|CHROM|POS|REF|ALT): one proband allele from each parent, the other parental allele REF; a male's non-PAR X allele from the mother. Write `background_trio.vcf.gz` (FORMAT GT only, a `##scb_background` header line), `background_trio.ped`, `background.json` with the counts dropped per reason.
+9. **Selection** (`--select-real --input <store>/0.1.27 --hpoa phenotype.hpoa [--pubmed esummary.json] --template-vcf --template-ped --reference`): read every record; keep those with one interpretation, hg38 VCF records, one gene with an HGNC id, sequence alleles, at most two variants, unique terms, a PMID and at least `real_min_observed_terms` observed terms; take the disease's mode from phenotype.hpoa aspect I (`real_moi_terms`; none or several modes: left out); match allelic states to a pattern (table in `scb_store.py`); rank by sha256(seed|path) and fill `real_quotas` in order, one gene per case, leaving out any record whose REF or alignment fails the FASTA. Write `real_plan.json`, `phenopackets/` (terms and sex only), `selection.tsv` (every record and why it was taken or left), `report.md`. Case ids are `REAL-` and eight hex digits, so the folder name does not give the gene.
+
 ## CLI Reference
 
 ```bash
@@ -177,6 +204,15 @@ python skills/synthetic-case-builder/synthetic_case_builder.py --verify --input 
 
 python clawbio.py run synthetic-cases --input plan.json --output <dir>
 python clawbio.py run synthetic-cases --demo
+
+# real-variant mode
+python skills/synthetic-case-builder/synthetic_case_builder.py --make-background \
+  --input HG002_GRCh38_v5.0q_smvar.vcf.gz --output <bg>
+python skills/synthetic-case-builder/synthetic_case_builder.py --select-real \
+  --input <phenopacket-store>/0.1.27 --hpoa phenotype.hpoa --pubmed esummary.json \
+  --template-vcf <bg>/background_trio.vcf.gz --template-ped <bg>/background_trio.ped \
+  --reference Homo_sapiens_assembly38.fasta --output <sel>
+python skills/synthetic-case-builder/synthetic_case_builder.py --input <sel>/real_plan.json --output <cases>
 ```
 
 ## Demo
@@ -198,6 +234,7 @@ Builds three cases from the bundled synthetic plan, phenopackets and template tr
 - `spike_depth_min` 25, `spike_depth_max` 45 (project prior; the real test-profile proband mean was 43.25)
 - `het_alt_allele_fraction` 0.5, `spike_qual` 50, `spike_gq` 50 (project prior)
 - `male_x_style` diploid (nf-core/raredisease 4.0.0 test-profile output)
+- `real_store_pin` phenopacket-store 0.1.27 (commit 3f361980, BSD-3-Clause); `real_hpoa_version` 2025-05-06; `real_moi_terms` (hp.obo names); `real_quotas` xd 2, xr 3, ar_comp_het 4, ar_hom 4, de_novo 4, ad 3; `real_min_observed_terms` 3; `background_male_haploid_x_share` 0.95 (project priors except the pins)
 - `par_x_bed_grch38` (GRCh38_PAR.bed, DeepVariant case-study test data)
 - `qc_mean_coverage` 30.0, `qc_contamination` 0.0, `template_vcf_normalised` false (project prior)
 
@@ -206,6 +243,7 @@ Builds three cases from the bundled synthetic plan, phenopackets and template tr
 - "Make me test trios with a de novo missense in a gene I choose and the phenotype from this phenopacket, so I can see whether my variant prioritiser finds it."
 - "Plant a compound heterozygous pair in this trio VCF and give me the truth file."
 - "Build twenty known-answer cases, one negative, and check they rebuild identically."
+- "Give me twenty test trios with real published disease variants and their phenotypes on a real genome, so I can measure where my prioritiser ranks the true gene."
 
 ## Example Output
 
@@ -247,6 +285,13 @@ output_directory/
     ├── commands.sh
     ├── environment.yml
     └── checksums.sha256          # relative to output_directory
+
+--make-background output:          --select-real output:
+├── background_trio.vcf.gz         ├── real_plan.json     # names the answers
+├── background_trio.ped            ├── phenopackets/      # terms and sex only
+├── background.json                ├── selection.tsv      # every record, taken or why left
+├── report.md, result.json         ├── report.md, result.json
+└── reproducibility/               └── reproducibility/
 ```
 
 ## Dependencies
@@ -255,7 +300,7 @@ output_directory/
 - `jsonschema` >= 4.26.0; validation of the plan and of every contract file
 - `clawbio` (this repository); reproducibility bundle and result.json
 
-No network access. Contract versions written: phenopacket/1.0, hpo-terms/1.0, pedigree/1.0, truth/1.0, and the provisional **variant-calls/0.9, qc/0.9, must-review/0.9**, which are rebuilt when those contracts are promoted (contracts/README.md, "Provisional contracts and releases").
+No network access: the real-variant inputs (phenopacket-store release, phenotype.hpoa, an esummary JSON, the FASTA) are files fetched beforehand. Contract versions written: phenopacket/1.0, hpo-terms/1.0, pedigree/1.0, truth/1.0, and the provisional **variant-calls/0.9, qc/0.9, must-review/0.9**, which are rebuilt when those contracts are promoted (contracts/README.md, "Provisional contracts and releases").
 
 ## Gotchas
 
@@ -266,12 +311,18 @@ No network access. Contract versions written: phenopacket/1.0, hpo-terms/1.0, pe
 - **You will want to read `must_review.tsv` as "nothing found". Do not.** Every row is `not_assessed`: there are no reads, so no repeat, SMN1 or mitochondrial caller ran.
 - **You will want to use these VCFs for a blind agent-reading test. Do not.** A spiked record has an empty INFO column and missing PL, so it stands out to anyone reading the file. Tools such as Exomiser score genotypes and annotation, not INFO provenance.
 - **You will want to trust REF.** The builder has no reference sequence: it checks a key's format and parsimony, not that REF matches GRCh38. Take REF from the source record. A template record overlapping a spike is replaced and counted in `template_records_replaced`.
+- **You will want to call a real-variant case a patient. Do not.** Each record is a published patient from phenopacket-store, not a patient of this project. The case plants the published gene, variant and terms in a family the builder made up: the parents' genotypes, whether the variant is de novo or inherited, and which parent is affected are the builder's choice, not the paper's.
+- **You will want to trust the background trio as a family. Do not.** Only the proband's calls are real (HG002). The parents are simulated, carry REF beside each transmitted allele, and have no variants of their own; the background has no de novo calls. A trio-aware tool finds filtering easier than on a real trio.
+- **You will want to ignore the proband's sex. Check it.** The background proband is male. A female case gets a PED and phenopacket that say female while its background chrX calls are hemizygous; truth.json and the report name these cases. `xr` needs a male record; `xd` takes a hemizygous male or a heterozygous female record.
+- **You will want to take any phenopacket-store variant. Check its build and REF.** Only hg38/GRCh38 VCF records are read; give `--reference` so REF is compared with GRCh38 and indels must be left-aligned, or a wrong record plants a variant no caller would write.
+- **You will want to hand `real_plan.json`, `selection.tsv` or the selection report to the tool under test. Do not.** They name gene, variant, disease and paper. Give the tool the case folder's files only.
+- **You will want to drop an awkward selected gene. Do not.** Selection is a seeded rank, not a choice; removing a hard case (such as the non-coding RNU4-2) biases the benchmark. Change the seed or the quotas and record why.
 - **Renaming a case changes it.** The case seed is sha256(seed|case_id), so a new `case_id` draws new carrier choices and depths; reordering or removing other cases changes nothing.
 
 ## Safety
 
 - **Local-first**: no network; inputs and outputs stay on the machine.
-- **Synthetic only**: demo genes, publications and ClinVar identifiers are the reserved example identifiers of `contracts/index.json`; HPO terms are the five checked in HPO v2026-09-01.
+- **Synthetic or public only**: demo genes, publications and ClinVar identifiers are the reserved example identifiers of `contracts/index.json`; HPO terms are the five checked in HPO v2026-09-01. Real-variant mode reads public files only (phenopacket-store, HPO annotations, GIAB, PubMed metadata); the one real record bundled (`tests/fixtures/phenopacket-store-0.1.27`, BSD-3-Clause) carries its NOTICE.
 - **Disclaimer**: every report carries the ClawBio medical disclaimer: *ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
 - **Audit trail**: reproducibility bundle with commands, environment and checksums.
 
@@ -286,7 +337,7 @@ Files only; no skill calls another (PLAN.md 5.1, 6.4).
 | File | Contract | Comes from / goes to |
 |---|---|---|
 | input phenopackets | phenopacket/1.0 | from `hpo-extractor`, phenopacket-store, or written by hand |
-| input template VCF and PED | (VCF, pedigree/1.0) | from `nfcore-raredisease-wrapper` (a ranked research VCF and its PED) or any sorted trio VCF |
+| input template VCF and PED | (VCF, pedigree/1.0) | from `wgs-input-checker` (which checks them) or the user's own annotated trio VCF and its PED; any sorted trio VCF works |
 | `phenopacket.json`, `hpo_terms.tsv` | phenopacket/1.0, hpo-terms/1.0 | to `exomiser-prioritizer`, `literature-evidence`, `gene-knowledge-lookup`, `phenotype-expression-matcher`; terms for `hpo-extractor`'s test reports |
 | `family.ped`, `calls.snv_indel.vcf`, `variant_calls.json`, `qc.json` | pedigree/1.0, variant-calls/0.9, qc/0.9 | to `exomiser-prioritizer` |
 | `must_review.tsv` | must-review/0.9 | to `monogenic-evidence-integrator` (optional input) |
@@ -301,7 +352,7 @@ Files only; no skill calls another (PLAN.md 5.1, 6.4).
 ## Maintenance
 
 - **Review cadence**: when any of the seven contracts changes version, and at each promotion of variant-calls, qc or must-review to 1.0 (patch release, level-2 run again).
-- **Staleness signals**: a new GENMOD release changing its model conditions; a new nf-core/raredisease output layout; a new HPO release (demo terms were checked in v2026-09-01).
+- **Staleness signals**: a new phenopacket-store release or HPO annotation release (pins in `scb_defaults.json`); a new GIAB benchmark or a real public trio VCF that would replace the simulated parents; a new GENMOD release changing its model conditions; a new nf-core/raredisease output layout; a new HPO release (demo terms were checked in v2026-09-01).
 - **Deprecation**: if PhEval gains trio-aware spiking with the same contracts, archive this skill to `skills/_deprecated/` with a note.
 
 ## Citations
@@ -310,3 +361,7 @@ Files only; no skill calls another (PLAN.md 5.1, 6.4).
 - [GA4GH Phenopacket Schema 2.0.0](https://github.com/phenopackets/phenopacket-schema/tree/2.0.0): the Phenopacket format, as profiled by phenopacket/1.0
 - [nf-core/raredisease 4.0.0](https://github.com/nf-core/raredisease/tree/4.0.0): layout of the template VCF and PED, read from a test-profile run on 6 December 2026
 - [GRCh38_PAR.bed](https://storage.googleapis.com/deepvariant/case-study-testdata/GRCh38_PAR.bed), DeepVariant case-study test data: PAR intervals
+- [phenopacket-store 0.1.27](https://github.com/monarch-initiative/phenopacket-store/releases/tag/0.1.27) (BSD-3-Clause); Danis et al., Human Genetics and Genomics Advances 6(1):100371: published cases, variants and terms
+- [HPO annotations v2025-05-06](https://github.com/obophenotype/human-phenotype-ontology/releases/tag/v2025-05-06), phenotype.hpoa: disease inheritance modes
+- GIAB HG002 GRCh38 v5.0q small-variant benchmark VCF, a draft release (`conf/downloads.tsv` item `giab-bench-v5.0q-HG002_GRCh38_v5.0q_smvar.vcf.gz`): background proband calls
+- Tan, Abecasis and Kang 2015, Bioinformatics 31:2202: variant normalisation used for the REF and left-alignment check
