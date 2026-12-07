@@ -72,3 +72,25 @@ Estimate: Exomiser needed 54 s for the 37,709 records of Pfeiffer and 150 s for 
 ### Other checks on real output
 
 `--parse` was run on the three real outputs of the step 0.5 smoke run (`/data/runs/smoke-exomiser/`: Pfeiffer, Pfeiffer quartet, NA19722 POMP hg38), copied to a scratch folder with the saved standard output as `<prefix>.log`. After the OMIM fix, all three parse with no error: 264 rows (249 genes), 10 and 4 rows. They pass base-scores/1.0 and candidates/1.0.
+
+#### RS_ID holds dbVar accessions (7 December 2026, fixed in 0.1.1)
+
+The top 1, 5 and 10 pilot on real-variant trio cases from synthetic-case-builder 0.2.0 (Exomiser 15.1.0, data 2512, GRCh38; skill at cfb5a88b) stopped two of three cases with exit 2: `error: candidate rows do not meet candidates/1.0: row 11 $.rs_id: 'nsv3281164' does not match '^rs[1-9][0-9]*$'` (logs `/data/work/exomiser-l2real-cfb5a88b/runs/cases/REAL-00031312.skill.log` and `REAL-00d64f87.skill.log`). The input VCFs' ID column is all `.`; Exomiser fills `RS_ID` itself. Counts of `RS_ID` cells per case, digits replaced by N:
+
+| Case (variants.tsv under `/data/work/exomiser-l2real-cfb5a88b/runs/cases/<case>/exomiser/output/`) | rsN | empty | nsvN | esvN | Exit at cfb5a88b |
+|---|---:|---:|---:|---:|---|
+| REAL-00031312 | 1246 | 475 | 19 | 8 | 2 |
+| REAL-00d64f87 | 1246 | 476 | 19 | 8 | 2 |
+| REAL-00376d6d | 1122 | 389 | 12 | 2 | 0 (no dbVar cell in a shortlisted gene) |
+
+NCBI E-utilities esummary (db=dbvar, read 7 December 2026) gives nsv3281164 (study nstd152) and esv3558241 (study estd215), both from REAL-00031312, as dbVar copy number variation records. candidates/1.0 defines `rs_id` as a dbSNP identifier, so 0.1.1 writes null for any `RS_ID` that does not match its pattern and counts the dropped cells by prefix (`rs_id_not_dbsnp` in result.json, the `RS_ID:` line of report.md).
+
+Live rerun of REAL-00031312 with the fix (code at c06c2d02; output `/data/scratch/exo-r2-check/REAL-00031312`, log `/data/scratch/exo-r2-check/REAL-00031312.skill.log`):
+
+```bash
+uv run python skills/exomiser-prioritizer/exomiser_prioritizer.py --input /data/work/exomiser-l2real-cfb5a88b/cases/REAL-00031312 \
+  --case-id REAL-00031312 --exomiser-home /data/refs/exomiser/cli/exomiser-cli-15.1.0 --exomiser-data /data/refs/exomiser/data \
+  --output /data/scratch/exo-r2-check/REAL-00031312
+```
+
+Exit 0; Exomiser 186 s; 346 base rows, 14 candidate rows (11 shortlisted genes), both files pass their contracts. `rs_id_not_dbsnp` = 27 rows (nsv 19, esv 8, all dbVar). The truth gene GNB1 (AD) ranks 1, combined score 0.9799. VCX3B, whose contributing variant carried nsv3281164, is shortlisted with an empty `rs_id`. REAL-00d64f87 was not rerun.

@@ -90,6 +90,9 @@ def load_defaults(config: Path | None) -> dict:
     tol = values["tsv_json_tolerance"]
     if not isinstance(tol, (int, float)) or isinstance(tol, bool) or not 0 <= tol < 0.01:
         raise ExoError("tsv_json_tolerance must be a number from 0 to below 0.01")
+    prefixes = values["dbvar_id_prefixes"]
+    if not isinstance(prefixes, list) or not all(isinstance(x, str) and x.isalpha() for x in prefixes):
+        raise ExoError("dbvar_id_prefixes must be a list of letter prefixes")
     if values["vcf_selection"] not in ("research", "clinical"):
         raise ExoError("vcf_selection must be research or clinical")
     return values
@@ -181,6 +184,7 @@ def parse_output(folder: Path, prefix: str | None, cfg: dict, *, case_id: str | 
         shortlisted = parse.shortlist(rows, cfg["shortlist_top_genes"])
         source = cfg["spliceai_source"].format(version=release["exomiser_version"], release=release["genome_data_release"])
         cands, cand_warnings = parse.candidate_rows(rows, details, shortlisted, spliceai_source=source)
+        rs_dropped = parse.non_dbsnp_rs_ids(variants, cfg["dbvar_id_prefixes"])
     except parse.ParseError as error:
         raise ExoError(str(error)) from error
     base_schema = cio.load_schema("base-scores", SCHEMA_DIR)
@@ -195,7 +199,7 @@ def parse_output(folder: Path, prefix: str | None, cfg: dict, *, case_id: str | 
     if not genes:
         warnings.append("Exomiser ranked no gene: the log reports no analysed variant, so the tables are empty")
     return {"prefix": prefix, "files": files, "log": log, "release": release, "rows": rows, "candidates": cands,
-            "shortlisted": shortlisted, "warnings": warnings + cand_warnings}
+            "shortlisted": shortlisted, "rs_id_not_dbsnp": rs_dropped, "warnings": warnings + cand_warnings}
 
 
 # --------------------------------------------------------------------- run
@@ -431,6 +435,18 @@ def _short(items: list[str], n: int = 4) -> str:
     return ", ".join(items[:n]) + (f" and {len(items) - n} more" if len(items) > n else "")
 
 
+def _rs_id_line(counts: dict) -> str:
+    """The report line on RS_ID cells that are not dbSNP identifiers (left out of rs_id)."""
+    line = f"- RS_ID: {counts['n_rows']} variants.tsv rows held an identifier that is not dbSNP"
+    if not counts["n_rows"]:
+        return line
+    parts = ", ".join(f"{prefix} {n}" for prefix, n in counts["by_prefix"].items())
+    line += (f" ({parts}); {counts['n_dbvar']} are dbVar structural-variant accessions, which Exomiser adds itself, not dbSNP identifiers"
+             + (f", and {counts['n_other']} are of another kind" if counts["n_other"] else "")
+             + ". rs_id is left empty for them (empty means no dbSNP identifier given, not that none exists)")
+    return line
+
+
 def _report(parsed: dict, cfg: dict, mode: str, run: dict | None) -> str:
     rel, log, rows, cands = parsed["release"], parsed["log"], parsed["rows"], parsed["candidates"]
     default = rel["hiphive_sources"] == list(runner.SOURCES)
@@ -444,6 +460,7 @@ def _report(parsed: dict, cfg: dict, mode: str, run: dict | None) -> str:
         f"- hiPHIVE sources: {', '.join(rel['hiphive_sources'])}" + ("" if default else " (**non-default**: the sources left out were not run; their scores are not zero evidence)"),
         "- Inheritance filter: on; OMIM prioritiser: " + ("on" if log["omim_prioritiser"] else "off"),
         f"- Exomiser analysed {log['analysed_variants']} filtered variants in {log['analysed_genes']} genes",
+        _rs_id_line(parsed["rs_id_not_dbsnp"]),
     ]
     if run:
         v = run["vcf"]
@@ -498,6 +515,7 @@ def write_outputs(output_dir: Path, parsed: dict, cfg: dict, mode: str, record: 
         "hiphive_default": rel["hiphive_sources"] == list(runner.SOURCES),
         "exomiser_version": rel["exomiser_version"],
         "genome_build": rel["genome_build"],
+        "rs_id_not_dbsnp": parsed["rs_id_not_dbsnp"],
         "contracts": {"base_scores": base_schema["x-contract"], "candidates": cand_schema["x-contract"]},
         "warnings": parsed["warnings"],
     }

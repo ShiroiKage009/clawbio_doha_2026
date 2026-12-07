@@ -399,3 +399,74 @@ def test_omim_score_is_the_score_of_the_rows_mode(parse, tmp_path):
     rows, _, _ = parse.build_base_rows(genes, variants, parse.read_gene_json(tmp_path / "x.jsonl"), _demo_log(parse), case_id=None,
                                        release={"hiphive_sources": ["human", "mouse", "fish", "ppi"]}, tolerance=5.0001e-05)
     assert next(r for r in rows if r["gene_symbol"] == "FAKE1")["omim_score"] == 0.5
+
+
+# ------------------------------------------- RS_ID: dbSNP only (real-variant cases)
+
+RS_ID_FIXTURE = FIXTURES / "real_rs_id" / "rs_id.variants.tsv"
+DBVAR_PREFIXES = ["nsv", "esv"]
+
+
+def test_rs_id_keeps_dbsnp_identifiers_and_drops_dbvar_ones(parse):
+    """Known answer from outside the repository. The header of the fixture is copied from a real
+    Exomiser 15.1.0 run (data 2512, GRCh38) on a synthetic-case-builder 0.2.0 real-variant case,
+    /data/work/exomiser-l2real-cfb5a88b/runs/cases/REAL-00031312/exomiser/output/REAL-00031312.variants.tsv,
+    captured 2026-12-07. Its RS_ID column held 1246 rsN, 475 empty, 19 nsvN and 8 esvN cells,
+    and the parse stopped on "row 11 $.rs_id: 'nsv3281164' does not match '^rs[1-9][0-9]*$'".
+    nsv3281164 and esv3558241 are RS_ID cells of that file; NCBI E-utilities esummary
+    (db=dbvar, uids 47136477 and 17281185, read 2026-12-07) gives both as dbVar VARIANT records
+    (studies nstd152 and estd215, copy number variation). The rows of the fixture are synthetic;
+    rs123 stands for a dbSNP identifier. candidates/1.0 defines rs_id as 'dbSNP identifier',
+    pattern ^rs[1-9][0-9]*$."""
+    rows = parse.read_exomiser_tsv(RS_ID_FIXTURE, parse.VARIANT_COLUMNS)
+    assert [r["RS_ID"] for r in rows] == ["", "rs123", "nsv3281164", "esv3558241"]
+    parsed = [parse.parse_variant_row(r, proband_index=2, n_samples=3) for r in rows]
+    assert [v["rs_id"] for v in parsed] == [None, "rs123", None, None]
+    counts = parse.non_dbsnp_rs_ids(rows, DBVAR_PREFIXES)
+    assert counts == {"n_rows": 2, "n_dbvar": 2, "n_other": 0, "by_prefix": {"esv": 1, "nsv": 1}}
+
+
+def test_an_rs_id_that_is_neither_dbsnp_nor_dbvar_is_counted_as_other(parse):
+    """A cell of letters then digits is counted under its letters; any other shape under 'other'."""
+    rows = [{"RS_ID": v} for v in ("", "rs1", "rs0", "dgv1n100", "COSV123", "rs12;rs13", "nsv1")]
+    counts = parse.non_dbsnp_rs_ids(rows, DBVAR_PREFIXES)
+    assert counts == {"n_rows": 5, "n_dbvar": 1, "n_other": 4, "by_prefix": {"COSV": 1, "nsv": 1, "other": 2, "rs": 1}}
+
+
+_RS_CELLS = st.one_of(
+    st.text(st.characters(blacklist_characters="\t\n\r", blacklist_categories=("Cs",)), max_size=12),
+    st.builds(lambda p, n: f"{p}{n}", st.sampled_from(["rs", "nsv", "esv", "dgv", "ss", "RS", "rs0", " rs"]), st.integers(0, 10**9)),
+)
+
+
+@given(_RS_CELLS)
+@example("nsv3281164")
+@example("rs0123")
+@example("rs123 ")
+@settings(deadline=None, max_examples=60)
+def test_rs_id_is_null_or_dbsnp_and_candidates_always_validate(parse, cio, cell):
+    """Whatever Exomiser writes in RS_ID, rs_id is null or a dbSNP identifier, and the candidate
+    rows meet the skill's own copy of candidates/1.0."""
+    import re
+
+    schema = cio.load_schema("candidates", parse.SCHEMA_DIR)
+    pattern = re.compile(schema["properties"]["rs_id"]["pattern"])
+    log = _demo_log(parse)
+    genes = parse.read_exomiser_tsv(DEMO_OUT / "demo-trio.genes.tsv", parse.GENE_COLUMNS)
+    variants = parse.read_exomiser_tsv(DEMO_OUT / "demo-trio.variants.tsv", parse.VARIANT_COLUMNS)
+    for row in variants:
+        row["RS_ID"] = cell
+    v = parse.parse_variant_row(variants[0], log["proband_index"], log["n_samples"])
+    assert v["rs_id"] is None or pattern.fullmatch(v["rs_id"])
+    assert (v["rs_id"] is not None) == bool(pattern.fullmatch(cell))
+    gene_json = parse.read_gene_json(DEMO_OUT / "demo-trio.jsonl")
+    release = {"hiphive_sources": ["human", "mouse", "fish", "ppi"], "exomiser_version": "15.1.0", "genome_build": "GRCh38",
+               "genome_data_release": "2512", "clinvar_data_release": "2512", "phenotype_data_release": "2512",
+               "clinvar_data_date": "2025-12-04", "phenotype_data_date": "2025-11-06", "phenotype_data_date_for_release": "2512",
+               "phenotype_data_date_source": "test"}
+    rows, details, _ = parse.build_base_rows(genes, variants, gene_json, log, case_id="DEMO-TRIO", release=release, tolerance=5.0001e-05)
+    cands, _ = parse.candidate_rows(rows, details, parse.shortlist(rows, 10), spliceai_source="test source")
+    assert cio.validate_rows(cio.sorted_rows(cands, schema), schema) == []
+    counts = parse.non_dbsnp_rs_ids(variants, DBVAR_PREFIXES)
+    assert counts["n_rows"] == (0 if cell == "" or pattern.fullmatch(cell) else len(variants))
+    assert counts["n_rows"] == counts["n_dbvar"] + counts["n_other"] == sum(counts["by_prefix"].values())

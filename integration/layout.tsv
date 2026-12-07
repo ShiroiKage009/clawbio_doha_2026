@@ -126,6 +126,7 @@ skills/exomiser-prioritizer/tests/exo_test_helpers.py	skills/exomiser-prioritize
 skills/exomiser-prioritizer/tests/fixtures/docs_fgfr2/fgfr2.genes.tsv	skills/exomiser-prioritizer/tests/fixtures/docs_fgfr2/fgfr2.genes.tsv
 skills/exomiser-prioritizer/tests/fixtures/docs_fgfr2/fgfr2.variants.tsv	skills/exomiser-prioritizer/tests/fixtures/docs_fgfr2/fgfr2.variants.tsv
 skills/exomiser-prioritizer/tests/fixtures/qc_fail.json	skills/exomiser-prioritizer/tests/fixtures/qc_fail.json
+skills/exomiser-prioritizer/tests/fixtures/real_rs_id/rs_id.variants.tsv	skills/exomiser-prioritizer/tests/fixtures/real_rs_id/rs_id.variants.tsv
 skills/exomiser-prioritizer/tests/test_catalog_consistency.py	skills/exomiser-prioritizer/tests/test_catalog_consistency.py
 skills/exomiser-prioritizer/tests/test_exo_parse.py	skills/exomiser-prioritizer/tests/test_exo_parse.py
 skills/exomiser-prioritizer/tests/test_exo_runner.py	skills/exomiser-prioritizer/tests/test_exo_runner.py

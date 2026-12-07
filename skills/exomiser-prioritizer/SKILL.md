@@ -8,7 +8,7 @@ description: >-
   variants (candidates.tsv) for evidence skills.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -190,7 +190,7 @@ Parses `demo/exomiser_output/` (synthetic, in Exomiser 15.1.0's layout, regenera
 1. **Analysis**: `examples/preset-exome-analysis.yml` of exomiser-cli-15.1.0, value for value (`exo_defaults.json` `analysis`); the genome preset is not used because it needs REMM, which is not installed.
 2. **hiPHIVE**: empty `hiPhivePrioritiser: {}` is Exomiser's default, all four sources. The sources a run used are read from the log line `HiPhiveOptions{... runPpi=, runHuman=, runMouse=, runFish=}`, never from the settings; a subset is written as `runParams` and labelled non-default.
 3. **Scores**: unrounded from the JSON (`geneScores` of the row's mode; `HIPHIVE_PRIORITY` maximum evidence score per organism and `ppiScore`; `OMIM_PRIORITY.scoresByMode` of the row's mode); a key Exomiser left out reads 0. Each must lie within `tsv_json_tolerance` of genes.tsv. `ANY` rows exist only in the TSV and keep its four decimals.
-4. **Variants**: a gene row's variants are the variants.tsv rows with its rank, symbol and mode; only `CONTRIBUTING_VARIANT=1` rows enter the per-variant lists. The proband's genotype is the part of `GENOTYPE` at the log's "sample N in VCF". `SPLICE_AI=` is read from `ALL_PATH`.
+4. **Variants**: a gene row's variants are the variants.tsv rows with its rank, symbol and mode; only `CONTRIBUTING_VARIANT=1` rows enter the per-variant lists. The proband's genotype is the part of `GENOTYPE` at the log's "sample N in VCF". `SPLICE_AI=` is read from `ALL_PATH`. `rs_id` takes `RS_ID` only when it is a dbSNP identifier (the `rs_id` pattern of the candidates schema copy); any other non-empty cell (dbVar `nsv`/`esv`, or another kind) becomes null and is counted by prefix (`rs_id_not_dbsnp` in result.json, the `RS_ID:` line of report.md). It is never refused: the column is cosmetic, and refusing it would stop a whole case.
 5. **Releases**: labels from the log (`exomiser.<assembly>.data-version`, `.clinvar-data-version`, `exomiser.phenotype.data-version`); dates from `release_dates`, each with its source. A label without a recorded date is refused.
 6. **Shortlist**: genes ordered by their best rank; the first `shortlist_top_genes` (10) and every gene tied with the last.
 7. **GENMOD**: if the VCF header declares `RankScore`, the proband family's score is attached per contributing variant.
@@ -206,10 +206,11 @@ Parses `demo/exomiser_output/` (synthetic, in Exomiser 15.1.0's layout, regenera
 From `--demo` (`report.md`, abridged):
 
 ```
-# Exomiser base ranking (exomiser-prioritizer 0.1.0)
+# Exomiser base ranking (exomiser-prioritizer 0.1.1)
 - Exomiser 15.1.0, assembly hg38 (GRCh38), analysis mode from the bundled exome preset
 - Data releases: genome 2512, ClinVar 2512 (dated 2025-12-04), phenotype 2512 (dated 2025-11-06)
 - hiPHIVE sources: human, mouse, fish, ppi
+- RS_ID: 0 variants.tsv rows held an identifier that is not dbSNP
 | Rank | Gene | Mode | Combined | Phenotype | Variant | p | Human | Mouse | Fish | PPI | Diseases | Contributing variants |
 | 1 | FAKE1 | AD | 0.9131 | 0.7214 | 1.0000 | 0.0004 | 0.7214 | 0.5532 | 0.0000 | 0.5021 | OMIM:999999 | 1-12345-A-G |
 | 2 | FAKE2 | AR | 0.4127 | 0.5012 | 0.9388 | 0.0121 | 0.0000 | 0.5012 | 0.3108 | 0.5003 | OMIM:999998, OMIM:999999 | 2-20000-C-T, 2-20500-25000-N-<DEL> |
@@ -250,6 +251,7 @@ output_dir/
 - **You will want to copy scores from genes.tsv. Do not.** It rounds to four decimals: FAKE-CLONE.4 prints 0.0000 where the JSON holds 1.3e-07. `base_scores.tsv` carries the JSON values, checked against the TSV within half a unit of the fourth decimal.
 - **You will want to hand Exomiser the Phenopacket from hpo-extractor as it is. Do not.** Exomiser's own examples are version 1. The level-2 probe showed that Exomiser 15.1.0 also accepts a version 2 file, but that probe had no excluded term. The skill therefore writes `exomiser/input/phenopacket.v1.json`, with `excluded` renamed to `negated`, the form tested end to end. Exomiser's HPO is also older (`--check` shows `hp/releases/2025-05-06`) than the release hpo-extractor pins, so a newer term gets a warning that Exomiser cannot match it.
 - **You will want to call an empty ranking a failed run. Not always.** The skill-12 level-2 cases plant FAKE genes at synthetic positions. Exomiser loaded their 37 variants, kept none, and the skill wrote empty tables with a warning. A header-only table is refused only when the log says Exomiser analysed variants.
+- **You will want to copy `RS_ID` into `rs_id` as Exomiser wrote it. Do not.** On real-variant trio cases (synthetic-case-builder 0.2.0, Exomiser 15.1.0, data 2512, GRCh38, 7 December 2026) the input VCF's ID column was all `.`, yet `RS_ID` held 19 `nsv` and 8 `esv` accessions next to 1246 `rs` identifiers: dbVar structural-variant records Exomiser adds itself. candidates/1.0 `rs_id` is a dbSNP identifier, so two of three cases stopped with `'nsv3281164' does not match '^rs[1-9][0-9]*$'`. The skill now writes null for them and reports the count; an empty `rs_id` means no dbSNP identifier was given, not that none exists.
 - **You will want to rerun `--parse` on a folder of Exomiser files copied from elsewhere and expect it to work. It will not without the log.** Exomiser writes no log file: the skill saves Exomiser's standard output as `<prefix>.log` and reads the version, the releases, the proband's VCF column and the hiPHIVE flags from it.
 
 ## Safety

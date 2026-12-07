@@ -117,7 +117,7 @@ DEMO-TRIO	HGNC:99999906	FAKE6	ENSG99999999906	AD	GRCh38	6-60000-T-C	0/1	missense
 DEMO-TRIO	HGNC:99999907	FAKE7	ENSG99999999907	ANY	GRCh38									
 DEMO-TRIO	HGNC:99999908	FAKE8	ENSG99999999908	MT	GRCh38	MT-3460-G-A	1/1	missense_variant	ENST99999999908.1	c.154G>A	p.(Ala52Thr)			
 """, 'report.md': """\
-# Exomiser base ranking (exomiser-prioritizer 0.1.0)
+# Exomiser base ranking (exomiser-prioritizer 0.1.1)
 
 > ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.
 
@@ -130,6 +130,7 @@ DEMO-TRIO	HGNC:99999908	FAKE8	ENSG99999999908	MT	GRCh38	MT-3460-G-A	1/1	missense
 - hiPHIVE sources: human, mouse, fish, ppi
 - Inheritance filter: on; OMIM prioritiser: on
 - Exomiser analysed 11 filtered variants in 8 genes
+- RS_ID: 0 variants.tsv rows held an identifier that is not dbSNP
 
 ## Ranking (9 gene and mode rows)
 
@@ -163,14 +164,14 @@ candidates.tsv holds 10 rows: every mode and contributing variant of the 8 genes
 """, 'result.json': """\
 {
   "skill": "exomiser-prioritizer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:dca6029281937885ce9ea1c46e8423b697cd471081fa2973f16b81afd5d96917",
   "datasets": [
     {
       "namespace": "clawbio",
       "name": "skills/exomiser-prioritizer/demo/exomiser_output",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ],
   "summary": {
@@ -199,6 +200,12 @@ candidates.tsv holds 10 rows: every mode and contributing variant of the 8 genes
     "hiphive_default": true,
     "exomiser_version": "15.1.0",
     "genome_build": "GRCh38",
+    "rs_id_not_dbsnp": {
+      "n_rows": 0,
+      "n_dbvar": 0,
+      "n_other": 0,
+      "by_prefix": {}
+    },
     "contracts": {
       "base_scores": "base-scores/1.0",
       "candidates": "candidates/1.0"
@@ -349,6 +356,10 @@ candidates.tsv holds 10 rows: every mode and contributing variant of the 8 genes
       ],
       "tsv_json_tolerance": 5.0001e-05,
       "spliceai_source": "Exomiser {version}, data {release}: variants.tsv ALL_PATH entry SPLICE_AI",
+      "dbvar_id_prefixes": [
+        "nsv",
+        "esv"
+      ],
       "demo_case_id": "DEMO-TRIO"
     }
   }
@@ -368,6 +379,44 @@ def test_parse_of_a_given_output_folder_matches_the_demo(tmp_path, cio, skill):
     assert _run(["--demo", "--output", demo]).returncode == 0
     assert (out / "base_scores.tsv").read_bytes() == (demo / "base_scores.tsv").read_bytes()
     assert (out / "candidates.tsv").read_bytes() == (demo / "candidates.tsv").read_bytes()
+
+
+def test_dbvar_identifiers_in_rs_id_are_left_out_and_counted(tmp_path, cio, skill):
+    """Reproduced live on 2026-12-07: Exomiser 15.1.0 (data 2512, GRCh38) wrote dbVar accessions
+    in RS_ID (REAL-00031312.variants.tsv under /data/work/exomiser-l2real-cfb5a88b/runs/cases/:
+    19 nsvN, 8 esvN), and the parse stopped on "$.rs_id: 'nsv3281164' does not match
+    '^rs[1-9][0-9]*$'". Now rs_id is left empty for them and the run counts them."""
+    folder = _copy_demo(tmp_path)
+    path = folder / "demo-trio.variants.tsv"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header = lines[0].split("\t")
+    put = {"1-12345-A-G_AD": "nsv3281164", "2-20000-C-T_AR": "esv3558241", "3-30000-G-A_AD": "rs121918506", "4-40000-CT-C_AD": "COSV1"}
+    out = [lines[0]]
+    for line in lines[1:]:
+        cells = line.split("\t")
+        cells[header.index("RS_ID")] = put.get(cells[header.index("ID")], "")
+        out.append("\t".join(cells))
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    res = tmp_path / "out"
+    proc = _run(["--parse", folder, "--prefix", "demo-trio", "--case-id", "DEMO-TRIO", "--output", res])
+    assert proc.returncode == 0, proc.stderr
+    schema = cio.load_schema("candidates", skill.SCHEMA_DIR)
+    assert cio.validate_file(res / "candidates.tsv", schema) == []
+    by = {c["variant_key"]: c["rs_id"] for c in cio.read_tsv(res / "candidates.tsv", schema)}
+    assert by["1-12345-A-G"] is None and by["2-20000-C-T"] is None and by["4-40000-CT-C"] is None
+    assert by["3-30000-G-A"] == "rs121918506"
+    summary = json.loads((res / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["rs_id_not_dbsnp"] == {"n_rows": 3, "n_dbvar": 2, "n_other": 1, "by_prefix": {"COSV": 1, "esv": 1, "nsv": 1}}
+    report = (res / "report.md").read_text(encoding="utf-8")
+    assert "3 variants.tsv rows" in report and "dbVar" in report and "not dbSNP" in report
+
+
+def test_the_demo_reports_no_dropped_rs_id(tmp_path):
+    out = tmp_path / "out"
+    assert _run(["--demo", "--output", out]).returncode == 0
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["rs_id_not_dbsnp"] == {"n_rows": 0, "n_dbvar": 0, "n_other": 0, "by_prefix": {}}
+    assert "RS_ID: 0 variants.tsv rows" in (out / "report.md").read_text(encoding="utf-8")
 
 
 def _edit_log(folder: Path, drop: str | None = None, replace: tuple[str, str] | None = None):

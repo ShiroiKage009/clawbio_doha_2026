@@ -142,6 +142,35 @@ def spliceai_score(all_path: str) -> float | None:
     return unit_score(found[0], "ALL_PATH SPLICE_AI")
 
 
+# candidates/1.0 rs_id is a 'dbSNP identifier'; its pattern is read from the skill's schema copy.
+DBSNP_ID = re.compile(cio.load_schema("candidates", SCHEMA_DIR)["properties"]["rs_id"]["pattern"])
+_LETTERS_DIGITS = re.compile(r"([A-Za-z]+)[0-9]+")
+
+
+def dbsnp_id(cell: str | None) -> str | None:
+    """The RS_ID cell if it is a dbSNP identifier, else None. Exomiser 15.1.0 also writes dbVar
+    accessions there (nsv3281164 in a real run of 2026-12-07); they are not dbSNP identifiers."""
+    return cell if cell and DBSNP_ID.fullmatch(cell) else None
+
+
+def non_dbsnp_rs_ids(rows: list[dict], dbvar_prefixes: list[str]) -> dict:
+    """Count the variants.tsv rows whose RS_ID is neither empty nor a dbSNP identifier. A cell of
+    letters then digits counts under its letters, any other shape under 'other'; a cell whose
+    letters are in dbvar_prefixes is a dbVar accession."""
+    by_prefix: dict[str, int] = {}
+    n_dbvar = 0
+    for row in rows:
+        cell = row.get("RS_ID") or ""
+        if not cell or dbsnp_id(cell):
+            continue
+        m = _LETTERS_DIGITS.fullmatch(cell)
+        prefix = m[1] if m else "other"
+        by_prefix[prefix] = by_prefix.get(prefix, 0) + 1
+        n_dbvar += bool(m) and prefix in dbvar_prefixes
+    n = sum(by_prefix.values())
+    return {"n_rows": n, "n_dbvar": n_dbvar, "n_other": n - n_dbvar, "by_prefix": dict(sorted(by_prefix.items()))}
+
+
 def split_hgvs(cell: str) -> tuple[str | None, str | None, str | None]:
     """The HGVS cell, GENE:TRANSCRIPT:c.:p., as (transcript, coding, protein); an empty part is None."""
     if not cell:
@@ -262,7 +291,7 @@ def parse_variant_row(row: dict, proband_index: int, n_samples: int) -> dict:
         "contributing": row["CONTRIBUTING_VARIANT"] == "1", "whitelist": row["WHITELIST_VARIANT"] == "1",
         "proband_genotype": proband_genotype(row["GENOTYPE"], proband_index, n_samples),
         "consequence": row["FUNCTIONAL_CLASS"] or None, "transcript_id": transcript, "hgvs_c": hgvs_c, "hgvs_p": hgvs_p,
-        "rs_id": row["RS_ID"] or None,
+        "rs_id": dbsnp_id(row["RS_ID"]),
         "acmg_classification": row["EXOMISER_ACMG_CLASSIFICATION"] or None, "acmg_evidence": evidence,
         "clinvar_variation_id": row["CLINVAR_VARIATION_ID"] or None,
         "clinvar_interpretation": row["CLINVAR_PRIMARY_INTERPRETATION"] or None,

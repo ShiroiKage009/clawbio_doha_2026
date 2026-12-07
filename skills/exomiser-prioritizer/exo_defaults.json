@@ -75,6 +75,10 @@
     "value": "Exomiser {version}, data {release}: variants.tsv ALL_PATH entry SPLICE_AI",
     "source": "candidates/1.0 asks for spliceai_source with every score. Exomiser 15.1.0 writes one SPLICE_AI number per variant in ALL_PATH (contracts/README.md, 'What the real Exomiser output showed', row 'Splice prediction')."
   },
+  "dbvar_id_prefixes": {
+    "value": ["nsv", "esv"],
+    "source": "Prefixes of the RS_ID cells that are not dbSNP identifiers in a real Exomiser 15.1.0 run (data 2512, GRCh38) on a synthetic-case-builder 0.2.0 real-variant case, /data/work/exomiser-l2real-cfb5a88b/runs/cases/REAL-00031312/exomiser/output/REAL-00031312.variants.tsv, 2026-12-07: 1246 rsN, 475 empty, 19 nsvN, 8 esvN. NCBI E-utilities esummary (db=dbvar, read 2026-12-07) gives nsv3281164 (study nstd152) and esv3558241 (study estd215) of that file as dbVar VARIANT records. Used only to label the count of dropped identifiers in report.md and result.json; every RS_ID that is not dbSNP is left out of rs_id whatever its prefix."
+  },
   "demo_case_id": {
     "value": "DEMO-TRIO",
     "source": "project prior; the case identifier written on the demo's rows."
