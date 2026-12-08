@@ -77,3 +77,7 @@ All 35 hosts were reachable, with no failures. "Reachable" means any HTTP respon
 4. Set `git config --global user.name` and `user.email`, and run `gh auth login` if the fork is on GitHub.
 5. Take a hypervisor snapshot of the VM before the build starts.
 6. Start the build with the first prompt from the plan.
+
+## Changed after set-up: storage split (8 December 2026)
+
+At the user's request, work in progress moved off X: (a hard drive) to an ext4 virtual disk on C:, `C:\WSL-fast\fast.vhdx` (dynamic, at most 150 GB), mounted at `/fast`. The user created the disk, attached it with `wsl --mount --vhd C:\WSL-fast\fast.vhdx --bare`, registered the logon task "WSL fast disk" that re-attaches it, and added a Defender exclusion for `C:\WSL-fast`. `/etc/fstab` mounts it by label `clawfast` and bind-mounts `/fast/src`, `/fast/cache`, `/fast/work`, `/fast/scratch` and `/fast/docker` onto `/home/bio/src`, `/home/bio/.cache`, `/data/work`, `/data/scratch` and `/data/containers/docker`. The original folders are kept on X: as `<path>.on-x`; the empty mount points under them are immutable. uv's cache is `/home/bio/src/.uv-cache` (`~/.config/uv/uv.toml`). Script and logs: `/data/runs/tools/fast_disk.sh`, `fast_disk_cutover.log`, `fast_disk_verify2.log`. See PLAN.md 10.10.
