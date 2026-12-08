@@ -81,6 +81,19 @@ Next action per open skill:
 - skills 8 and 2: not started.
 - Released this session: skill 1 0.3.0, skill 5 0.1.1, skill 6 0.1.0 (tags in the fork and in the clean export).
 
+## Pause, 2026-12-08 (user: pace token use)
+
+Nothing is mid-step: no builder, gate, merge or heavy run is active, and nothing is staged. Next action per open skill:
+
+- skills 2 `wgs-input-checker` (f3b4e8df) and 8 `rna-expression-outliers` (a121798b): branch complete with sample reports; wait for the Fable contract step (see "At the Fable reset", item 1), then gate 1 and merge.
+- skill 3 `exomiser-prioritizer` 0.1.1: merged with run 3 and its sample report; release waits for the Fable final review and its 0.9 inputs' promotion.
+- skill 4 `literature-evidence` (e577fc45, red) and skill 7 `phenotype-expression-matcher` (53c3ecea): Fable builders after the reset.
+- skill 9 `rna-evidence-linker` 0.1.1: Fable re-check; release after `outliers` 1.0.
+- skill 12 `synthetic-case-builder` 0.3.1 released; part B waits for a Fable design.
+- Released and idle: skills 1, 5, 6, 10, 12 (each gets a sample report at its next release).
+
+Detached jobs: only the download queue (PID 3268, process group 3268, state `/data/runs/prefetch/state.json`); it uses no model tokens. Stop it with `kill -- -3268` if wanted.
+
 ## At the Fable reset (2026-12-11 08:00 UTC)
 
 Fable work waits for the weekly reset (user: credits for everything apart from Fable). In order:
