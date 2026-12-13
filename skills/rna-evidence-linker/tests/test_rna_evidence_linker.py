@@ -162,14 +162,20 @@ def test_demo_output_holds_no_absolute_input_path(demo_out):
 
 def test_demo_covers_the_three_rule_cases_of_level_2(demo_rows):
     """PLAN.md 9.2, row 9: outlier with a fitting variant; expressed gene, predicted splice
-    variant, no outlier; gene not expressed in blood."""
-    fake1 = of(demo_rows, 1)
-    assert {r["value"] > 0 for r in fake1} == {True}
-    assert ["rna_splicing_outlier"] in [r["basis"] for r in fake1]
+    variant, no outlier; gene not expressed in blood.
+
+    The demo table is as rna-expression-outliers writes it, expression rows only, so the
+    second case has no splicing test behind it: it is not assessable, never against
+    (contracts/README.md: 'In this project RNA therefore supports a gene or is silent')."""
+    fake1 = one(demo_rows, 1)
+    assert (fake1["value"], fake1["tier"], fake1["basis"]) == (1.0, "moderate", ["rna_expression_outlier"]), "a lower-expression outlier under a splicing candidate"
     fake3 = one(demo_rows, 3)
-    assert fake3["value"] < 0 and sorted(fake3["basis"]) == ["rna_no_outlier", "splice_prediction"]
+    assert (fake3["value"], fake3["tier"], fake3["basis"], fake3["assessable"]) == (0, None, [], False)
+    assert "No splicing test" in fake3["not_assessable_reason"]
+    assert "tested and not called, which is never evidence against" in fake3["rationale"]
     fake4 = one(demo_rows, 4)
     assert fake4["assessable"] is False and "not expressed" in fake4["not_assessable_reason"]
+    assert all(r["value"] >= 0 for r in demo_rows)
 
 
 def test_demo_other_cases(demo_rows):
@@ -178,17 +184,19 @@ def test_demo_other_cases(demo_rows):
     assert sorted(r["variant_keys"][0] for r in fake2) == ["2-2200500-CA-C", "2-2203000-G-T"]
     quotes = [[s["quote"] for s in r["sources"] if s["contract"].startswith("outliers/")] for r in fake2]
     assert quotes[0] == quotes[1], "a gene-level observation is repeated per variant with the same line"
-    assert one(demo_rows, 5)["assessable"] is False
+    assert "\tproband\t" in quotes[0][0] and "\tENSG99999999902\tFAKE2\t" in quotes[0][0], "the proband's line, keyed by Ensembl identifier, joined through the candidate's ensembl_gene_id"
+    fake5 = one(demo_rows, 5)
+    assert (fake5["assessable"], fake5["value"], fake5["sources"]) == (True, 0, []), "a higher-expression outlier under a missense variant fits nothing"
     fake6 = {r["variant_keys"][0]: r for r in of(demo_rows, 6)}
-    assert (fake6["6-6600700-C-T"]["assessable"], fake6["6-6600700-C-T"]["value"]) == (True, 0), "covered, not a splicing candidate"
-    assert (fake6["6-6640000-G-A"]["assessable"], fake6["6-6640000-G-A"]["value"]) == (False, 0), "a splicing candidate far from the tested junction"
-    assert "within 250 bases" in fake6["6-6640000-G-A"]["not_assessable_reason"]
+    assert [(r["assessable"], r["value"]) for r in fake6.values()] == [(False, 0), (False, 0)], "tested for expression, nothing called: silent for a missense variant and for a splicing candidate alike"
     fake7 = one(demo_rows, 7)
     assert fake7["assessable"] is False and fake7["variant_keys"] == []
     assert quoted_kinds(fake7) == ["expression"], "the gene-only candidate's row cites the called line of its gene"
-    fake8 = {r["variant_keys"][0]: r for r in of(demo_rows, 8)}
-    assert (fake8["8-8800100-A-T"]["assessable"], fake8["8-8800100-A-T"]["value"]) == (True, 0), "a call far from the variant"
-    assert (fake8["8-8850120-C-T"]["value"], fake8["8-8850120-C-T"]["tier"]) == (0.5, "strong"), "a junction end at a variant with no predicted splice effect"
+    fake8 = of(demo_rows, 8)
+    assert [(r["assessable"], r["value"]) for r in fake8] == [(False, 0), (False, 0)], "a gene with no row in the table was not tested"
+    assert all("tested and not called" not in r["rationale"] for r in fake8)
+    result_kinds = {s["quote"].split("\t")[8] for r in demo_rows for s in r["sources"] if s["contract"].startswith("outliers/")}
+    assert result_kinds == {"expression"}
 
 
 def test_demo_writes_only_under_output(tmp_path):
@@ -221,6 +229,233 @@ def test_input_folder_with_default_names_runs(tmp_path):
     assert (out / "evidence.jsonl").is_file()
 
 
+# ------------------------- the exclusion of 13 December 2026: expression rows only
+#
+# contracts/README.md, "RNA evidence and the tested set" (and contracts/CHANGELOG.md, the
+# user's answer 4 of 13 December 2026): "A table that someone writes by hand from DROP's
+# results is out of scope: it is not an accepted input, and RNA evidence against a gene
+# cannot come from one (user, 13 December 2026)." and "With expression rows only, skill 9
+# has no splicing line to cite. It can write evidence for, from a called expression
+# outlier, and never evidence against. In this project RNA therefore supports a gene or is
+# silent." The project's only writer of outliers.tsv, rna-expression-outliers, writes
+# expression rows only (PLAN.md 5.2, skill 8: splicing and mono-allelic expression "are
+# reported not assessable, never as no outlier").
+#
+# Since 0.1.2 the skill reads the expression rows of the table and no other: a splicing or
+# an allelic row, whatever it holds, is not read, and the run says so.
+
+HAND = Path(__file__).resolve().parent / "fixtures" / "hand_table"  # the demo tables of 0.1.1, unchanged
+FOREIGN = ("splicing", "allelic")
+ALL_KINDS = frozenset({"splicing", "expression", "allelic"})
+
+
+def _kinds_in(path: Path) -> dict[str, list[bool]]:
+    """is_outlier of every data line of an outlier table, by outlier_type, read as text."""
+    found: dict[str, list[bool]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines()[2:]:
+        cells = line.split("\t")
+        found.setdefault(cells[8], []).append(cells[9] == "true")
+    return found
+
+
+def _without_table_checksum(rows: list[dict]) -> list[dict]:
+    """Rows without the SHA-256 of the outlier table: two tables that differ in the rows
+    the skill does not read are two files, and nothing else of a row may differ."""
+    rows = copy.deepcopy(rows)
+    for row in rows:
+        for source in row.get("sources", []) + row.get("looked_at", []):
+            if source["id"] == "outliers.tsv":
+                source.pop("sha256")
+    return rows
+
+
+def _quoted_kinds_anywhere(rows: list[dict], records: list[dict]) -> set[str]:
+    quotes = [s["quote"] for r in rows for s in r["sources"] if s["contract"].startswith("outliers/")]
+    quotes += [e["quote"] for r in records for e in r["looked_at"] if e["id"] == "outliers.tsv"]
+    return {quote.split("\t")[8] for quote in quotes}
+
+
+def test_known_answer_the_contract_examples_give_no_evidence_from_splicing_or_allelic_rows():
+    """Known answer from the decision text (quoted above this section), not from the code.
+
+    The contract's example tables, copied unchanged into tests/fixtures/contract_examples,
+    hold splicing and allelic rows, and the example evidence rows the contract author wrote
+    for them at the freeze show +1.0, strong, for FAKE1 from its called splicing line and
+    -0.5, moderate, for FAKE3 from its uncalled one (contracts/examples/evidence.jsonl,
+    lines 29 and 32). By the decision neither may be written from such a row: RNA 'supports
+    a gene or is silent', evidence for comes 'from a called expression outlier', and
+    evidence against 'cannot come from' a table with such rows. FAKE1's and FAKE3's
+    expression lines are not called, so both genes are silent: value 0, no tier, no tag,
+    and not assessable, because a splicing test that was not read was not made (PLAN.md 5.2,
+    skill 8: 'reported not assessable, never as no outlier'; PLAN.md 7.4: not assessable is
+    never negative)."""
+    example = _example_rows()
+    assert _pin(example[("FAKE1", "1-12345-A-G")]) == (1.0, "strong", ["rna_splicing_outlier"], True)
+    assert _pin(example[("FAKE3", "3-30000-G-A")]) == (-0.5, "moderate", ["rna_no_outlier", "splice_prediction"], True)
+    records: list[dict] = []
+    rows = rel.link_files(EXAMPLES / "outliers.tsv", EXAMPLES / "candidates.tsv", EXAMPLES / "blood_expression.tsv", rel.load_defaults(None), "2026-12-06", records)
+    got = {(r["gene_symbol"], (r["variant_keys"] or [None])[0]): r for r in rows}
+    assert len(rows) == len(got) == 6, "one row per candidate row, and no second row from an allelic line"
+    silent = (0, None, [], False)
+    assert _pin(got[("FAKE1", "1-12345-A-G")]) == silent
+    assert _pin(got[("FAKE3", "3-30000-G-A")]) == silent
+    assert _pin(got[("FAKE-CLONE.4", "4-40000-CT-C")]) == silent
+    assert all(row["value"] >= 0 for row in rows), "RNA supports a gene or is silent"
+    assert _quoted_kinds_anywhere(rows, records) <= {"expression"}, "no row cites or looked at a splicing or an allelic line"
+    # what the decision does not touch stays as the contract's example states it
+    for key in [("FAKE2", "2-20000-C-T"), ("FAKE2", "2-20500-25000-N-<DEL>"), ("FAKE5", None)]:
+        assert _pin(got[key]) == _pin(example[key]) == silent
+    for key in [("FAKE2", "2-20000-C-T"), ("FAKE2", "2-20500-25000-N-<DEL>")]:
+        assert got[key]["not_assessable_reason"] == example[key]["not_assessable_reason"]
+    assert cio.check_file_sources(rows, {p.name: p for p in EXAMPLES.iterdir()}, SD) == []
+
+
+def test_known_answer_the_hand_written_table_of_0_1_1_supports_only_through_its_expression_rows(tmp_path):
+    """Known answer from the decision text, on the demo table that 0.1.1 shipped (kept
+    unchanged as tests/fixtures/hand_table): 8 splicing and 1 allelic rows beside 7
+    expression rows. Version 0.1.1 wrote two rows for from FAKE1's splicing and allelic
+    lines, one against FAKE3 from its uncalled splicing line and half support for FAKE8
+    from a called junction. By the decision the only evidence is 'from a called expression
+    outlier': FAKE2's, under its two truncating variants. Every other gene is silent, and
+    nothing is against."""
+    kinds = _kinds_in(HAND / "outliers.tsv")
+    assert {kind: len(calls) for kind, calls in kinds.items()} == {"splicing": 8, "expression": 7, "allelic": 1}
+    out = tmp_path / "out"
+    summary = rel.run(out, HAND / "outliers.tsv", HAND / "candidates.tsv", HAND / "blood_expression.tsv", retrieved="2026-12-06")
+    rows = cio.read_jsonl(out / "evidence.jsonl")
+    counted = sorted((r["gene_symbol"], r["variant_keys"][0], r["value"], r["tier"], r["basis"]) for r in rows if r["value"] != 0)
+    assert counted == [("FAKE2", "2-2200500-CA-C", 1.0, "moderate", ["rna_expression_outlier"]),
+                       ("FAKE2", "2-2203000-G-T", 1.0, "moderate", ["rna_expression_outlier"])]
+    assert summary["outcomes"]["negative"] == 0
+    for n in (1, 3, 5, 6, 8):
+        assert all((r["value"], r["tier"], r["assessable"]) == (0, None, False) for r in of(rows, n)), n
+    assert _quoted_kinds_anywhere(rows, _demo_records(out)) == {"expression"}
+    assert cio.check_file_sources(rows, {p.name: p for p in HAND.iterdir()}, SD) == []
+
+
+def test_the_rows_not_read_are_reported_in_the_summary_the_report_and_result_json(tmp_path):
+    """The exclusion is visible: how many splicing and allelic rows the table held and how
+    many of them were called, in the run's summary, in report.md and in result.json, and
+    which candidate genes they name."""
+    kinds = _kinds_in(HAND / "outliers.tsv")
+    wanted = {kind: {"rows": len(kinds[kind]), "called": sum(kinds[kind])} for kind in FOREIGN}
+    assert wanted == {"splicing": {"rows": 8, "called": 3}, "allelic": {"rows": 1, "called": 1}}
+    out = tmp_path / "out"
+    summary = rel.run(out, HAND / "outliers.tsv", HAND / "candidates.tsv", HAND / "blood_expression.tsv", retrieved="2026-12-06")
+    assert summary["outlier_types_read"] == ["expression"]
+    assert summary["outlier_rows_not_read"] == wanted
+    [warning] = [w for w in summary["warnings"] if "not read" in w]
+    assert "8 splicing" in warning and "1 allelic" in warning and "4 of them called" in warning and "rna-expression-outliers" in warning
+    result = json.loads((out / "result.json").read_text())
+    assert result["summary"]["outlier_rows_not_read"] == wanted and warning in result["summary"]["warnings"]
+    named = {entry["gene_symbol"]: entry for entry in result["data"]["outlier_rows_not_read"]["candidate_genes"]}
+    assert sorted(named) == ["FAKE1", "FAKE2", "FAKE3", "FAKE5", "FAKE6", "FAKE8"], "the mother's FAKE3 call is not the proband's; FAKE4 and FAKE7 have no such row"
+    assert (named["FAKE1"]["rows"], named["FAKE1"]["called"]) == (2, 2)
+    assert (named["FAKE3"]["rows"], named["FAKE3"]["called"]) == (1, 0)
+    report = (out / "report.md").read_text()
+    assert f"- {warning}" in report.split("## Warnings", 1)[1].split("\n## ", 1)[0]
+    section = report.split("## Outlier rows not read", 1)[1].split("\n## ", 1)[0]
+    assert "| splicing | 8 | 3 |" in section and "| allelic | 1 | 1 |" in section
+    assert "| FAKE1 (HGNC:99999901) | 2 | 2 |" in section
+    assert "no evidence" in section
+
+
+def test_the_rows_not_read_are_said_on_stderr(tmp_path):
+    proc = subprocess.run([sys.executable, str(SKILL_DIR / "rna_evidence_linker.py"), "--input", str(HAND), "--output", str(tmp_path / "out"), "--retrieved", "2026-12-06"],
+                          capture_output=True, text=True, timeout=300)
+    assert proc.returncode == 0, proc.stderr
+    assert "warning: outliers.tsv holds 8 splicing and 1 allelic row(s)" in proc.stderr
+
+
+def test_a_table_of_expression_rows_only_reports_no_row_unread(tmp_path):
+    out, summary, _ = _run(tmp_path, [outlier(1, "expression", True), outlier(2, "expression", False)], [candidate(1, consequence="stop_gained")], [blood(1)])
+    assert summary["outlier_rows_not_read"] == {"splicing": {"rows": 0, "called": 0}, "allelic": {"rows": 0, "called": 0}}
+    assert summary["warnings"] == []
+    section = (out / "report.md").read_text().split("## Outlier rows not read", 1)[1].split("\n## ", 1)[0]
+    assert "None" in section
+
+
+def test_no_setting_and_no_flag_reads_splicing_or_allelic_rows(tmp_path):
+    """The exclusion is the user's decision, not a tunable: it is in no defaults entry, a
+    --config that names it is refused like any unknown setting, and the CLI has no option
+    for it."""
+    assert rel.ACCEPTED_OUTLIER_TYPES == frozenset({"expression"})
+    assert not [name for name in rel.load_defaults(None) if "outlier_type" in name or "accepted" in name]
+    for name in ("accepted_outlier_types", "ACCEPTED_OUTLIER_TYPES", "outlier_types_read"):
+        config = tmp_path / f"{name}.json"
+        config.write_text(json.dumps({name: ["splicing", "expression", "allelic"]}))
+        with pytest.raises(rel.LinkError, match="unknown settings"):
+            rel.load_defaults(config)
+        assert rel.main(["--input", str(HAND), "--output", str(tmp_path / name), "--config", str(config)]) == 2
+    options = {option for action in rel.build_parser()._actions for option in action.option_strings}
+    assert options == {"-h", "--help", "--input", "--outliers", "--candidates", "--blood-expression", "--output", "--demo", "--config", "--retrieved"}
+
+
+def test_a_row_that_would_cite_a_line_not_read_is_refused(tmp_path, monkeypatch):
+    """A second lock behind the first: were a splicing line ever to reach the rules, the
+    row that cites it is refused and nothing is written."""
+    paths = write_inputs(tmp_path, [outlier(1, "splicing", False)], [candidate(1, score=0.9)], [blood(1)])
+    monkeypatch.setattr(rel, "read_lines", lambda outliers: (outliers, []))
+    with pytest.raises(rel.LinkError, match="not read"):
+        rel.link_files(paths["outliers"], paths["candidates"], paths["blood"], rel.load_defaults(None), retrieved="2026-12-06")
+
+
+def test_known_answer_a_table_as_skill_8_writes_it_gives_evidence_for_through_the_ensembl_identifier(tmp_path):
+    """Known answer from contracts/README.md, not from the code. 'After the scope change':
+    skill 8's 'gene_id is the Ensembl identifier of the matrix row cut at the first dot,
+    never an HGNC identifier', and 'effect_metric is zScore. At DROP's default, a z-score
+    cut-off of 0, the skill records no effect_cutoff'. 'Provisional parts', outliers/0.9:
+    'A call rests on one adjusted p-value and its cut-off, 0.05, and on no effect cut-off',
+    and criterion 2: skill 9 reads the file 'with a candidates table that names a called
+    gene by its HGNC identifier and carries its Ensembl identifier. It writes its row for
+    the call, and check_file_sources accepts the row with its call_cutoffs entry.'
+
+    The line is synthetic, in the layout of the file skill 8 wrote from its level-2 fit
+    (/data/runs/reo-level2/output_gtf/outliers.tsv, read for the layout on 13 December
+    2026): gene_mapped true, gene_id and ensembl_gene_id the same Ensembl identifier."""
+    gid, sym, ens = gene(1)
+    called = outlier(1, "expression", True, gene_id=ens, effect_size=-8.14, padj=2.2e-08, p_value=1.6e-13, raw_counts=932, norm_counts=385.86, tool_version="1.26.3")
+    assert (called["padj_used"], called["padj_cutoff"], called["effect_cutoff"], called["effect_metric"]) == ("padj", 0.05, None, "zScore")
+    others = [outlier(2, "expression", False, gene_id=gene(2)[2]), outlier(1, "expression", True, gene_id=ens, role="relative", sample="R1", effect_size=5.0)]
+    paths = write_inputs(tmp_path, [called] + others, [candidate(1, score=None, consequence="stop_gained")], None)
+    rows = rel.link_files(paths["outliers"], paths["candidates"], None, rel.load_defaults(None), retrieved="2026-12-06")
+    [row] = rows
+    assert (row["gene_id"], row["value"], row["basis"], row["assessable"]) == (gid, 1.0, ["rna_expression_outlier"], True)
+    assert row["call_cutoffs"] == [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": None}]
+    cited = [cio.parse_tsv_line(s["quote"], cio.load_schema("outliers", SD)) for s in row["sources"] if s["contract"].startswith("outliers/")]
+    assert [(line["sample_role"], line["gene_id"], line["is_outlier"]) for line in cited] == [("proband", ens, True)]
+    assert all(s["verified"] is True for s in row["sources"])
+    assert cio.check_file_sources(rows, {p.name: p for p in paths.values() if p}, SD) == []
+
+
+# ------------------------------- the rules for splicing and allelic lines, below the gate
+
+
+@pytest.fixture
+def below_the_gate(monkeypatch):
+    """The rules for splicing and allelic lines are kept as 0.1.1 had them: outliers/0.9
+    still defines those rows, and what becomes of them is decided at the promotion of the
+    contract (contracts/README.md, 'Provisional parts', criterion 4). No file reaches them:
+    ``ACCEPTED_OUTLIER_TYPES`` is a constant of the module that no flag, setting or argument
+    changes. A test marked ``retained_rules`` sets it aside, in the test process only, to
+    hold those rules as they were; it says nothing about what the skill writes."""
+    monkeypatch.setattr(rel, "ACCEPTED_OUTLIER_TYPES", ALL_KINDS)
+
+
+retained_rules = pytest.mark.usefixtures("below_the_gate")
+
+
+@pytest.fixture(params=["as shipped", "below the gate"])
+def either_side_of_the_gate(request, monkeypatch):
+    """For a property that must hold of what the skill writes and of the retained rules
+    alike: run once as shipped and once with the rules for splicing and allelic lines."""
+    if request.param == "below the gate":
+        monkeypatch.setattr(rel, "ACCEPTED_OUTLIER_TYPES", ALL_KINDS)
+
+
+both_sides = pytest.mark.usefixtures("either_side_of_the_gate")
+
+
 # ---------------------------------------------- known answer: the contract's own example
 
 
@@ -236,6 +471,7 @@ def _pin(row: dict) -> tuple:
     return row["value"], row["tier"], sorted(row["basis"]), row["assessable"]
 
 
+@retained_rules
 def test_contract_example_tables_give_the_rows_the_contract_states(tmp_path):
     """Known answer from outside the skill: the example tables of the contracts and the
     example rows the contract author wrote for them (contracts/README.md, 'RNA evidence and
@@ -296,6 +532,7 @@ def test_contract_example_tables_give_the_rows_the_contract_states(tmp_path):
 # ------------------------------------------------------------------- rules
 
 
+@retained_rules
 def test_a_called_outlier_counts_whatever_the_read_support(tmp_path):
     """contracts/README.md: 'The read-support cut-off limits evidence against only. A called
     outlier is evidence for, whatever the read support.'"""
@@ -305,6 +542,7 @@ def test_a_called_outlier_counts_whatever_the_read_support(tmp_path):
     assert one(rows, 1)["value"] > 0
 
 
+@retained_rules
 @pytest.mark.parametrize("reads", [None, 0, 99])
 def test_under_coverage_is_not_assessable_and_never_against(tmp_path, reads):
     rows = link(tmp_path, [outlier(1, "splicing", False, gene_split_reads=reads)], [candidate(1, score=0.9)], [blood(1)])
@@ -312,6 +550,7 @@ def test_under_coverage_is_not_assessable_and_never_against(tmp_path, reads):
     assert row["assessable"] is False and row["value"] == 0
 
 
+@retained_rules
 def test_coverage_at_the_cut_off_with_a_splice_candidate_is_against(tmp_path):
     rows = link(tmp_path, [outlier(1, "splicing", False, gene_split_reads=100)], [candidate(1, score=0.2)], [blood(1)])
     row = one(rows, 1)
@@ -321,6 +560,7 @@ def test_coverage_at_the_cut_off_with_a_splice_candidate_is_against(tmp_path):
                                    {"statistic": "junction_total_counts", "scope": "junction", "cutoff": 20}]
 
 
+@retained_rules
 @pytest.mark.parametrize("score", [None, 0.0, 0.1, 0.19])
 def test_covered_without_a_splice_candidate_is_assessed_and_zero(tmp_path, score):
     rows = link(tmp_path, [outlier(1, "splicing", False)], [candidate(1, score=score)], [blood(1)])
@@ -330,6 +570,7 @@ def test_covered_without_a_splice_candidate_is_assessed_and_zero(tmp_path, score
         assert "not scored" in row["rationale"]
 
 
+@retained_rules
 def test_not_expressed_in_blood_is_not_assessable_even_when_covered(tmp_path):
     """PLAN.md 5.2: 'A gene not expressed in blood is not assessable, never negative.'"""
     rows = link(tmp_path, [outlier(1, "splicing", False, gene_split_reads=900)], [candidate(1, score=0.9)], [blood(1, "not_expressed")])
@@ -338,15 +579,19 @@ def test_not_expressed_in_blood_is_not_assessable_even_when_covered(tmp_path):
 
 
 def test_a_called_outlier_comes_before_the_blood_reference(tmp_path):
-    rows = link(tmp_path, [outlier(1, "splicing", True)], [candidate(1)], [blood(1, "not_expressed")])
+    """PLAN.md 5.2: 'Observed RNA evidence outranks prediction.' A called expression outlier
+    counts although the reference says the gene is not expressed in blood."""
+    rows = link(tmp_path, [outlier(1, "expression", True)], [candidate(1)], [blood(1, "not_expressed")])
     assert one(rows, 1)["value"] > 0
 
 
+@retained_rules
 def test_a_relatives_call_does_not_block_evidence_against(tmp_path):
     rows = link(tmp_path, [outlier(1, "splicing", False), outlier(1, "splicing", True, role="relative", sample="M1")], [candidate(1, score=0.6)], [blood(1)])
     assert one(rows, 1)["value"] < 0
 
 
+@retained_rules
 def test_a_call_under_another_gene_name_blocks_evidence_against(tmp_path):
     other = outlier(2, "splicing", True, other_gene_names=["FAKE1"], contig="2")
     rows = link(tmp_path, [outlier(1, "splicing", False), other], [candidate(1, score=0.6)], [blood(1)])
@@ -354,6 +599,7 @@ def test_a_call_under_another_gene_name_blocks_evidence_against(tmp_path):
     assert row["value"] == 0 and row["assessable"] is False
 
 
+@retained_rules
 def test_a_call_that_does_not_fit_blocks_evidence_against(tmp_path):
     up = outlier(1, "expression", True, effect_size=4.0)
     rows = link(tmp_path, [outlier(1, "splicing", False), up], [candidate(1, score=0.6, consequence="missense_variant")], [blood(1)])
@@ -361,6 +607,7 @@ def test_a_call_that_does_not_fit_blocks_evidence_against(tmp_path):
     assert row["value"] == 0 and row["assessable"] is True and row["basis"] == []
 
 
+@retained_rules
 def test_a_far_junction_gives_no_evidence_against_unless_configured(tmp_path):
     far = outlier(1, "splicing", False, start=1_100_000, end=1_100_500)
     rows = link(tmp_path, [far], [candidate(1, score=0.6)], [blood(1)])
@@ -369,12 +616,14 @@ def test_a_far_junction_gives_no_evidence_against_unless_configured(tmp_path):
     assert one(rows, 1)["value"] < 0
 
 
+@retained_rules
 def test_a_far_splicing_outlier_does_not_fit(tmp_path):
     far = outlier(1, "splicing", True, start=1_100_000, end=1_100_500)
     row = one(link(tmp_path, [far], [candidate(1)], [blood(1)]), 1)
     assert row["value"] == 0 and row["assessable"] is True
 
 
+@retained_rules
 def test_gene_matched_through_the_ensembl_identifier(tmp_path):
     line = outlier(1, "splicing", True, gene_id=gene(1)[2])
     rows = link(tmp_path, [line], [candidate(1)], [blood(1)])
@@ -383,15 +632,25 @@ def test_gene_matched_through_the_ensembl_identifier(tmp_path):
     assert any(s["contract"].startswith("candidates/") for s in row["sources"])
 
 
-def test_an_unmapped_call_with_the_symbol_counts_for_and_blocks_against(tmp_path):
-    line = outlier(1, "splicing", True, gene_mapped=False, gene_id=None, ensembl_gene_id=None)
+def test_an_unmapped_call_with_the_symbol_counts_for(tmp_path):
+    """A count matrix keyed by gene symbols gives lines with gene_mapped false and no
+    gene_id (contracts/README.md, 'After the scope change'); such a line stands behind
+    evidence for the gene of that symbol."""
+    line = outlier(1, "expression", True, gene_mapped=False, gene_id=None, ensembl_gene_id=None)
     rows = link(tmp_path, [line], [candidate(1)], [blood(1)])
-    assert one(rows, 1)["value"] > 0
+    assert one(rows, 1)["value"] > 0 and one(rows, 1)["basis"] == ["rna_expression_outlier"]
 
 
 def test_lines_of_another_case_are_not_read(tmp_path):
-    rows = link(tmp_path, [outlier(1, "splicing", True, case="OTHER")], [candidate(1)], [blood(1)])
+    rows = link(tmp_path, [outlier(1, "expression", True, case="OTHER")], [candidate(1)], [blood(1)])
     assert one(rows, 1)["assessable"] is False
+    rows = link(tmp_path / "same", [outlier(1, "expression", True)], [candidate(1)], [blood(1)])
+    assert one(rows, 1)["value"] > 0, "the same line in the candidate's case counts, so the case is what decided"
+
+
+def test_a_relatives_call_is_not_the_probands(tmp_path):
+    rows = link(tmp_path, [outlier(1, "expression", True, role="relative", sample="M1")], [candidate(1)], [blood(1)])
+    assert (one(rows, 1)["value"], one(rows, 1)["assessable"]) == (0, False)
 
 
 def test_a_header_only_outlier_table_gives_no_evidence(tmp_path):
@@ -405,6 +664,7 @@ def test_a_gene_only_candidate_is_not_assessable_even_with_a_call(tmp_path):
     assert row["assessable"] is False and row["variant_keys"] == []
 
 
+@retained_rules
 def test_one_row_per_variant_and_observation(tmp_path):
     """contracts/README.md, 'One observation, several rows': a gene-level observation is
     repeated per variant with the same line; a variant-level one is in its own row."""
@@ -419,6 +679,7 @@ def test_one_row_per_variant_and_observation(tmp_path):
     assert by_key["1-1500000-C-T"] == [["rna_expression_outlier"]]
 
 
+@retained_rules
 def test_an_allelic_call_at_the_variant_fits_and_elsewhere_does_not(tmp_path):
     rows = link(tmp_path, [outlier(1, "allelic", True)], [candidate(1, consequence="missense_variant", score=None)], [blood(1)])
     assert one(rows, 1)["basis"] == ["rna_allelic_outlier"]
@@ -426,11 +687,13 @@ def test_an_allelic_call_at_the_variant_fits_and_elsewhere_does_not(tmp_path):
     assert one(rows, 1)["value"] == 0
 
 
+@retained_rules
 def test_positive_rows_copy_the_call_cutoffs_of_their_line(tmp_path):
     row = one(link(tmp_path, [outlier(1, "splicing", True)], [candidate(1)], [blood(1)]), 1)
     assert row["call_cutoffs"] == [{"tag": "rna_splicing_outlier", "p_statistic": "padj_gene", "p_at_most": 0.1, "effect_statistic": "deltaPsi", "effect_at_least": 0.3}]
 
 
+@retained_rules
 def test_without_a_blood_table_the_rules_still_run(tmp_path):
     rows = link(tmp_path, [outlier(1, "splicing", False)], [candidate(1, score=0.6)], None)
     assert one(rows, 1)["value"] < 0
@@ -445,10 +708,12 @@ def test_evidence_ids_are_unique_and_stable(tmp_path):
 
 def test_a_mixture_of_builds_is_refused(tmp_path):
     with pytest.raises(rel.LinkError, match="build"):
-        link(tmp_path, [outlier(1, "splicing", True, genome_build="GRCh37")], [candidate(1)], [blood(1)])
+        link(tmp_path, [outlier(1, "expression", True, genome_build="GRCh37")], [candidate(1)], [blood(1)])
 
 
 def test_an_invalid_input_is_refused(tmp_path):
+    """The whole table is validated before any line is set aside: a splicing row that
+    breaks outliers/0.9 still refuses the file, as a broken expression row does."""
     paths = write_inputs(tmp_path, [outlier(1, "splicing", True)], [candidate(1)], [blood(1)])
     text = paths["outliers"].read_text().replace("\ttrue\tpadj_gene", "\tfalse\tpadj_gene")
     paths["outliers"].write_text(text)
@@ -486,13 +751,16 @@ def test_tiers_above_the_caps_in_the_defaults_are_refused(tmp_path):
         link(tmp_path / "d", *args, config={"positive": positive})
 
 
+@retained_rules
 def test_config_file_overrides_the_read_support(tmp_path):
     config = tmp_path / "c.json"
     config.write_text(json.dumps({"read_support": [{"statistic": "gene_split_reads", "cutoff": 600}, {"statistic": "junction_total_counts", "cutoff": 20}]}))
     out = tmp_path / "out"
-    assert rel.main(["--input", str(DEMO), "--output", str(out), "--config", str(config)]) == 0
+    assert rel.main(["--input", str(HAND), "--output", str(out), "--config", str(config)]) == 0
     rows = cio.read_jsonl(out / "evidence.jsonl")
     assert one(rows, 3)["assessable"] is False
+    assert rel.main(["--input", str(HAND), "--output", str(tmp_path / "plain")]) == 0
+    assert one(cio.read_jsonl(tmp_path / "plain" / "evidence.jsonl"), 3)["value"] < 0, "FAKE3 has 520 reads: against at the default of 100, below the gate"
 
 
 # --------------------------------------------------------------- properties
@@ -543,6 +811,7 @@ def _proband_called(outliers: list[dict], n: int) -> bool:
 PROPERTY = settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
 
 
+@both_sides
 @PROPERTY
 @given(cases())
 def test_property_not_assessable_and_not_expressed_are_never_negative(tmp_path, data):
@@ -559,6 +828,7 @@ def test_property_not_assessable_and_not_expressed_are_never_negative(tmp_path, 
                 assert row["assessable"] is False
 
 
+@both_sides
 @PROPERTY
 @given(cases(), st.randoms(use_true_random=False))
 def test_property_output_does_not_depend_on_input_order(tmp_path, data, rnd):
@@ -580,6 +850,7 @@ def test_property_output_does_not_depend_on_input_order(tmp_path, data, rnd):
     assert strip(first) == strip(second)
 
 
+@retained_rules
 @PROPERTY
 @given(cases())
 def test_property_evidence_against_meets_every_guard(tmp_path, data):
@@ -607,6 +878,7 @@ def test_property_evidence_against_meets_every_guard(tmp_path, data):
             assert line["end"] - line["start"] + 1 <= 100_000
 
 
+@both_sides
 @PROPERTY
 @given(cases())
 def test_property_every_candidate_variant_has_a_row_and_every_row_passes_the_contract(tmp_path, data):
@@ -619,6 +891,7 @@ def test_property_every_candidate_variant_has_a_row_and_every_row_passes_the_con
     assert cio.validate_rows(rows, cio.load_schema("evidence-row", SD)) == []
 
 
+@retained_rules
 @PROPERTY
 @given(cases())
 def test_property_a_fitting_call_only_raises_a_variant(tmp_path, data):
@@ -639,6 +912,128 @@ def test_property_a_fitting_call_only_raises_a_variant(tmp_path, data):
     assert all(v > 0 for v in best.values()) and len(best) == len(cands)
 
 
+# ------------------------------ properties of the exclusion (expression rows only)
+
+
+@st.composite
+def foreign_rows(draw, cands: list[dict]):
+    """Splicing and allelic rows of any shape outliers/0.9 allows, aimed at the candidates:
+    any sample and case, the candidate's gene by either identifier, by symbol only, under
+    another symbol or in other_gene_names; junctions and allelic sites at the variants and
+    far from them; any read counts, effect sizes, p-values and cut-offs. is_outlier follows
+    from the cut-offs, as the contract requires."""
+    schema = cio.load_schema("outliers", SD)
+    numbers = sorted({int(c["gene_id"][-1]) for c in cands})
+    positions = [int(c["variant_key"].split("-")[1]) for c in cands if c["variant_key"]] or [1_000_000]
+    keys = [c["variant_key"] for c in cands if c["variant_key"]]
+    symbols = [gene(n)[1] for n in range(1, 10)] + ["OLD1"]
+    unit = st.sampled_from([0.0, 1e-12, 0.001, 0.049, 0.05, 0.1, 0.5, 1.0])
+    counts = st.sampled_from([0, 1, 19, 20, 99, 100, 5000])
+    rows = []
+    for _ in range(draw(st.integers(1, 6))):
+        kind = draw(st.sampled_from(FOREIGN))
+        n = draw(st.sampled_from(numbers + [9]))
+        gid, sym, ens = gene(n)
+        role = draw(st.sampled_from(["proband", "proband", "proband", "relative", "other"]))
+        row = dict.fromkeys(schema["x-columns"])
+        mapped = draw(st.booleans())
+        row.update(case_id=draw(st.sampled_from([CASE, CASE, CASE, "OTHER", None])), sample_id={"proband": "P1", "relative": "M1", "other": "X1"}[role], sample_role=role,
+                   gene_mapped=mapped, gene_id=draw(st.sampled_from([gid, ens])) if mapped else None, ensembl_gene_id=draw(st.sampled_from([ens, None])) if mapped else None,
+                   gene_symbol=draw(st.sampled_from([sym, sym, "OLD1", gene(9)[1]])), other_gene_names=draw(st.lists(st.sampled_from(symbols), max_size=3, unique=True)),
+                   outlier_type=kind, genome_build="GRCh38", padj_cutoff=draw(st.sampled_from([0.0, 0.01, 0.05, 0.1, 0.99])),
+                   effect_cutoff=draw(st.sampled_from([None, 0.001, 0.3, 0.8, 50.0])), p_value=draw(st.none() | unit), padj=draw(unit),
+                   effect_size=draw(st.none() | st.sampled_from([0.0, 0.3, -0.3, 0.95]) | st.floats(-1e6, 1e6, allow_nan=False)),
+                   strand=draw(st.sampled_from(["+", "-", None])), tool=draw(st.sampled_from(["FRASER", "MAE", "by hand"])), tool_version="synthetic")
+        row["effect_metric"] = draw(st.sampled_from(["deltaPsi", "altRatio", "log2FC"])) if row["effect_size"] is not None else draw(st.sampled_from([None, "deltaPsi"]))
+        at = draw(st.sampled_from(positions)) + draw(st.sampled_from([0, 1, -1, 10, -250, 250, 251, 40_000, -2_000_000]))
+        if kind == "splicing":
+            start = max(1, at)
+            row.update(padj_used=draw(st.sampled_from(["padj", "padj_gene"])), contig=draw(st.sampled_from([str(n), str(n), "X"])), start=start,
+                       end=start + draw(st.sampled_from([0, 1, 60, 500, 99_999, 100_000, 2_445_976])), p_value_gene=draw(st.none() | unit), padj_gene=draw(unit),
+                       junction_counts=draw(counts), junction_total_counts=draw(counts), gene_split_reads=draw(st.none() | counts))
+        else:
+            row.update(padj_used="padj", contig=str(n), start=max(1, at), end=max(1, at), variant_key=draw(st.sampled_from(keys + [f"{n}-{max(1, at)}-A-G", None])),
+                       ref_count=draw(st.none() | counts), alt_count=draw(st.none() | counts))
+        used, cut = row[row["padj_used"]], row["effect_cutoff"]
+        row["is_outlier"] = used <= row["padj_cutoff"] and (cut is None or (row["effect_size"] is not None and abs(row["effect_size"]) >= cut))
+        rows.append(row)
+    unique: dict[tuple, dict] = {}
+    for row in rows:
+        unique.setdefault(tuple(json.dumps(row[column]) for column in schema["x-unique"]), row)
+    rows = list(unique.values())
+    assert cio.validate_rows(rows, schema) == [], "the strategy writes rows the contract accepts"
+    return rows
+
+
+@st.composite
+def accepted_cases(draw):
+    """A small case as the project's writer gives it: expression rows only, called or not,
+    in either direction, for up to three genes with one or two variants each."""
+    numbers = draw(st.lists(st.integers(1, 8), min_size=1, max_size=3, unique=True))
+    outliers, cands, bloods = [], [], []
+    for n in numbers:
+        base = n * 1_000_000
+        moi = draw(st.sampled_from(["AD", "AR"]))
+        if draw(st.sampled_from([True, True, True, False])):
+            for offset in draw(st.lists(st.integers(-800, 1300), min_size=1, max_size=2, unique=True)):
+                cands.append(candidate(n, f"{n}-{base + offset}-A-G", moi=moi, score=draw(st.sampled_from(SCORES)), consequence=draw(st.sampled_from(CONSEQUENCES))))
+        else:
+            cands.append(candidate(n, None, moi="ANY"))
+        status = draw(st.sampled_from([None, "expressed", "not_expressed", "unknown"]))
+        if status:
+            bloods.append(blood(n, status))
+        if draw(st.booleans()):
+            ens = gene(n)[2]
+            effect = draw(st.sampled_from([None, -5.0, -0.5, 0.5, 5.0]))
+            outliers.append(outlier(n, "expression", draw(st.booleans()), effect_size=effect, effect_metric="zScore" if effect is not None else None,
+                                    gene_id=draw(st.sampled_from([gene(n)[0], ens]))))
+        if draw(st.booleans()):
+            outliers.append(outlier(n, "expression", True, role="relative", sample="M1"))
+    return outliers, cands, bloods
+
+
+@PROPERTY
+@given(st.data())
+def test_property_no_splicing_or_allelic_row_changes_the_evidence_rows(tmp_path, data):
+    """Whatever a splicing or an allelic row holds, and however many there are, the
+    evidence rows written for every gene are the rows written without it: same value,
+    tier, tags, assessability, reason, rationale, cut-offs, identifier and quoted lines.
+    Only the checksum of the table differs, because it is another file. No such line is
+    quoted, the links table traces none, and the run counts each of them as not read."""
+    outliers, cands, bloods = data.draw(accepted_cases())
+    foreign = data.draw(foreign_rows(cands))
+    mixed = outliers + foreign
+    data.draw(st.randoms(use_true_random=False)).shuffle(mixed)
+    folder = tmp_path / f"{hashlib.sha256(repr((outliers, cands, bloods, foreign)).encode()).hexdigest()[:10]}-{next(_RUNS)}"
+    plain_paths = write_inputs(folder / "plain", outliers, cands, bloods)
+    mixed_paths = write_inputs(folder / "mixed", mixed, cands, bloods)
+    defaults = rel.load_defaults(None)
+    plain_records, mixed_records, notes = [], [], {}
+    plain = rel.link_files(plain_paths["outliers"], plain_paths["candidates"], plain_paths["blood"], defaults, "2026-12-06", plain_records)
+    got = rel.link_files(mixed_paths["outliers"], mixed_paths["candidates"], mixed_paths["blood"], defaults, "2026-12-06", mixed_records, not_read_out=notes)
+    assert _without_table_checksum(got) == _without_table_checksum(plain)
+    assert _without_table_checksum(mixed_records) == _without_table_checksum(plain_records)
+    assert all(row["value"] >= 0 for row in got)
+    assert _quoted_kinds_anywhere(got, mixed_records) <= {"expression"}
+    assert notes["counts"] == {kind: {"rows": sum(1 for r in foreign if r["outlier_type"] == kind),
+                                      "called": sum(1 for r in foreign if r["outlier_type"] == kind and r["is_outlier"])} for kind in FOREIGN}
+    assert cio.check_file_sources(got, {p.name: p for p in mixed_paths.values() if p}, SD) == []
+
+
+@PROPERTY
+@given(st.data())
+def test_property_a_mixed_table_reads_as_its_expression_rows(tmp_path, data):
+    """The same from the other side, on the cases the rules were tested with: a table of
+    splicing, expression and allelic lines gives the rows of its expression lines alone."""
+    outliers, cands, bloods = data.draw(cases())
+    folder = tmp_path / f"{hashlib.sha256(repr((outliers, cands, bloods)).encode()).hexdigest()[:10]}-{next(_RUNS)}"
+    full = link(folder / "full", outliers, cands, bloods)
+    kept = link(folder / "kept", [o for o in outliers if o["outlier_type"] == "expression"], cands, bloods)
+    assert _without_table_checksum(full) == _without_table_checksum(kept)
+    assert all(row["value"] >= 0 for row in full)
+    assert all(row["basis"] in ([], ["rna_expression_outlier"]) for row in full)
+
+
 # ------------------------------------------------------------------ snapshot
 
 
@@ -649,48 +1044,46 @@ def test_demo_output_matches_snapshot(tmp_path):
     from clawbio.common import demo_runner
 
     assert demo_runner.demo_outputs("rna-evidence-linker", tmp_path) == snapshot({'evidence.jsonl': """\
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.08ba4b882db0eb86", "case_id": "RNADEMO", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["1-1500250-G-A"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_splicing_outlier"], "value": 1.0, "tier": "strong", "assessable": true, "rationale": "A called splicing outlier of the proband in FAKE1 at the junction 1:1500100-1500900, whose nearer end is 150 bases from the variant; the variant is scored 0.74 by SpliceAI and a splice effect is predicted.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t1\\t1500100\\t1500900\\t+\\t\\t-0.42\\tdeltaPsi\\t1.2e-07\\t3.1e-05\\t2.4e-07\\t6e-05\\t18\\t96\\t640\\t\\t\\t\\t\\tFRASER\\tsynthetic", "locator": "RNA-PROBAND, FAKE1, splicing, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score", "locator": "FAKE1, 1-1500250-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_splicing_outlier", "p_statistic": "padj_gene", "p_at_most": 0.1, "effect_statistic": "deltaPsi", "effect_at_least": 0.3}]}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.1d0f5178c68bfbac", "case_id": "RNADEMO", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["1-1500250-G-A"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_allelic_outlier"], "value": 1.0, "tier": "supporting", "assessable": true, "rationale": "A called allelic outlier of the proband in FAKE1 at the variant itself; the variant is scored 0.74 by SpliceAI.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tallelic\\ttrue\\tpadj\\t0.05\\t0.8\\tGRCh38\\t1\\t1500250\\t1500250\\t\\t1-1500250-G-A\\t0.93\\taltRatio\\t2e-06\\t0.0004\\t\\t\\t\\t\\t\\t\\t\\t3\\t41\\tMAE\\tsynthetic", "locator": "RNA-PROBAND, FAKE1, allelic, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score", "locator": "FAKE1, 1-1500250-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_allelic_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "altRatio", "effect_at_least": 0.8}]}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.74e230f35c8484da", "case_id": "RNADEMO", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["2-2200500-CA-C"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_expression_outlier"], "value": 1.0, "tier": "moderate", "assessable": true, "rationale": "A called expression outlier of the proband in FAKE2 (zScore -4.1), in the direction the variant's predicted effect gives; the variant is not scored for splicing.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE2, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2200500-CA-C\\t0/1\\tframeshift_truncation\\tENST99999999902.1\\tc.410del\\tp.(Gln137fs)\\t\\t\\t", "locator": "FAKE2, 2-2200500-CA-C, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": null}]}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.b2ff89d5d3dab848", "case_id": "RNADEMO", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["2-2203000-G-T"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_expression_outlier"], "value": 1.0, "tier": "moderate", "assessable": true, "rationale": "A called expression outlier of the proband in FAKE2 (zScore -4.1), in the direction the variant's predicted effect gives; the variant is scored 0.01 by SpliceAI.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE2, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2203000-G-T\\t0/1\\tstop_gained\\tENST99999999902.1\\tc.733G>T\\tp.(Glu245*)\\t\\t0.01\\tsynthetic SpliceAI delta score", "locator": "FAKE2, 2-2203000-G-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": null}]}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.3b6e81f34999849d", "case_id": "RNADEMO", "gene_id": "HGNC:99999903", "gene_symbol": "FAKE3", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["3-3300400-A-G"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_no_outlier", "splice_prediction"], "value": -0.5, "tier": "moderate", "assessable": true, "rationale": "The proband's splicing of FAKE3 was tested at the junction 3:3300100-3300600, whose nearer end is 200 bases from the variant, with gene_split_reads 520, junction_total_counts 74, and nothing was called in the gene, although the variant's SpliceAI score of 0.45 is at or above 0.2.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t3\\t3300100\\t3300600\\t-\\t\\t0.02\\tdeltaPsi\\t0.48\\t1.0\\t0.9\\t1.0\\t70\\t74\\t520\\t\\t\\t\\t\\tFRASER\\tsynthetic", "locator": "RNA-PROBAND, FAKE3, splicing, tested, not called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-3300400-A-G\\t0/1\\tsplice_region_variant\\tENST99999999903.1\\tc.300-4A>G\\tp.?\\t\\t0.45\\tsynthetic SpliceAI delta score", "locator": "FAKE3, 3-3300400-A-G, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "read_support": [{"statistic": "gene_split_reads", "scope": "gene", "cutoff": 100}, {"statistic": "junction_total_counts", "scope": "junction", "cutoff": 20}], "splice_cutoff": {"score_name": "spliceai_score", "cutoff": 0.2}}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.06af2048c0f2f2f4", "case_id": "RNADEMO", "gene_id": "HGNC:99999904", "gene_symbol": "FAKE4", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["4-4400300-T-C"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "FAKE4 is not expressed in whole blood by the reference, so RNA from blood cannot test the variant.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tnot_expressed\\t0.2\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE4, not_expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tAD\\tGRCh38\\t4-4400300-T-C\\t0/1\\tsplice_region_variant\\tENST99999999904.1\\tc.88+6T>C\\tp.?\\t\\t0.38\\tsynthetic SpliceAI delta score", "locator": "FAKE4, 4-4400300-T-C, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "not_assessable_reason": "Gene not expressed in whole blood (blood_status not_expressed)."}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.f9ba43558953860c", "case_id": "RNADEMO", "gene_id": "HGNC:99999905", "gene_symbol": "FAKE5", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["5-5500200-G-A"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The proband's splicing test of FAKE5 has gene_split_reads 41, below the cut-off applied (gene_split_reads at least 100), and the variant is scored 0.03 by SpliceAI; the RNA says nothing either way.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t5\\t5500000\\t5500500\\t+\\t\\t-0.02\\tdeltaPsi\\t0.9\\t1.0\\t0.95\\t1.0\\t3\\t5\\t41\\t\\t\\t\\t\\tFRASER\\tsynthetic", "locator": "RNA-PROBAND, FAKE5, splicing, tested, not called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\tAR\\tGRCh38\\t5-5500200-G-A\\t1/1\\tmissense_variant\\t\\t\\t\\t\\t0.03\\tsynthetic SpliceAI delta score", "locator": "FAKE5, 5-5500200-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "not_assessable_reason": "Gene below the read-support cut-off applied (gene_split_reads 41); not assessable is never evidence against."}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.c0ab16bf65dca050", "case_id": "RNADEMO", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["6-6600700-C-T"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_no_outlier"], "value": 0, "tier": null, "assessable": true, "rationale": "The proband's splicing of FAKE6 was tested with gene_split_reads 410 and nothing was called in the gene; the variant is not a splicing candidate: its SpliceAI score of 0.05 argues against a splice effect.", "sources": [], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "read_support": [{"statistic": "gene_split_reads", "scope": "gene", "cutoff": 100}]}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.e90709cd4dc608fd", "case_id": "RNADEMO", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["6-6640000-G-A"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The proband's splicing test of FAKE6 reports the junction 6:6600500-6601100, which has no end within 250 bases of the variant; splicing at the variant was not shown to be tested.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t6\\t6600500\\t6601100\\t+\\t\\t0.0\\tdeltaPsi\\t0.97\\t1.0\\t0.99\\t1.0\\t40\\t44\\t410\\t\\t\\t\\t\\tFRASER\\tsynthetic", "locator": "RNA-PROBAND, FAKE6, splicing, tested, not called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6640000-G-A\\t0/1\\tsplice_region_variant\\tENST99999999906.1\\tc.512+3G>A\\tp.?\\t\\t0.31\\tsynthetic SpliceAI delta score", "locator": "FAKE6, 6-6640000-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "not_assessable_reason": "No tested junction with an end within 250 bases of the variant; gene-level read support does not show splicing was tested at the variant."}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.c6f0997cdb02c643", "case_id": "RNADEMO", "gene_id": "HGNC:99999907", "gene_symbol": "FAKE7", "moi": "ANY", "genome_build": "GRCh38", "variant_keys": [], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The candidate names no variant, and an RNA row that counts names exactly one; 1 called outlier line(s) of the proband name the gene or its junction, and no variant can be tied to them.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE7, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999907\\tFAKE7\\t\\tunknown\\t\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE7, unknown", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999907\\tFAKE7\\t\\tANY\\tGRCh38\\t\\t\\t\\t\\t\\t\\t\\t\\t", "locator": "FAKE7, no variant, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "not_assessable_reason": "Candidate without a variant: RNA evidence is tied to one variant. The called outlier lines of the gene are cited by this row and listed in the report."}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.2934581615233080", "case_id": "RNADEMO", "gene_id": "HGNC:99999908", "gene_symbol": "FAKE8", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["8-8800100-A-T"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": true, "rationale": "The proband has called splicing outlier(s) in FAKE8, none that fits the variant's position and predicted effect; nothing in the RNA bears on this variant.", "sources": [], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}}
-{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.aefc0b9f67205c38", "case_id": "RNADEMO", "gene_id": "HGNC:99999908", "gene_symbol": "FAKE8", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["8-8850120-C-T"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_splicing_outlier"], "value": 0.5, "tier": "strong", "assessable": true, "rationale": "A called splicing outlier of the proband in FAKE8 at the junction 8:8850000-8851000, whose nearer end is 120 bases from the variant; the variant is not scored for splicing and no splice effect is predicted, so the fit is on position alone.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t8\\t8850000\\t8851000\\t+\\t\\t0.5\\tdeltaPsi\\t4e-07\\t0.0004\\t6e-07\\t0.001\\t33\\t40\\t290\\t\\t\\t\\t\\tFRASER\\tsynthetic", "locator": "RNA-PROBAND, FAKE8, splicing, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8850120-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t", "locator": "FAKE8, 8-8850120-C-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.1", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_splicing_outlier", "p_statistic": "padj_gene", "p_at_most": 0.1, "effect_statistic": "deltaPsi", "effect_at_least": 0.3}]}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.4f5a60cecac94c13", "case_id": "RNADEMO", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["1-1500250-G-A"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_expression_outlier"], "value": 1.0, "tier": "moderate", "assessable": true, "rationale": "A called expression outlier of the proband in FAKE1 (zScore -5.2), in the direction the variant's predicted effect gives; the variant is scored 0.74 by SpliceAI.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999901\\tFAKE1\\tENSG99999999901\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-5.2\\tzScore\\t4e-09\\t0.0004\\t\\t\\t\\t\\t\\t148\\t151.7\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE1, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score", "locator": "FAKE1, 1-1500250-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": null}]}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.942d91eb52765b5a", "case_id": "RNADEMO", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["2-2200500-CA-C"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_expression_outlier"], "value": 1.0, "tier": "moderate", "assessable": true, "rationale": "A called expression outlier of the proband in FAKE2 (zScore -4.1), in the direction the variant's predicted effect gives; the variant is not scored for splicing.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE2, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2200500-CA-C\\t0/1\\tframeshift_truncation\\tENST99999999902.1\\tc.410del\\tp.(Gln137fs)\\t\\t\\t", "locator": "FAKE2, 2-2200500-CA-C, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": null}]}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.bfe99bf951147ba3", "case_id": "RNADEMO", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["2-2203000-G-T"], "modality": "rna", "line": "observed_outlier", "basis": ["rna_expression_outlier"], "value": 1.0, "tier": "moderate", "assessable": true, "rationale": "A called expression outlier of the proband in FAKE2 (zScore -4.1), in the direction the variant's predicted effect gives; the variant is scored 0.01 by SpliceAI.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE2, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2203000-G-T\\t0/1\\tstop_gained\\tENST99999999902.1\\tc.733G>T\\tp.(Glu245*)\\t\\t0.01\\tsynthetic SpliceAI delta score", "locator": "FAKE2, 2-2203000-G-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "call_cutoffs": [{"tag": "rna_expression_outlier", "p_statistic": "padj", "p_at_most": 0.05, "effect_statistic": "zScore", "effect_at_least": null}]}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.83780cc55bf1eea3", "case_id": "RNADEMO", "gene_id": "HGNC:99999903", "gene_symbol": "FAKE3", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["3-3300400-A-G"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "No splicing test of FAKE3 mapped to its identifier was read from the proband's RNA table; the RNA says nothing either way. The proband's expression of FAKE3 was tested and not called, which is never evidence against a variant.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\texpressed\\t22.4\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE3, expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-3300400-A-G\\t0/1\\tsplice_region_variant\\tENST99999999903.1\\tc.300-4A>G\\tp.?\\t\\t0.45\\tsynthetic SpliceAI delta score", "locator": "FAKE3, 3-3300400-A-G, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "No splicing test of the gene was read from the proband's RNA table."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.06af2048c0f2f2f4", "case_id": "RNADEMO", "gene_id": "HGNC:99999904", "gene_symbol": "FAKE4", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["4-4400300-T-C"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "FAKE4 is not expressed in whole blood by the reference, so RNA from blood cannot test the variant.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tnot_expressed\\t0.2\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE4, not_expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tAD\\tGRCh38\\t4-4400300-T-C\\t0/1\\tsplice_region_variant\\tENST99999999904.1\\tc.88+6T>C\\tp.?\\t\\t0.38\\tsynthetic SpliceAI delta score", "locator": "FAKE4, 4-4400300-T-C, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "Gene not expressed in whole blood (blood_status not_expressed)."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.edc56a01d5dd63eb", "case_id": "RNADEMO", "gene_id": "HGNC:99999905", "gene_symbol": "FAKE5", "moi": "AR", "genome_build": "GRCh38", "variant_keys": ["5-5500200-G-A"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": true, "rationale": "The proband has called expression outlier(s) in FAKE5, none that fits the variant's position and predicted effect; nothing in the RNA bears on this variant.", "sources": [], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.330390edf9d41889", "case_id": "RNADEMO", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["6-6600700-C-T"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "No splicing test of FAKE6 mapped to its identifier was read from the proband's RNA table; the RNA says nothing either way. The proband's expression of FAKE6 was tested and not called, which is never evidence against a variant.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE6, expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6600700-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t0.05\\tsynthetic SpliceAI delta score", "locator": "FAKE6, 6-6600700-C-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "No splicing test of the gene was read from the proband's RNA table."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.608b35304301a9d7", "case_id": "RNADEMO", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["6-6640000-G-A"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "No splicing test of FAKE6 mapped to its identifier was read from the proband's RNA table; the RNA says nothing either way. The proband's expression of FAKE6 was tested and not called, which is never evidence against a variant.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE6, expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6640000-G-A\\t0/1\\tsplice_region_variant\\tENST99999999906.1\\tc.512+3G>A\\tp.?\\t\\t0.31\\tsynthetic SpliceAI delta score", "locator": "FAKE6, 6-6640000-G-A, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "No splicing test of the gene was read from the proband's RNA table."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.136380519d4db025", "case_id": "RNADEMO", "gene_id": "HGNC:99999907", "gene_symbol": "FAKE7", "moi": "ANY", "genome_build": "GRCh38", "variant_keys": [], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The candidate names no variant, and an RNA row that counts names exactly one; 1 called outlier line(s) of the proband name the gene or its junction, and no variant can be tied to them.", "sources": [{"type": "file", "id": "outliers.tsv", "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38", "contract": "outliers/0.9", "published": null, "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic", "locator": "RNA-PROBAND, FAKE7, expression, called", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999907\\tFAKE7\\t\\tunknown\\t\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE7, unknown", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999907\\tFAKE7\\t\\tANY\\tGRCh38\\t\\t\\t\\t\\t\\t\\t\\t\\t", "locator": "FAKE7, no variant, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "Candidate without a variant: RNA evidence is tied to one variant. The called outlier lines of the gene are cited by this row and listed in the report."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.847451062bb6c9ac", "case_id": "RNADEMO", "gene_id": "HGNC:99999908", "gene_symbol": "FAKE8", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["8-8800100-A-T"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "No splicing test of FAKE8 mapped to its identifier was read from the proband's RNA table; the RNA says nothing either way.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE8, expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8800100-A-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t", "locator": "FAKE8, 8-8800100-A-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "No splicing test of the gene was read from the proband's RNA table."}
+{"contract": "evidence-row/1.0", "evidence_id": "RNADEMO.rna-evidence-linker.94ba24d7ddb2625d", "case_id": "RNADEMO", "gene_id": "HGNC:99999908", "gene_symbol": "FAKE8", "moi": "AD", "genome_build": "GRCh38", "variant_keys": ["8-8850120-C-T"], "modality": "rna", "line": "observed_outlier", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "No splicing test of FAKE8 mapped to its identifier was read from the proband's RNA table; the RNA says nothing either way.", "sources": [{"type": "file", "id": "blood_expression.tsv", "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66", "contract": "blood-expression/1.0", "published": null, "quote": "\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06", "locator": "FAKE8, expressed", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09", "contract": "candidates/1.0", "published": null, "quote": "RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8850120-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t", "locator": "FAKE8, 8-8850120-C-T, spliceai_score", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "rna-evidence-linker", "version": "0.1.2", "model": null, "effort": null}, "not_assessable_reason": "No splicing test of the gene was read from the proband's RNA table."}
 """, 'report.md': """\
 # RNA evidence linker report
 
 **Inputs**: `outliers.tsv` (outliers/0.9), `candidates.tsv` (candidates/1.0), `blood_expression.tsv` (blood-expression/1.0)  \n\
-**Skill version**: 0.1.1  \n\
-**Rows written**: 12 on the RNA line (`evidence.jsonl`, evidence-row/1.0)
+**Skill version**: 0.1.2  \n\
+**Rows written**: 11 on the RNA line (`evidence.jsonl`, evidence-row/1.0)
 
 | Outcome | Rows | Meaning |
 |---|---|---|
-| evidence for | 5 | A called outlier of the proband fits the variant (a splicing outlier: full value with position and predicted effect, part of it with one) |
-| evidence against | 1 | A splicing candidate, a tested junction with reads and an end at the variant, enough reads over the gene, nothing called in the gene |
-| assessed, nothing | 2 | The RNA was read and bears on nothing for this variant (value 0) |
-| not assessable | 4 | The RNA cannot say anything for this variant (value 0, never negative) |
+| evidence for | 3 | A called expression outlier of the proband fits the variant's predicted effect |
+| evidence against | 0 | Needs a splicing test with reads at the variant. Splicing rows are not read, so no row is against: the RNA supports a variant or is silent |
+| assessed, nothing | 1 | The RNA was read and bears on nothing for this variant (value 0) |
+| not assessable | 7 | The RNA cannot say anything for this variant (value 0, never negative) |
 
 ## Rows
 
 | Gene | Mode | Variant | Splice prediction | Blood | Outcome | Observation | Value | Tier | Reason |
 |---|---|---|---|---|---|---|---|---|---|
-| FAKE1 (HGNC:99999901) | AD | 1-1500250-G-A | candidate | expressed | positive | splicing | 1 | strong | called_splicing |
-| FAKE1 (HGNC:99999901) | AD | 1-1500250-G-A | candidate | expressed | positive | allelic | 1 | supporting | called_allelic |
+| FAKE1 (HGNC:99999901) | AD | 1-1500250-G-A | candidate | expressed | positive | expression | 1 | moderate | called_expression |
 | FAKE2 (HGNC:99999902) | AR | 2-2200500-CA-C | not_scored | expressed | positive | expression | 1 | moderate | called_expression |
 | FAKE2 (HGNC:99999902) | AR | 2-2203000-G-T | argues_against | expressed | positive | expression | 1 | moderate | called_expression |
-| FAKE3 (HGNC:99999903) | AD | 3-3300400-A-G | candidate | expressed | negative | - | -0.5 | moderate | covered_no_outlier_predicted |
+| FAKE3 (HGNC:99999903) | AD | 3-3300400-A-G | candidate | expressed | not_assessable | - | 0 | - | not_tested |
 | FAKE4 (HGNC:99999904) | AD | 4-4400300-T-C | candidate | not_expressed | not_assessable | - | 0 | - | not_expressed |
-| FAKE5 (HGNC:99999905) | AR | 5-5500200-G-A | argues_against | expressed | not_assessable | - | 0 | - | under_covered |
-| FAKE6 (HGNC:99999906) | AD | 6-6600700-C-T | argues_against | expressed | no_effect | - | 0 | - | covered_no_outlier |
-| FAKE6 (HGNC:99999906) | AD | 6-6640000-G-A | candidate | expressed | not_assessable | - | 0 | - | junction_not_near |
+| FAKE5 (HGNC:99999905) | AR | 5-5500200-G-A | argues_against | expressed | no_effect | - | 0 | - | called_not_fitting |
+| FAKE6 (HGNC:99999906) | AD | 6-6600700-C-T | argues_against | expressed | not_assessable | - | 0 | - | not_tested |
+| FAKE6 (HGNC:99999906) | AD | 6-6640000-G-A | candidate | expressed | not_assessable | - | 0 | - | not_tested |
 | FAKE7 (HGNC:99999907) | ANY | - | - | unknown | not_assessable | - | 0 | - | no_variant |
-| FAKE8 (HGNC:99999908) | AD | 8-8800100-A-T | not_scored | expressed | no_effect | - | 0 | - | called_not_fitting |
-| FAKE8 (HGNC:99999908) | AD | 8-8850120-C-T | not_scored | expressed | positive | splicing | 0.5 | strong | called_splicing_position_only |
+| FAKE8 (HGNC:99999908) | AD | 8-8800100-A-T | not_scored | expressed | not_assessable | - | 0 | - | not_tested |
+| FAKE8 (HGNC:99999908) | AD | 8-8850120-C-T | not_scored | expressed | not_assessable | - | 0 | - | not_tested |
 
 ## Called outliers that no row counts
 
@@ -698,12 +1091,19 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
 
 | Gene | Variant | Reason | Sample | Kind | Where | Effect | Adjusted p | Called at | Gene on the line |
 |---|---|---|---|---|---|---|---|---|---|
+| FAKE5 (HGNC:99999905) | 5-5500200-G-A | called_not_fitting | RNA-PROBAND | expression | - | zScore 4.4 | 0.012 | padj at most 0.05 | FAKE5 |
 | FAKE7 (HGNC:99999907) | - | no_variant | RNA-PROBAND | expression | - | zScore -3.6 | 0.002 | padj at most 0.05 | FAKE7 |
-| FAKE8 (HGNC:99999908) | 8-8800100-A-T | called_not_fitting | RNA-PROBAND | splicing | 8:8850000-8851000 | deltaPsi 0.5 | 0.001 | padj_gene at most 0.1, absolute effect at least 0.3 | FAKE8 |
+
+## Outlier rows not read
+
+This skill reads the expression rows of the outlier table and no other kind. rna-expression-outliers, the project's only writer of the table, tests expression only; splicing and allele-specific expression are not assessable from its table, and the absence of such a test is never evidence that the proband has no such outlier.
+
+None: the table holds expression rows only.
 
 ## Cut-offs applied
 
-- Splicing candidate: spliceai_score at least 0.2; at most 0.1 argues against (PLAN.md 5.2, Walker 2023).
+- Outlier rows read: expression. The cut-offs below on read support, junctions and splicing outliers belong to the rules for splicing rows; they are kept in the defaults and were applied to no row of this run.
+- Splicing candidate: spliceai_score at least 0.2; at most 0.1 argues against (PLAN.md 5.2, Walker 2023). A called lower-expression outlier fits a splicing candidate.
 - Read support before 'tested, nothing called' counts against: gene_split_reads at least 100 (gene level), junction_total_counts at least 20 (junction level), all on one line (project prior).
 - A variant is at a junction when it lies within 250 bases of the junction's first or last base (project prior); evidence against needs such a tested junction, and never rests on a junction longer than 100000 bases.
 - A called splicing outlier counts 1 with a junction end at the variant and a predicted splice effect, 0.5 on position alone, 0.5 for a variant with a predicted splice effect inside a junction of at most 100000 bases, and nothing otherwise (project prior).
@@ -712,27 +1112,28 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
 
 ## Limits
 
-- `outliers/0.9` is provisional: its gene-level read count (`gene_split_reads`) has not yet been computed on real data, so evidence against rests on a column no real run has filled.
+- `outliers/0.9` is provisional. Its splicing and allelic rows have no writer in this project and are not read, so evidence against, which needs a splicing test, is never written.
+- Splicing was not tested: a splice variant without an expression outlier is not assessable here, never negative.
 - Blood RNA cannot show splicing or expression specific to another tissue: a not-assessable or zero row is no statement about the variant.
-- A tested junction at the variant is checked from the one junction a splicing line reports; other junctions of the gene are not seen.
-- Rows that cite different lines of the outlier table for what may be one event (an expression and an allelic outlier at one variant, lines of two proband samples, two uncalled splicing lines of one gene) are not merged here.
+- The skill cannot tell who wrote a table. Expression rows are read as they stand, with the cut-offs each line records.
+- Rows that cite lines of two proband samples for what may be one event are not merged here.
 
 *ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
 """, 'result.json': """\
 {
   "skill": "rna-evidence-linker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "completed_at": "<TIMESTAMP>",
-  "input_checksum": "sha256:78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
+  "input_checksum": "sha256:e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
   "datasets": [],
   "summary": {
-    "n_rows": 12,
+    "n_rows": 11,
     "n_candidates": 11,
     "outcomes": {
-      "positive": 5,
-      "negative": 1,
-      "no_effect": 2,
-      "not_assessable": 4
+      "positive": 3,
+      "negative": 0,
+      "no_effect": 1,
+      "not_assessable": 7
     },
     "contracts": {
       "outliers": "outliers/0.9",
@@ -743,6 +1144,19 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
     "provisional_contracts": [
       "outliers/0.9"
     ],
+    "outlier_types_read": [
+      "expression"
+    ],
+    "outlier_rows_not_read": {
+      "splicing": {
+        "rows": 0,
+        "called": 0
+      },
+      "allelic": {
+        "rows": 0,
+        "called": 0
+      }
+    },
     "warnings": []
   },
   "data": {
@@ -828,28 +1242,41 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
       ],
       "demo_retrieved": "2026-12-06"
     },
+    "outlier_rows_not_read": {
+      "counts": {
+        "splicing": {
+          "rows": 0,
+          "called": 0
+        },
+        "allelic": {
+          "rows": 0,
+          "called": 0
+        }
+      },
+      "candidate_genes": []
+    },
     "rows": [
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.08ba4b882db0eb86",
+        "evidence_id": "RNADEMO.rna-evidence-linker.4f5a60cecac94c13",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999901",
         "gene_symbol": "FAKE1",
         "moi": "AD",
         "variant_key": "1-1500250-G-A",
         "outcome": "positive",
-        "reason": "called_splicing",
-        "observation": "splicing",
+        "reason": "called_expression",
+        "observation": "expression",
         "value": 1.0,
-        "tier": "strong",
+        "tier": "moderate",
         "splice_class": "candidate",
         "blood_status": "expressed",
         "called_not_counted": [],
         "looked_at": [
           {
             "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE1, splicing, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t1\\t1500100\\t1500900\\t+\\t\\t-0.42\\tdeltaPsi\\t1.2e-07\\t3.1e-05\\t2.4e-07\\t6e-05\\t18\\t96\\t640\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
+            "locator": "RNA-PROBAND, FAKE1, expression, called",
+            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999901\\tFAKE1\\tENSG99999999901\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-5.2\\tzScore\\t4e-09\\t0.0004\\t\\t\\t\\t\\t\\t148\\t151.7\\t\\t\\tOUTRIDER\\tsynthetic"
           },
           {
             "id": "candidates.tsv",
@@ -860,37 +1287,7 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.1d0f5178c68bfbac",
-        "case_id": "RNADEMO",
-        "gene_id": "HGNC:99999901",
-        "gene_symbol": "FAKE1",
-        "moi": "AD",
-        "variant_key": "1-1500250-G-A",
-        "outcome": "positive",
-        "reason": "called_allelic",
-        "observation": "allelic",
-        "value": 1.0,
-        "tier": "supporting",
-        "splice_class": "candidate",
-        "blood_status": "expressed",
-        "called_not_counted": [],
-        "looked_at": [
-          {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE1, allelic, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tallelic\\ttrue\\tpadj\\t0.05\\t0.8\\tGRCh38\\t1\\t1500250\\t1500250\\t\\t1-1500250-G-A\\t0.93\\taltRatio\\t2e-06\\t0.0004\\t\\t\\t\\t\\t\\t\\t\\t3\\t41\\tMAE\\tsynthetic"
-          },
-          {
-            "id": "candidates.tsv",
-            "sha256": "62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09",
-            "locator": "FAKE1, 1-1500250-G-A, spliceai_score",
-            "quote": "RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score"
-          }
-        ]
-      },
-      {
-        "evidence_id": "RNADEMO.rna-evidence-linker.74e230f35c8484da",
+        "evidence_id": "RNADEMO.rna-evidence-linker.942d91eb52765b5a",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999902",
         "gene_symbol": "FAKE2",
@@ -907,9 +1304,9 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         "looked_at": [
           {
             "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
+            "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
             "locator": "RNA-PROBAND, FAKE2, expression, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"
+            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"
           },
           {
             "id": "candidates.tsv",
@@ -920,7 +1317,7 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.b2ff89d5d3dab848",
+        "evidence_id": "RNADEMO.rna-evidence-linker.bfe99bf951147ba3",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999902",
         "gene_symbol": "FAKE2",
@@ -937,9 +1334,9 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         "looked_at": [
           {
             "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
+            "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
             "locator": "RNA-PROBAND, FAKE2, expression, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"
+            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"
           },
           {
             "id": "candidates.tsv",
@@ -950,26 +1347,26 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.3b6e81f34999849d",
+        "evidence_id": "RNADEMO.rna-evidence-linker.83780cc55bf1eea3",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999903",
         "gene_symbol": "FAKE3",
         "moi": "AD",
         "variant_key": "3-3300400-A-G",
-        "outcome": "negative",
-        "reason": "covered_no_outlier_predicted",
+        "outcome": "not_assessable",
+        "reason": "not_tested",
         "observation": "",
-        "value": -0.5,
-        "tier": "moderate",
+        "value": 0,
+        "tier": "",
         "splice_class": "candidate",
         "blood_status": "expressed",
         "called_not_counted": [],
         "looked_at": [
           {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE3, splicing, tested, not called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t3\\t3300100\\t3300600\\t-\\t\\t0.02\\tdeltaPsi\\t0.48\\t1.0\\t0.9\\t1.0\\t70\\t74\\t520\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "id": "blood_expression.tsv",
+            "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66",
+            "locator": "FAKE3, expressed",
+            "quote": "\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\texpressed\\t22.4\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"
           },
           {
             "id": "candidates.tsv",
@@ -1010,26 +1407,39 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.f9ba43558953860c",
+        "evidence_id": "RNADEMO.rna-evidence-linker.edc56a01d5dd63eb",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999905",
         "gene_symbol": "FAKE5",
         "moi": "AR",
         "variant_key": "5-5500200-G-A",
-        "outcome": "not_assessable",
-        "reason": "under_covered",
+        "outcome": "no_effect",
+        "reason": "called_not_fitting",
         "observation": "",
         "value": 0,
         "tier": "",
         "splice_class": "argues_against",
         "blood_status": "expressed",
-        "called_not_counted": [],
+        "called_not_counted": [
+          {
+            "sample_id": "RNA-PROBAND",
+            "outlier_type": "expression",
+            "gene_symbol": "FAKE5",
+            "gene_id": "ENSG99999999905",
+            "where": "",
+            "effect": "zScore 4.4",
+            "padj_used": "padj",
+            "padj": 0.012,
+            "padj_cutoff": 0.05,
+            "effect_cutoff": null
+          }
+        ],
         "looked_at": [
           {
             "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE5, splicing, tested, not called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t5\\t5500000\\t5500500\\t+\\t\\t-0.02\\tdeltaPsi\\t0.9\\t1.0\\t0.95\\t1.0\\t3\\t5\\t41\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
+            "locator": "RNA-PROBAND, FAKE5, expression, called",
+            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999905\\tFAKE5\\tENSG99999999905\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t4.4\\tzScore\\t6e-08\\t0.012\\t\\t\\t\\t\\t\\t310\\t298.4\\t\\t\\tOUTRIDER\\tsynthetic"
           },
           {
             "id": "candidates.tsv",
@@ -1040,14 +1450,14 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.c0ab16bf65dca050",
+        "evidence_id": "RNADEMO.rna-evidence-linker.330390edf9d41889",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999906",
         "gene_symbol": "FAKE6",
         "moi": "AD",
         "variant_key": "6-6600700-C-T",
-        "outcome": "no_effect",
-        "reason": "covered_no_outlier",
+        "outcome": "not_assessable",
+        "reason": "not_tested",
         "observation": "",
         "value": 0,
         "tier": "",
@@ -1056,10 +1466,10 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         "called_not_counted": [],
         "looked_at": [
           {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE6, splicing, tested, not called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t6\\t6600500\\t6601100\\t+\\t\\t0.0\\tdeltaPsi\\t0.97\\t1.0\\t0.99\\t1.0\\t40\\t44\\t410\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "id": "blood_expression.tsv",
+            "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66",
+            "locator": "FAKE6, expressed",
+            "quote": "\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"
           },
           {
             "id": "candidates.tsv",
@@ -1070,14 +1480,14 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.e90709cd4dc608fd",
+        "evidence_id": "RNADEMO.rna-evidence-linker.608b35304301a9d7",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999906",
         "gene_symbol": "FAKE6",
         "moi": "AD",
         "variant_key": "6-6640000-G-A",
         "outcome": "not_assessable",
-        "reason": "junction_not_near",
+        "reason": "not_tested",
         "observation": "",
         "value": 0,
         "tier": "",
@@ -1086,10 +1496,10 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         "called_not_counted": [],
         "looked_at": [
           {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE6, splicing, tested, not called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t6\\t6600500\\t6601100\\t+\\t\\t0.0\\tdeltaPsi\\t0.97\\t1.0\\t0.99\\t1.0\\t40\\t44\\t410\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "id": "blood_expression.tsv",
+            "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66",
+            "locator": "FAKE6, expressed",
+            "quote": "\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"
           },
           {
             "id": "candidates.tsv",
@@ -1100,7 +1510,7 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.c6f0997cdb02c643",
+        "evidence_id": "RNADEMO.rna-evidence-linker.136380519d4db025",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999907",
         "gene_symbol": "FAKE7",
@@ -1118,7 +1528,7 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
             "sample_id": "RNA-PROBAND",
             "outlier_type": "expression",
             "gene_symbol": "FAKE7",
-            "gene_id": "HGNC:99999907",
+            "gene_id": "ENSG99999999907",
             "where": "",
             "effect": "zScore -3.6",
             "padj_used": "padj",
@@ -1130,9 +1540,9 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         "looked_at": [
           {
             "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
+            "sha256": "e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38",
             "locator": "RNA-PROBAND, FAKE7, expression, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic"
+            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic"
           },
           {
             "id": "blood_expression.tsv",
@@ -1149,39 +1559,26 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.2934581615233080",
+        "evidence_id": "RNADEMO.rna-evidence-linker.847451062bb6c9ac",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999908",
         "gene_symbol": "FAKE8",
         "moi": "AD",
         "variant_key": "8-8800100-A-T",
-        "outcome": "no_effect",
-        "reason": "called_not_fitting",
+        "outcome": "not_assessable",
+        "reason": "not_tested",
         "observation": "",
         "value": 0,
         "tier": "",
         "splice_class": "not_scored",
         "blood_status": "expressed",
-        "called_not_counted": [
-          {
-            "sample_id": "RNA-PROBAND",
-            "outlier_type": "splicing",
-            "gene_symbol": "FAKE8",
-            "gene_id": "HGNC:99999908",
-            "where": "8:8850000-8851000",
-            "effect": "deltaPsi 0.5",
-            "padj_used": "padj_gene",
-            "padj": 0.001,
-            "padj_cutoff": 0.1,
-            "effect_cutoff": 0.3
-          }
-        ],
+        "called_not_counted": [],
         "looked_at": [
           {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE8, splicing, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t8\\t8850000\\t8851000\\t+\\t\\t0.5\\tdeltaPsi\\t4e-07\\t0.0004\\t6e-07\\t0.001\\t33\\t40\\t290\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "id": "blood_expression.tsv",
+            "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66",
+            "locator": "FAKE8, expressed",
+            "quote": "\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"
           },
           {
             "id": "candidates.tsv",
@@ -1192,26 +1589,26 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
         ]
       },
       {
-        "evidence_id": "RNADEMO.rna-evidence-linker.aefc0b9f67205c38",
+        "evidence_id": "RNADEMO.rna-evidence-linker.94ba24d7ddb2625d",
         "case_id": "RNADEMO",
         "gene_id": "HGNC:99999908",
         "gene_symbol": "FAKE8",
         "moi": "AD",
         "variant_key": "8-8850120-C-T",
-        "outcome": "positive",
-        "reason": "called_splicing_position_only",
-        "observation": "splicing",
-        "value": 0.5,
-        "tier": "strong",
+        "outcome": "not_assessable",
+        "reason": "not_tested",
+        "observation": "",
+        "value": 0,
+        "tier": "",
         "splice_class": "not_scored",
         "blood_status": "expressed",
         "called_not_counted": [],
         "looked_at": [
           {
-            "id": "outliers.tsv",
-            "sha256": "78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4",
-            "locator": "RNA-PROBAND, FAKE8, splicing, called",
-            "quote": "RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t8\\t8850000\\t8851000\\t+\\t\\t0.5\\tdeltaPsi\\t4e-07\\t0.0004\\t6e-07\\t0.001\\t33\\t40\\t290\\t\\t\\t\\t\\tFRASER\\tsynthetic"
+            "id": "blood_expression.tsv",
+            "sha256": "8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66",
+            "locator": "FAKE8, expressed",
+            "quote": "\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"
           },
           {
             "id": "candidates.tsv",
@@ -1226,18 +1623,17 @@ Called outlier lines of the proband that a row of value 0 looked at: a call in t
 }\
 """, 'tables/rna_links.tsv': """\
 evidence_id	case_id	gene_id	gene_symbol	moi	variant_key	outcome	reason	observation	value	tier	splice_class	blood_status	n_called_not_counted	looked_at
-RNADEMO.rna-evidence-linker.08ba4b882db0eb86	RNADEMO	HGNC:99999901	FAKE1	AD	1-1500250-G-A	positive	called_splicing	splicing	1.0	strong	candidate	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE1, splicing, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t1\\t1500100\\t1500900\\t+\\t\\t-0.42\\tdeltaPsi\\t1.2e-07\\t3.1e-05\\t2.4e-07\\t6e-05\\t18\\t96\\t640\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE1, 1-1500250-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.1d0f5178c68bfbac	RNADEMO	HGNC:99999901	FAKE1	AD	1-1500250-G-A	positive	called_allelic	allelic	1.0	supporting	candidate	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE1, allelic, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\t\\tallelic\\ttrue\\tpadj\\t0.05\\t0.8\\tGRCh38\\t1\\t1500250\\t1500250\\t\\t1-1500250-G-A\\t0.93\\taltRatio\\t2e-06\\t0.0004\\t\\t\\t\\t\\t\\t\\t\\t3\\t41\\tMAE\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE1, 1-1500250-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.74e230f35c8484da	RNADEMO	HGNC:99999902	FAKE2	AR	2-2200500-CA-C	positive	called_expression	expression	1.0	moderate	not_scored	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE2, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE2, 2-2200500-CA-C, spliceai_score","quote":"RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2200500-CA-C\\t0/1\\tframeshift_truncation\\tENST99999999902.1\\tc.410del\\tp.(Gln137fs)\\t\\t\\t"}]
-RNADEMO.rna-evidence-linker.b2ff89d5d3dab848	RNADEMO	HGNC:99999902	FAKE2	AR	2-2203000-G-T	positive	called_expression	expression	1.0	moderate	argues_against	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE2, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE2, 2-2203000-G-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2203000-G-T\\t0/1\\tstop_gained\\tENST99999999902.1\\tc.733G>T\\tp.(Glu245*)\\t\\t0.01\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.3b6e81f34999849d	RNADEMO	HGNC:99999903	FAKE3	AD	3-3300400-A-G	negative	covered_no_outlier_predicted		-0.5	moderate	candidate	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE3, splicing, tested, not called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t3\\t3300100\\t3300600\\t-\\t\\t0.02\\tdeltaPsi\\t0.48\\t1.0\\t0.9\\t1.0\\t70\\t74\\t520\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE3, 3-3300400-A-G, spliceai_score","quote":"RNADEMO\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-3300400-A-G\\t0/1\\tsplice_region_variant\\tENST99999999903.1\\tc.300-4A>G\\tp.?\\t\\t0.45\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.4f5a60cecac94c13	RNADEMO	HGNC:99999901	FAKE1	AD	1-1500250-G-A	positive	called_expression	expression	1.0	moderate	candidate	expressed	0	[{"id":"outliers.tsv","sha256":"e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38","locator":"RNA-PROBAND, FAKE1, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999901\\tFAKE1\\tENSG99999999901\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-5.2\\tzScore\\t4e-09\\t0.0004\\t\\t\\t\\t\\t\\t148\\t151.7\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE1, 1-1500250-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-1500250-G-A\\t0/1\\tsplice_region_variant\\tENST99999999901.1\\tc.250+5G>A\\tp.?\\t\\t0.74\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.942d91eb52765b5a	RNADEMO	HGNC:99999902	FAKE2	AR	2-2200500-CA-C	positive	called_expression	expression	1.0	moderate	not_scored	expressed	0	[{"id":"outliers.tsv","sha256":"e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38","locator":"RNA-PROBAND, FAKE2, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE2, 2-2200500-CA-C, spliceai_score","quote":"RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2200500-CA-C\\t0/1\\tframeshift_truncation\\tENST99999999902.1\\tc.410del\\tp.(Gln137fs)\\t\\t\\t"}]
+RNADEMO.rna-evidence-linker.bfe99bf951147ba3	RNADEMO	HGNC:99999902	FAKE2	AR	2-2203000-G-T	positive	called_expression	expression	1.0	moderate	argues_against	expressed	0	[{"id":"outliers.tsv","sha256":"e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38","locator":"RNA-PROBAND, FAKE2, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999902\\tFAKE2\\tENSG99999999902\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-4.1\\tzScore\\t1e-08\\t0.003\\t\\t\\t\\t\\t\\t37\\t35.2\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE2, 2-2203000-G-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-2203000-G-T\\t0/1\\tstop_gained\\tENST99999999902.1\\tc.733G>T\\tp.(Glu245*)\\t\\t0.01\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.83780cc55bf1eea3	RNADEMO	HGNC:99999903	FAKE3	AD	3-3300400-A-G	not_assessable	not_tested		0		candidate	expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE3, expressed","quote":"\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\texpressed\\t22.4\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE3, 3-3300400-A-G, spliceai_score","quote":"RNADEMO\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-3300400-A-G\\t0/1\\tsplice_region_variant\\tENST99999999903.1\\tc.300-4A>G\\tp.?\\t\\t0.45\\tsynthetic SpliceAI delta score"}]
 RNADEMO.rna-evidence-linker.06af2048c0f2f2f4	RNADEMO	HGNC:99999904	FAKE4	AD	4-4400300-T-C	not_assessable	not_expressed		0		candidate	not_expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE4, not_expressed","quote":"\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tnot_expressed\\t0.2\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE4, 4-4400300-T-C, spliceai_score","quote":"RNADEMO\\tHGNC:99999904\\tFAKE4\\tENSG99999999904\\tAD\\tGRCh38\\t4-4400300-T-C\\t0/1\\tsplice_region_variant\\tENST99999999904.1\\tc.88+6T>C\\tp.?\\t\\t0.38\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.f9ba43558953860c	RNADEMO	HGNC:99999905	FAKE5	AR	5-5500200-G-A	not_assessable	under_covered		0		argues_against	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE5, splicing, tested, not called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t5\\t5500000\\t5500500\\t+\\t\\t-0.02\\tdeltaPsi\\t0.9\\t1.0\\t0.95\\t1.0\\t3\\t5\\t41\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE5, 5-5500200-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\tAR\\tGRCh38\\t5-5500200-G-A\\t1/1\\tmissense_variant\\t\\t\\t\\t\\t0.03\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.c0ab16bf65dca050	RNADEMO	HGNC:99999906	FAKE6	AD	6-6600700-C-T	no_effect	covered_no_outlier		0		argues_against	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE6, splicing, tested, not called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t6\\t6600500\\t6601100\\t+\\t\\t0.0\\tdeltaPsi\\t0.97\\t1.0\\t0.99\\t1.0\\t40\\t44\\t410\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE6, 6-6600700-C-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6600700-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t0.05\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.e90709cd4dc608fd	RNADEMO	HGNC:99999906	FAKE6	AD	6-6640000-G-A	not_assessable	junction_not_near		0		candidate	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE6, splicing, tested, not called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\t\\tsplicing\\tfalse\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t6\\t6600500\\t6601100\\t+\\t\\t0.0\\tdeltaPsi\\t0.97\\t1.0\\t0.99\\t1.0\\t40\\t44\\t410\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE6, 6-6640000-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6640000-G-A\\t0/1\\tsplice_region_variant\\tENST99999999906.1\\tc.512+3G>A\\tp.?\\t\\t0.31\\tsynthetic SpliceAI delta score"}]
-RNADEMO.rna-evidence-linker.c6f0997cdb02c643	RNADEMO	HGNC:99999907	FAKE7	ANY		not_assessable	no_variant		0			unknown	1	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE7, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE7, unknown","quote":"\\tHGNC:99999907\\tFAKE7\\t\\tunknown\\t\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE7, no variant, spliceai_score","quote":"RNADEMO\\tHGNC:99999907\\tFAKE7\\t\\tANY\\tGRCh38\\t\\t\\t\\t\\t\\t\\t\\t\\t"}]
-RNADEMO.rna-evidence-linker.2934581615233080	RNADEMO	HGNC:99999908	FAKE8	AD	8-8800100-A-T	no_effect	called_not_fitting		0		not_scored	expressed	1	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE8, splicing, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t8\\t8850000\\t8851000\\t+\\t\\t0.5\\tdeltaPsi\\t4e-07\\t0.0004\\t6e-07\\t0.001\\t33\\t40\\t290\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE8, 8-8800100-A-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8800100-A-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t"}]
-RNADEMO.rna-evidence-linker.aefc0b9f67205c38	RNADEMO	HGNC:99999908	FAKE8	AD	8-8850120-C-T	positive	called_splicing_position_only	splicing	0.5	strong	not_scored	expressed	0	[{"id":"outliers.tsv","sha256":"78e1bbcc2962d2f660472634c77b4db365d551997c2fba4db7be84bd4e00afd4","locator":"RNA-PROBAND, FAKE8, splicing, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\t\\tsplicing\\ttrue\\tpadj_gene\\t0.1\\t0.3\\tGRCh38\\t8\\t8850000\\t8851000\\t+\\t\\t0.5\\tdeltaPsi\\t4e-07\\t0.0004\\t6e-07\\t0.001\\t33\\t40\\t290\\t\\t\\t\\t\\tFRASER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE8, 8-8850120-C-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8850120-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t"}]
+RNADEMO.rna-evidence-linker.edc56a01d5dd63eb	RNADEMO	HGNC:99999905	FAKE5	AR	5-5500200-G-A	no_effect	called_not_fitting		0		argues_against	expressed	1	[{"id":"outliers.tsv","sha256":"e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38","locator":"RNA-PROBAND, FAKE5, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999905\\tFAKE5\\tENSG99999999905\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t4.4\\tzScore\\t6e-08\\t0.012\\t\\t\\t\\t\\t\\t310\\t298.4\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE5, 5-5500200-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999905\\tFAKE5\\tENSG99999999905\\tAR\\tGRCh38\\t5-5500200-G-A\\t1/1\\tmissense_variant\\t\\t\\t\\t\\t0.03\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.330390edf9d41889	RNADEMO	HGNC:99999906	FAKE6	AD	6-6600700-C-T	not_assessable	not_tested		0		argues_against	expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE6, expressed","quote":"\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE6, 6-6600700-C-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6600700-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t0.05\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.608b35304301a9d7	RNADEMO	HGNC:99999906	FAKE6	AD	6-6640000-G-A	not_assessable	not_tested		0		candidate	expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE6, expressed","quote":"\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\texpressed\\t15.0\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE6, 6-6640000-G-A, spliceai_score","quote":"RNADEMO\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-6640000-G-A\\t0/1\\tsplice_region_variant\\tENST99999999906.1\\tc.512+3G>A\\tp.?\\t\\t0.31\\tsynthetic SpliceAI delta score"}]
+RNADEMO.rna-evidence-linker.136380519d4db025	RNADEMO	HGNC:99999907	FAKE7	ANY		not_assessable	no_variant		0			unknown	1	[{"id":"outliers.tsv","sha256":"e032b4b8e13a7dffdc401b9040e843b8214d9f4aff59e3dad5549e8c1969dd38","locator":"RNA-PROBAND, FAKE7, expression, called","quote":"RNADEMO\\tRNA-PROBAND\\tproband\\ttrue\\tENSG99999999907\\tFAKE7\\tENSG99999999907\\t\\texpression\\ttrue\\tpadj\\t0.05\\t\\tGRCh38\\t\\t\\t\\t\\t\\t-3.6\\tzScore\\t3e-07\\t0.002\\t\\t\\t\\t\\t\\t52\\t49.8\\t\\t\\tOUTRIDER\\tsynthetic"},{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE7, unknown","quote":"\\tHGNC:99999907\\tFAKE7\\t\\tunknown\\t\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE7, no variant, spliceai_score","quote":"RNADEMO\\tHGNC:99999907\\tFAKE7\\t\\tANY\\tGRCh38\\t\\t\\t\\t\\t\\t\\t\\t\\t"}]
+RNADEMO.rna-evidence-linker.847451062bb6c9ac	RNADEMO	HGNC:99999908	FAKE8	AD	8-8800100-A-T	not_assessable	not_tested		0		not_scored	expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE8, expressed","quote":"\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE8, 8-8800100-A-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8800100-A-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t"}]
+RNADEMO.rna-evidence-linker.94ba24d7ddb2625d	RNADEMO	HGNC:99999908	FAKE8	AD	8-8850120-C-T	not_assessable	not_tested		0		not_scored	expressed	0	[{"id":"blood_expression.tsv","sha256":"8ebcae4f85a7d002c6c896d7837734f74332cdc04dafc89cff43427386dcdc66","locator":"FAKE8, expressed","quote":"\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\texpressed\\t6.6\\tsynthetic whole-blood reference\\tsynthetic-1\\t2026-12-06"},{"id":"candidates.tsv","sha256":"62669dd7fe5f96a2ccfa3ee62abdbc2f521e95e1ee8136575a76c3c426150d09","locator":"FAKE8, 8-8850120-C-T, spliceai_score","quote":"RNADEMO\\tHGNC:99999908\\tFAKE8\\tENSG99999999908\\tAD\\tGRCh38\\t8-8850120-C-T\\t0/1\\tmissense_variant\\t\\t\\t\\t\\t\\t"}]
 """})
 
 
@@ -1248,18 +1644,19 @@ def test_a_case_missing_from_the_outlier_table_is_warned_about(tmp_path):
     """Stress run: an outlier table written outside a case and candidates of case C1 give
     only not-assessable rows; the run says why instead of reporting a finding."""
     out = tmp_path / "out"
-    paths = write_inputs(tmp_path / "in", [outlier(1, "splicing", True, case=None)], [candidate(1)], [blood(1)])
+    paths = write_inputs(tmp_path / "in", [outlier(1, "expression", True, case=None)], [candidate(1)], [blood(1)])
     summary = rel.run(out, paths["outliers"], paths["candidates"], paths["blood"], retrieved="2026-12-06")
     assert summary["outcomes"]["not_assessable"] == 1
-    assert summary["warnings"] == ["outliers.tsv holds no proband line for case C1; it holds proband lines of (no case): every candidate of that case is not assessable"]
+    assert summary["warnings"] == ["outliers.tsv holds no proband expression line for case C1; it holds such lines of (no case): every candidate of that case is not assessable"]
     assert "## Warnings" in (out / "report.md").read_text()
 
 
 def test_a_call_under_the_symbol_with_another_identifier_says_so(tmp_path):
     """Stress run: an outlier keyed by its Ensembl identifier meets a candidate without
     ensembl_gene_id. The row is not assessable and says how to tie the two."""
-    row = one(link(tmp_path, [outlier(1, "splicing", True, gene_id=gene(1)[2])], [candidate(1, ensembl_gene_id=None)], [blood(1)]), 1)
+    row = one(link(tmp_path, [outlier(1, "expression", True, gene_id=gene(1)[2])], [candidate(1, ensembl_gene_id=None)], [blood(1)]), 1)
     assert row["assessable"] is False and "ensembl_gene_id" in row["not_assessable_reason"]
+    assert quoted_kinds(row) == ["expression"]
 
 
 def test_demo_writes_every_file_of_the_output_structure(demo_out):
@@ -1314,6 +1711,7 @@ def _demo_records(demo_out: Path) -> list[dict]:
     return records
 
 
+@retained_rules
 @pytest.mark.parametrize("case", ["covered_no_outlier", "called_not_fitting"])
 def test_an_assessed_zero_row_cites_no_source_and_the_links_table_names_its_lines(tmp_path, case):
     """contracts/README.md: 'A row that was assessed and found nothing has `assessable:
@@ -1340,14 +1738,14 @@ def test_an_assessed_zero_row_cites_no_source_and_the_links_table_names_its_line
 
 def test_demo_links_table_names_the_lines_of_every_row(demo_out, demo_rows):
     """The links table carries, as JSON, the lines each row looked at. The demo's
-    assessed-zero rows (FAKE6, FAKE8) cite nothing in evidence.jsonl and are traced there;
-    every other row's looked-at lines are its sources."""
+    assessed-zero row (FAKE5) cites nothing in evidence.jsonl and is traced there; every
+    other row's looked-at lines are its sources."""
     records = _demo_records(demo_out)
     assert len(records) == len(demo_rows)
     by_id = {r["evidence_id"]: r for r in records}
     paths = {name: DEMO / name for name in ("outliers.tsv", "candidates.tsv", "blood_expression.tsv")}
     zero = [r["evidence_id"] for r in demo_rows if r["assessable"] and r["value"] == 0]
-    assert sorted(r["gene_symbol"] for r in demo_rows if r["evidence_id"] in zero) == ["FAKE6", "FAKE8"]
+    assert sorted(r["gene_symbol"] for r in demo_rows if r["evidence_id"] in zero) == ["FAKE5"]
     for row in demo_rows:
         record = by_id[row["evidence_id"]]
         _check_looked_at(record, paths)
@@ -1357,6 +1755,7 @@ def test_demo_links_table_names_the_lines_of_every_row(demo_out, demo_rows):
             assert [(s["id"], s["quote"]) for s in row["sources"]] == [(e["id"], e["quote"]) for e in record["looked_at"]]
 
 
+@both_sides
 @PROPERTY
 @given(cases())
 def test_property_assessed_zero_rows_cite_nothing_and_are_traced(tmp_path, data):
@@ -1391,6 +1790,7 @@ def _links(out: Path) -> list[dict]:
     return _demo_records(out)
 
 
+@retained_rules
 def test_a_zero_of_zero_junction_gives_no_evidence_against(tmp_path):
     """Finding 1: 73 of the 165 lines of sample HG00106 in the real FRASER gene table have
     counts 0 and totalCounts 0 (NRIP1 among them). With the gene's split reads far above
@@ -1404,6 +1804,7 @@ def test_a_zero_of_zero_junction_gives_no_evidence_against(tmp_path):
     assert summary["outcomes"]["negative"] == 0
 
 
+@retained_rules
 def test_a_junction_over_100_kb_gives_no_evidence_against(tmp_path):
     """Finding 1: the real table reports one junction of 2,445,977 bases (chr21:34637970-
     37083946) under 25 gene names. Neither a variant inside such a junction nor one at its
@@ -1419,6 +1820,7 @@ def test_a_junction_over_100_kb_gives_no_evidence_against(tmp_path):
     assert (row["value"], row["assessable"]) == (0, False)
 
 
+@retained_rules
 def test_a_call_under_another_gene_for_the_same_junction_blocks_when_symbols_differ(tmp_path):
     """Finding 2, the review's scenario: the candidate is keyed by HGNC identifier with
     Ensembl identifier A and symbol NEW1. The proband has an uncalled splicing line of
@@ -1443,6 +1845,7 @@ def test_a_call_under_another_gene_for_the_same_junction_blocks_when_symbols_dif
     assert one(link(tmp_path / "c", [own], [cand], [blood(1)]), 1)["value"] < 0
 
 
+@retained_rules
 def test_a_missense_variant_inside_a_long_called_junction_gets_nothing(tmp_path):
     """Finding 3: a called junction of megabases must not give a missense candidate with
     SpliceAI 0 anywhere in its span a row at the cap. It is assessed, value 0, no sources."""
@@ -1451,6 +1854,7 @@ def test_a_missense_variant_inside_a_long_called_junction_gets_nothing(tmp_path)
     assert (row["value"], row["tier"], row["assessable"], row["sources"]) == (0, None, True, [])
 
 
+@retained_rules
 def test_a_positive_splicing_row_is_graded_by_position_and_predicted_effect(tmp_path):
     """Finding 3 and PLAN.md 7.2 ('fits the candidate variant's position and predicted
     effect'): full support at a junction end with a predicted splice effect; half on
@@ -1468,6 +1872,7 @@ def test_a_positive_splicing_row_is_graded_by_position_and_predicted_effect(tmp_
     assert "position alone" in next(r for r in rows if r["variant_keys"] == ["1-1000200-A-G"])["rationale"]
 
 
+@retained_rules
 def test_a_gene_only_candidate_has_its_called_lines_listed_in_the_report_and_the_links_table(tmp_path):
     """Finding 4: the row of a hand-added gene with a called outlier said 'listed in the
     report' and no output listed it. The row now cites the called lines, the links table
@@ -1491,7 +1896,7 @@ def test_a_gene_only_candidate_has_its_called_lines_listed_in_the_report_and_the
 
 
 def test_a_report_without_uncounted_calls_says_so(tmp_path):
-    out, _, _ = _run(tmp_path, [outlier(1, "splicing", False)], [candidate(1, score=0.9)], [blood(1)])
+    out, _, _ = _run(tmp_path, [outlier(1, "expression", False)], [candidate(1, score=0.9)], [blood(1)])
     section = (out / "report.md").read_text().split("## Called outliers that no row counts", 1)[1].split("\n## ", 1)[0]
     assert "None." in section
 
@@ -1500,9 +1905,10 @@ def test_demo_lists_the_called_line_of_the_gene_only_candidate(demo_out):
     report = (demo_out / "report.md").read_text()
     section = report.split("## Called outliers that no row counts", 1)[1].split("\n## ", 1)[0]
     assert "| FAKE7 (HGNC:99999907) | - | no_variant | RNA-PROBAND | expression |" in section
-    assert "| FAKE8 (HGNC:99999908) | 8-8800100-A-T | called_not_fitting | RNA-PROBAND | splicing | 8:8850000-8851000 |" in section
+    assert "| FAKE5 (HGNC:99999905) | 5-5500200-G-A | called_not_fitting | RNA-PROBAND | expression | - | zScore 4.4 |" in section
 
 
+@retained_rules
 def test_blood_expression_is_joined_on_the_ensembl_identifier_too(tmp_path):
     """Finding 6: a reference table keyed by Ensembl identifier (gene_id ENSG...) must
     still veto a candidate keyed by HGNC identifier that carries that ensembl_gene_id."""
@@ -1522,6 +1928,7 @@ def test_blood_expression_is_joined_on_the_ensembl_identifier_too(tmp_path):
     assert one(link(tmp_path / "c", [outlier(1, "splicing", False)], [candidate(1, score=0.9)], both), 1)["value"] < 0
 
 
+@retained_rules
 def test_a_blood_table_that_matches_no_candidate_is_warned_about(tmp_path):
     """Finding 6: a reference that names none of the candidates reads like 'no measurement'
     for every gene; the run says so in the report, in result.json and on stderr."""
@@ -1549,6 +1956,7 @@ def test_a_called_expression_outlier_without_an_effect_size_is_not_assessable(tm
     assert (row["value"], row["assessable"], row["sources"]) == (0, True, [])
 
 
+@retained_rules
 def test_no_rationale_claims_a_junction_within_the_flank_of_a_distant_variant(tmp_path):
     """Finding 8, wording: 0.1.0 wrote 'within 250 bases of the variant' for a variant
     deep inside a junction. The rationale now gives the distance it measured."""
@@ -1558,6 +1966,7 @@ def test_no_rationale_claims_a_junction_within_the_flank_of_a_distant_variant(tm
     assert "15000 bases from its nearer end" in row["rationale"]
 
 
+@both_sides
 @PROPERTY
 @given(cases())
 def test_property_the_report_lists_every_called_line_a_zero_row_looked_at(tmp_path, data):

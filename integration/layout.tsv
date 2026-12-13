@@ -392,6 +392,9 @@ skills/rna-evidence-linker/tests/fixtures/contract_examples/blood_expression.tsv
 skills/rna-evidence-linker/tests/fixtures/contract_examples/candidates.tsv	skills/rna-evidence-linker/tests/fixtures/contract_examples/candidates.tsv
 skills/rna-evidence-linker/tests/fixtures/contract_examples/evidence_rna_rows.jsonl	skills/rna-evidence-linker/tests/fixtures/contract_examples/evidence_rna_rows.jsonl
 skills/rna-evidence-linker/tests/fixtures/contract_examples/outliers.tsv	skills/rna-evidence-linker/tests/fixtures/contract_examples/outliers.tsv
+skills/rna-evidence-linker/tests/fixtures/hand_table/blood_expression.tsv	skills/rna-evidence-linker/tests/fixtures/hand_table/blood_expression.tsv
+skills/rna-evidence-linker/tests/fixtures/hand_table/candidates.tsv	skills/rna-evidence-linker/tests/fixtures/hand_table/candidates.tsv
+skills/rna-evidence-linker/tests/fixtures/hand_table/outliers.tsv	skills/rna-evidence-linker/tests/fixtures/hand_table/outliers.tsv
 skills/rna-evidence-linker/tests/test_catalog_consistency.py	skills/rna-evidence-linker/tests/test_catalog_consistency.py
 skills/rna-evidence-linker/tests/test_rel_level2.py	skills/rna-evidence-linker/tests/test_rel_level2.py
 skills/rna-evidence-linker/tests/test_rel_rules.py	skills/rna-evidence-linker/tests/test_rel_rules.py

@@ -23,6 +23,13 @@ the questions is fixed (contracts/README.md, "RNA evidence and the tested set"):
    assessable. Any other variant gets an assessed row with value 0.
 
 Every cut-off comes from ``cfg`` (rel_defaults.json); none is written here.
+
+Since version 0.1.2 the skill hands ``decide`` the expression lines of a table and no
+other (user decision of 13 December 2026; ``ACCEPTED_OUTLIER_TYPES`` in
+rna_evidence_linker.py). The rules for splicing and allelic lines are kept as they were,
+because outliers/0.9 still defines those rows, and the tests run them below that gate. On
+a file, questions 3 and 4 therefore end at "no mapped splicing test": a row is for, is
+"assessed, nothing", or is not assessable, and none is against.
 """
 
 from __future__ import annotations
@@ -398,8 +405,10 @@ def decide(candidate: dict, lines: list[tuple[str, dict]], blood_line: dict | No
     no_measurement = status in (None, "unknown")
     if not tested:
         unknown_text = " and the blood reference has no measurement" if no_measurement else ""
-        return [_na("not_tested", f"The proband's RNA table has no splicing test of {symbol} mapped to its identifier{unknown_text}; the RNA says nothing either way.",
-                    "Gene absent from the proband's splicing tests" + (" and blood expression unknown." if no_measurement else "."), cite_blood=blood_line is not None)]
+        uncalled = any(pair[1]["outlier_type"] == "expression" and pair[1]["is_outlier"] is False and by_identifier(pair[1], ids) for pair in lines)
+        expression_text = f" The proband's expression of {symbol} was tested and not called, which is never evidence against a variant." if uncalled else ""
+        return [_na("not_tested", f"No splicing test of {symbol} mapped to its identifier was read from the proband's RNA table{unknown_text}; the RNA says nothing either way.{expression_text}",
+                    "No splicing test of the gene was read from the proband's RNA table" + (" and blood expression unknown." if no_measurement else "."), cite_blood=blood_line is not None)]
     covered = [pair for pair in tested if _support(pair[1], gene_entries)]
     if not covered:
         best = _best(tested, statistic)

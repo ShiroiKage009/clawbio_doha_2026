@@ -15,7 +15,7 @@ index 89bb7d6f..471e9b09 100644
  brief.md
  
 diff --git a/clawbio/cli.py b/clawbio/cli.py
-index 2d9d5aec..c1d6f131 100644
+index 2d9d5aec..8fd7e4b0 100644
 --- a/clawbio/cli.py
 +++ b/clawbio/cli.py
 @@ -1350,6 +1350,105 @@ SKILLS = {
@@ -54,7 +54,7 @@ index 2d9d5aec..c1d6f131 100644
 +    "rna-evidence": {
 +        "script": SKILLS_DIR / "rna-evidence-linker" / "rna_evidence_linker.py",
 +        "demo_args": ["--demo"],
-+        "description": "RNA evidence linker: joins blood RNA outlier calls (outliers.tsv) to candidate variants and writes evidence rows on the RNA line",
++        "description": "RNA evidence linker: joins blood RNA expression outlier calls (the expression rows of outliers.tsv) to candidate variants and writes evidence rows on the RNA line",
 +        "allowed_extra_flags": {"--outliers", "--candidates", "--blood-expression", "--config", "--retrieved"},
 +        "extra_path_flags": {"--outliers", "--candidates", "--blood-expression", "--config"},
 +        "accepts_genotypes": False,

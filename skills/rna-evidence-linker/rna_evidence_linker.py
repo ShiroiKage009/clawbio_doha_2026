@@ -7,6 +7,10 @@ one or more rows on the RNA line for every candidate variant, keeping "the RNA s
 nothing" (not assessable) apart from "looked, nothing found" and from evidence against.
 The rules are in rel_rules.py and SKILL.md; every tunable is in rel_defaults.json.
 
+Only the expression rows of outliers.tsv are read (``ACCEPTED_OUTLIER_TYPES``). A splicing
+or an allelic row, whatever it holds, reaches no rule, is cited by no row and moves no
+value; the run counts such rows and says so in the report, in result.json and on stderr.
+
 Every input is validated with the skill's own copy of the contract reader
 (rel_contract_io.py, schemas/), every row's file sources are checked against the files
 with ``check_file_sources`` before ``verified`` is set, and every row is validated before
@@ -30,6 +34,14 @@ DEFAULTS_FILE = SKILL_DIR / "rel_defaults.json"
 DEMO_DIR = SKILL_DIR / "demo"
 INPUT_NAMES = {"outliers": "outliers.tsv", "candidates": "candidates.tsv", "blood": "blood_expression.tsv"}
 LINE = "observed_outlier"
+# The kinds of outlier row this skill reads from outliers.tsv. The project's only writer of
+# the table, rna-expression-outliers, writes expression rows; a splicing or an allelic
+# table written by hand is not an accepted input, and RNA evidence against a gene cannot
+# come from one (user, 13 December 2026; contracts/README.md, "RNA evidence and the tested
+# set"). This is a decision, not a tunable: it is in no defaults entry, and no flag,
+# --config entry or argument changes it.
+ACCEPTED_OUTLIER_TYPES = frozenset({"expression"})
+OUTLIERS_WRITER = "rna-expression-outliers"
 DISCLAIMER = (
     "ClawBio is a research and educational tool. It is not a medical device and does not "
     "provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
@@ -158,6 +170,47 @@ def _read_table(path: Path, contract: str) -> list[tuple[str, dict]]:
     return list(zip(lines, rows))
 
 
+def read_lines(outliers: list[tuple[str, dict]]) -> tuple[list[tuple[str, dict]], list[tuple[str, dict]]]:
+    """The lines of the outlier table that the skill reads, and those it does not. A line
+    is read when its ``outlier_type`` is accepted, and by nothing else on the line: no
+    value of a splicing or an allelic row can bring it among the lines the rules see."""
+    read = [pair for pair in outliers if pair[1]["outlier_type"] in ACCEPTED_OUTLIER_TYPES]
+    return read, [pair for pair in outliers if pair[1]["outlier_type"] not in ACCEPTED_OUTLIER_TYPES]
+
+
+def not_read_summary(not_read: list[tuple[str, dict]], candidates: list[tuple[str, dict]]) -> dict:
+    """What the run reports of the lines it did not read: per kind, how many and how many
+    of them called; and, for each candidate gene that such a line of the proband names
+    (by identifier, by symbol or among its other names), how many and how many called.
+    This is a count for the reader. It is no evidence, and no statement that a gene was
+    tested."""
+    kinds = [kind for kind in cio.load_schema("outliers", SCHEMA_DIR)["properties"]["outlier_type"]["enum"] if kind not in ACCEPTED_OUTLIER_TYPES]
+    counts = {kind: {"rows": sum(1 for _, line in not_read if line["outlier_type"] == kind),
+                     "called": sum(1 for _, line in not_read if line["outlier_type"] == kind and line["is_outlier"] is True)} for kind in kinds}
+    genes: dict[tuple, dict] = {}
+    for _, candidate in candidates:
+        case = cio.case_key(candidate.get("case_id"))
+        key = (case or "", candidate["gene_id"])
+        if key in genes:
+            continue
+        ids, names = rules.gene_ids(candidate), {candidate["gene_symbol"]}
+        naming = [line for _, line in not_read if line["sample_role"] == "proband" and cio.case_key(line.get("case_id")) == case and rules.names_gene(line, ids, names)]
+        if naming:
+            genes[key] = {"case_id": case or "", "gene_id": candidate["gene_id"], "gene_symbol": candidate["gene_symbol"], "rows": len(naming),
+                          "called": sum(1 for line in naming if line["is_outlier"] is True), "kinds": sorted({line["outlier_type"] for line in naming})}
+    return {"counts": counts, "candidate_genes": [genes[key] for key in sorted(genes)]}
+
+
+def not_read_warning(summary: dict, name: str) -> list[str]:
+    held = [f"{count['rows']} {kind}" for kind, count in summary["counts"].items() if count["rows"]]
+    if not held:
+        return []
+    called = sum(count["called"] for count in summary["counts"].values())
+    read = ", ".join(sorted(ACCEPTED_OUTLIER_TYPES))
+    return [f"{name} holds {' and '.join(held)} row(s), {called} of them called, which were not read: this skill reads {read} rows only, as {OUTLIERS_WRITER} writes them, "
+            "and a splicing or allelic table written by hand is not an accepted input. No evidence row rests on them, for or against, and they do not show that a gene was tested"]
+
+
 def _blood_ids(row: dict) -> set[str]:
     return {value for value in (row.get("gene_id"), row.get("ensembl_gene_id")) if value}
 
@@ -229,6 +282,9 @@ def build_rows(candidates: list[tuple[str, dict]], outliers: list[tuple[str, dic
         lines = index[case].select(candidate) if case in index else []
         blood_pair = _blood_line(blood, candidate)
         for decision in rules.decide(candidate, lines, blood_pair[1] if blood_pair else None, cfg):
+            for _, line in decision.outlier_lines:
+                if line["outlier_type"] not in ACCEPTED_OUTLIER_TYPES:
+                    raise LinkError(f"a row for {candidate['gene_symbol']} would cite a {line['outlier_type']} line of the outlier table, a kind that is not read; nothing is written")
             sources = [_source(files["outliers"][0], files["outliers"][1], files["outliers"][2], text, _locator(line), retrieved) for text, line in sorted(decision.outlier_lines, key=lambda pair: pair[0])]
             if decision.cite_blood and blood_pair:
                 sources.append(_source(files["blood"][0], files["blood"][1], files["blood"][2], blood_pair[0], f"{blood_pair[1]['gene_symbol']}, {blood_pair[1]['blood_status']}", retrieved))
@@ -269,13 +325,14 @@ def build_rows(candidates: list[tuple[str, dict]], outliers: list[tuple[str, dic
 
 
 def case_warnings(candidates: list[tuple[str, dict]], outliers: list[tuple[str, dict]], name: str) -> list[str]:
-    """Say when the outlier table holds no proband line for a case of the candidates: every
-    candidate of that case is then not assessable, which is usually a mismatch of case
-    identifiers rather than a finding."""
+    """Say when the lines read from the outlier table hold no proband line for a case of
+    the candidates: every candidate of that case is then not assessable, which is usually a
+    mismatch of case identifiers rather than a finding. ``outliers`` are the lines read."""
+    kinds = "/".join(sorted(ACCEPTED_OUTLIER_TYPES))
     held = {cio.case_key(row.get("case_id")) for _, row in outliers if row["sample_role"] == "proband"}
     wanted = {cio.case_key(row.get("case_id")) for _, row in candidates}
     shown = sorted(case or "(no case)" for case in held)
-    return [f"{name} holds no proband line for case {case or '(no case)'}" + (f"; it holds proband lines of {', '.join(shown)}" if shown else "")
+    return [f"{name} holds no proband {kinds} line for case {case or '(no case)'}" + (f"; it holds such lines of {', '.join(shown)}" if shown else "")
             + ": every candidate of that case is not assessable" for case in sorted(wanted - held, key=lambda c: c or "")]
 
 
@@ -291,9 +348,14 @@ def _row_order(row: dict) -> tuple:
     return (cio.case_key(row.get("case_id")) or "", row["gene_id"], row["moi"], (row["variant_keys"] or [""])[0], row["evidence_id"])
 
 
-def link_files(outliers_path: Path, candidates_path: Path, blood_path: Path | None, defaults: dict, retrieved: str, records_out: list | None = None, warnings_out: list | None = None) -> list[dict]:
+def link_files(outliers_path: Path, candidates_path: Path, blood_path: Path | None, defaults: dict, retrieved: str, records_out: list | None = None, warnings_out: list | None = None,
+               not_read_out: dict | None = None) -> list[dict]:
     """Read the three files, decide every candidate, check and verify the rows; return them
-    in a fixed order. Raises LinkError on an input or a setting it refuses."""
+    in a fixed order. Raises LinkError on an input or a setting it refuses.
+
+    The whole outlier table is validated, and only its lines of an accepted kind are read
+    (``read_lines``). The others reach no rule and no check of this function; their count
+    goes to ``not_read_out`` (``not_read_summary``) and into one warning."""
     cfg = _resolve(defaults)
     paths = {"outliers": Path(outliers_path), "candidates": Path(candidates_path)}
     if blood_path is not None:
@@ -301,13 +363,17 @@ def link_files(outliers_path: Path, candidates_path: Path, blood_path: Path | No
     names = [p.name for p in paths.values()]
     if len(set(names)) != len(names):
         raise LinkError(f"two inputs have the same file name ({names}); a file source names a file without its folder")
-    outliers = _read_table(paths["outliers"], "outliers")
     candidates = _read_table(paths["candidates"], "candidates")
+    outliers, not_read = read_lines(_read_table(paths["outliers"], "outliers"))
+    unread = not_read_summary(not_read, candidates)
+    if not_read_out is not None:
+        not_read_out.update(unread)
     blood = _read_table(paths["blood"], "blood-expression") if "blood" in paths else []
     builds = {row["genome_build"] for _, row in candidates} | {row["genome_build"] for _, row in outliers}
     if len(builds) > 1:
         raise LinkError(f"the candidates and the outlier table are on different genome builds: {sorted(builds)}")
     if warnings_out is not None:
+        warnings_out.extend(not_read_warning(unread, paths["outliers"].name))
         warnings_out.extend(case_warnings(candidates, outliers, paths["outliers"].name))
         if "blood" in paths:
             warnings_out.extend(blood_warnings(candidates, blood, paths["blood"].name))
@@ -359,7 +425,24 @@ def _write_table(records: list[dict], path: Path) -> None:
     path.write_bytes(text.encode("utf-8"))
 
 
-def _report(rows: list[dict], records: list[dict], inputs: dict, cfg: dict, contracts: dict, warnings: list[str]) -> str:
+def _not_read_section(unread: dict) -> list[str]:
+    read = ", ".join(sorted(ACCEPTED_OUTLIER_TYPES))
+    lines = ["## Outlier rows not read", "",
+             f"This skill reads the {read} rows of the outlier table and no other kind. {OUTLIERS_WRITER}, the project's only writer of the table, tests {read} only; "
+             "splicing and allele-specific expression are not assessable from its table, and the absence of such a test is never evidence that the proband has no such outlier.", ""]
+    if not any(count["rows"] for count in unread["counts"].values()):
+        return lines + [f"None: the table holds {read} rows only."]
+    lines += ["The table also holds the rows below. A splicing or allelic table written by hand is not an accepted input: these rows were not read, whatever they hold. "
+              "They are no evidence for or against any gene, and they do not show that a gene was tested.", "",
+              "| Kind | Rows | Called |", "|---|---|---|"]
+    lines += [f"| {kind} | {count['rows']} | {count['called']} |" for kind, count in unread["counts"].items()]
+    if unread["candidate_genes"]:
+        lines += ["", "Candidate genes that such rows of the proband name:", "", "| Gene | Rows not read | Called |", "|---|---|---|"]
+        lines += [f"| {gene['gene_symbol']} ({gene['gene_id']}) | {gene['rows']} | {gene['called']} |" for gene in unread["candidate_genes"]]
+    return lines
+
+
+def _report(rows: list[dict], records: list[dict], inputs: dict, cfg: dict, contracts: dict, warnings: list[str], unread: dict) -> str:
     counts = {outcome: sum(1 for r in records if r["outcome"] == outcome) for outcome in ("positive", "negative", "no_effect", "not_assessable")}
     lines = [
         "# RNA evidence linker report",
@@ -371,8 +454,8 @@ def _report(rows: list[dict], records: list[dict], inputs: dict, cfg: dict, cont
         "",
         "| Outcome | Rows | Meaning |",
         "|---|---|---|",
-        f"| evidence for | {counts['positive']} | A called outlier of the proband fits the variant (a splicing outlier: full value with position and predicted effect, part of it with one) |",
-        f"| evidence against | {counts['negative']} | A splicing candidate, a tested junction with reads and an end at the variant, enough reads over the gene, nothing called in the gene |",
+        f"| evidence for | {counts['positive']} | A called expression outlier of the proband fits the variant's predicted effect |",
+        f"| evidence against | {counts['negative']} | Needs a splicing test with reads at the variant. Splicing rows are not read, so no row is against: the RNA supports a variant or is silent |",
         f"| assessed, nothing | {counts['no_effect']} | The RNA was read and bears on nothing for this variant (value 0) |",
         f"| not assessable | {counts['not_assessable']} | The RNA cannot say anything for this variant (value 0, never negative) |",
         "",
@@ -404,13 +487,17 @@ def _report(rows: list[dict], records: list[dict], inputs: dict, cfg: dict, cont
                          f"{called['effect'] or '-'} | {padj} | {cut} | {called['gene_symbol'] or called['gene_id'] or '-'} |")
     else:
         lines.append("None.")
+    lines += [""] + _not_read_section(unread)
     support = ", ".join(f"{e['statistic']} at least {e['cutoff']:g} ({e['scope']} level)" for e in cfg["read_support"])
     grades = cfg["positive"]["splicing"]
     lines += [
         "",
         "## Cut-offs applied",
         "",
-        f"- Splicing candidate: {cfg['splice_score_name']} at least {cfg['splice_candidate_min']:g}; at most {cfg['splice_against_max']:g} argues against (PLAN.md 5.2, Walker 2023).",
+        f"- Outlier rows read: {', '.join(sorted(ACCEPTED_OUTLIER_TYPES))}. The cut-offs below on read support, junctions and splicing outliers belong to the rules for splicing rows; "
+        "they are kept in the defaults and were applied to no row of this run.",
+        f"- Splicing candidate: {cfg['splice_score_name']} at least {cfg['splice_candidate_min']:g}; at most {cfg['splice_against_max']:g} argues against (PLAN.md 5.2, Walker 2023). "
+        "A called lower-expression outlier fits a splicing candidate.",
         f"- Read support before 'tested, nothing called' counts against: {support}, all on one line (project prior).",
         f"- A variant is at a junction when it lies within {cfg['junction_flank_bp']} bases of the junction's first or last base (project prior); "
         f"evidence against {'needs' if cfg['against_requires_nearby_junction'] else 'does not need'} such a tested junction, and never rests on a junction longer than {cfg['junction_max_span_bp']} bases.",
@@ -421,10 +508,11 @@ def _report(rows: list[dict], records: list[dict], inputs: dict, cfg: dict, cont
         "",
         "## Limits",
         "",
-        f"- `{contracts['outliers']}` is provisional: its gene-level read count (`gene_split_reads`) has not yet been computed on real data, so evidence against rests on a column no real run has filled.",
+        f"- `{contracts['outliers']}` is provisional. Its splicing and allelic rows have no writer in this project and are not read, so evidence against, which needs a splicing test, is never written.",
+        "- Splicing was not tested: a splice variant without an expression outlier is not assessable here, never negative.",
         "- Blood RNA cannot show splicing or expression specific to another tissue: a not-assessable or zero row is no statement about the variant.",
-        "- A tested junction at the variant is checked from the one junction a splicing line reports; other junctions of the gene are not seen.",
-        "- Rows that cite different lines of the outlier table for what may be one event (an expression and an allelic outlier at one variant, lines of two proband samples, two uncalled splicing lines of one gene) are not merged here.",
+        "- The skill cannot tell who wrote a table. Expression rows are read as they stand, with the cut-offs each line records.",
+        "- Rows that cite lines of two proband samples for what may be one event are not merged here.",
         "",
         f"*{DISCLAIMER}*",
         "",
@@ -440,14 +528,15 @@ def run(output_dir: Path, outliers: Path, candidates: Path, blood: Path | None, 
     date = retrieved or datetime.date.today().isoformat()
     records: list[dict] = []
     warnings: list[str] = []
-    rows = link_files(outliers, candidates, blood, defaults, date, records, warnings)
+    unread: dict = {}
+    rows = link_files(outliers, candidates, blood, defaults, date, records, warnings, unread)
     cfg = _resolve(defaults)
     output_dir.mkdir(parents=True, exist_ok=True)
     cio.write_jsonl(rows, output_dir / "evidence.jsonl")
     _write_table(records, output_dir / "tables" / "rna_links.tsv")
     contracts = {key: cio.load_schema(name, SCHEMA_DIR)["x-contract"] for key, name in (("outliers", "outliers"), ("candidates", "candidates"), ("blood", "blood-expression"), ("evidence", "evidence-row"))}
     inputs = {"outliers": Path(outliers).name, "candidates": Path(candidates).name, "blood": Path(blood).name if blood else None}
-    (output_dir / "report.md").write_bytes(_report(rows, records, inputs, cfg, contracts, warnings).encode("utf-8"))
+    (output_dir / "report.md").write_bytes(_report(rows, records, inputs, cfg, contracts, warnings, unread).encode("utf-8"))
     for warning in warnings:
         print(f"warning: {warning}", file=sys.stderr)
     summary = {
@@ -456,9 +545,11 @@ def run(output_dir: Path, outliers: Path, candidates: Path, blood: Path | None, 
         "outcomes": {outcome: sum(1 for r in records if r["outcome"] == outcome) for outcome in ("positive", "negative", "no_effect", "not_assessable")},
         "contracts": contracts,
         "provisional_contracts": sorted(v for v in contracts.values() if v.endswith("/0.9")),
+        "outlier_types_read": sorted(ACCEPTED_OUTLIER_TYPES),
+        "outlier_rows_not_read": unread["counts"],
         "warnings": warnings,
     }
-    data = {"inputs": inputs, "retrieved": date, "defaults": defaults, "rows": records}
+    data = {"inputs": inputs, "retrieved": date, "defaults": defaults, "outlier_rows_not_read": unread, "rows": records}
     write_result_json(output_dir, SKILL_NAME, VERSION, summary, data, input_checksum=cio.sha256_of(Path(outliers)))
     _reproducibility(output_dir, argv_record or ["--outliers", ReproPath(Path(outliers).resolve()), "--candidates", ReproPath(Path(candidates).resolve())]
                      + (["--blood-expression", ReproPath(Path(blood).resolve())] if blood else []) + ["--retrieved", date, "--output", ReproPath(output_dir, anchor="output_dir")])

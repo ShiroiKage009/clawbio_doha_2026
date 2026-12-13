@@ -1,36 +1,49 @@
 #!/usr/bin/env python3
-"""Level-2 validation of rna-evidence-linker (PLAN.md 9.2, row 9).
+"""Level-2 validation of rna-evidence-linker (PLAN.md 9.2, row 9), version 0.1.2.
 
 The criterion: "The three rule cases: outlier with a fitting variant; expressed gene,
-predicted splice variant, no outlier; gene not expressed in blood." This script builds a
-seeded synthetic set in the outliers/0.9 layout with many instances of each rule case and
-of the controls the final review asked for (a junction without reads, a junction over the
-span limit, a variant just beyond the flank of a junction end, a missense variant inside a
-long called junction, a call for the same junction under another gene), each case with
-distractor lines (a relative's call in the gene, a call in another gene, an unmapped line
-that carries the candidate gene's name), runs the skill's CLI on it twice, and compares
-every row's outcome, reason, value and tier with what the case was built for.
+predicted splice variant, no outlier; gene not expressed in blood."
 
-Optionally (``--drop-results``) it also converts the tables of one sample of a real
-nf-core/drop run into outliers.tsv, with the cut-offs read from that pipeline's
-``nextflow_schema.json`` (``--drop-schema``), and runs the skill on them twice: once as
-the tables are (``gene_split_reads`` empty, because no DROP table holds it), and once with
-a synthetic ``gene_split_reads`` on every splicing line, which is the review's scenario
-"skill 8 fills gene_split_reads" on real junction positions and counts. Real output is
-read where it is and never copied into the repository; everything is written under
-``--output``.
+Since 13 December 2026 the skill reads the expression rows of outliers.tsv and no other:
+the project's only writer of the table, rna-expression-outliers, writes expression rows,
+and a splicing or allelic table written by hand is not an accepted input (contracts/
+README.md, "RNA evidence and the tested set"). The second rule case therefore has no
+splicing test behind it and must come out not assessable, never against. This script
+checks four things through the skill's CLI:
+
+1. **Accepted set.** A seeded synthetic set of expression rows in the layout skill 8
+   writes (``gene_id`` the Ensembl identifier, one adjusted p-value, no effect cut-off),
+   with many instances of each rule case and of controls, each case with distractor
+   lines. Every row's outcome, reason, value and tier is compared with what the case was
+   built for; two runs must write the same bytes.
+2. **Hand-written set.** The seeded synthetic set that validated 0.1.1 (14 scenarios
+   built on splicing lines), unchanged. The skill must write for it exactly the rows it
+   writes for the same table without its splicing lines, count every such line as not
+   read, cite none of them and write no row against.
+3. Optionally (``--drop-results``), the tables of one sample of a real nf-core/drop run,
+   converted to outliers.tsv: a hand conversion, which is the excluded kind of input. No
+   splicing or allelic line may be read and no row may be against, with or without a
+   synthetic ``gene_split_reads``.
+4. Optionally (``--skill8-outliers``), a table that rna-expression-outliers wrote from a
+   real fit: the skill must read it without a contract error and write evidence for the
+   proband's called gene from its own line.
+
+Real output is read where it is and never copied into the repository; everything is
+written under ``--output``.
 
 Usage::
 
-    uv run python skills/rna-evidence-linker/validation/rel_level2.py --output /data/runs/rel-level2-r3 \
-        [--per-case 12] [--seed 20261206] \
-        [--drop-results /data/runs/smoke-drop/results/processed_results --drop-sample HG00106 \
-         --drop-schema /data/containers/nextflow/assets/.repos/nf-core/drop/clones/<commit of tag 1.0.0>/nextflow_schema.json]
+    uv run python skills/rna-evidence-linker/validation/rel_level2.py --output /data/runs/rel-level2-r4 \\
+        [--per-case 12] [--seed 20261206] \\
+        [--drop-results /data/runs/smoke-drop/results/processed_results --drop-sample HG00106 \\
+         --drop-schema /data/containers/nextflow/assets/.repos/nf-core/drop/clones/<commit of tag 1.0.0>/nextflow_schema.json] \\
+        [--skill8-outliers /data/runs/reo-level2/output_gtf/outliers.tsv]
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import gzip
 import hashlib
@@ -68,6 +81,11 @@ SPLICE_MIN = 0.2
 if DEFAULTS["splice_candidate_min"] != SPLICE_MIN:
     raise SystemExit("the defaults no longer hold the plan's splicing-candidate threshold of 0.2; the expected outcomes of this script assume it")
 STRONG, MODERATE = "strong", "moderate"
+# The decision of 13 December 2026, written here and not read from the skill: the kinds of
+# row that are read, and the kinds that are not.
+READ_KINDS = ("expression",)
+NOT_READ_KINDS = ("splicing", "allelic")
+SILENT = ("not_assessable", 0.0, "")
 
 
 def gene(n: int) -> tuple[str, str, str]:
@@ -106,9 +124,87 @@ def blood(case: str, n: int, status: str) -> dict:
             "source_release": "synthetic-1", "retrieved": "2026-12-06"}
 
 
+# ------------------------------------------ 1. the accepted set: expression rows only
+
 # scenario -> the row it is built for: outcome, reason, value, tier. The first four are the
-# rule cases of PLAN.md 9.2 row 9; the others are controls.
-SCENARIOS = {
+# rule cases of PLAN.md 9.2 row 9 as the decision of 13 December 2026 leaves them (the
+# first split by the kind of variant the outlier fits); the others are controls.
+ACCEPTED = {
+    "fit_expression": ("positive", "called_expression", 1.0, MODERATE),
+    "fit_expression_splice_candidate": ("positive", "called_expression", 1.0, MODERATE),
+    "predicted_no_outlier": ("not_assessable", "not_tested", 0.0, ""),
+    "not_expressed": ("not_assessable", "not_expressed", 0.0, ""),
+    "control_no_reference": ("not_assessable", "not_tested", 0.0, ""),
+    "control_wrong_direction": ("no_effect", "called_not_fitting", 0.0, ""),
+    "control_missense_call": ("no_effect", "called_not_fitting", 0.0, ""),
+    "control_no_effect_size": ("not_assessable", "called_not_comparable", 0.0, ""),
+    "control_not_in_table": ("not_assessable", "not_tested", 0.0, ""),
+    "control_relative_only": ("not_assessable", "not_tested", 0.0, ""),
+    "control_other_identifier": ("not_assessable", "called_under_other_identifier", 0.0, ""),
+}
+TRUNCATING = ["stop_gained", "frameshift_truncation"]
+
+
+def expression(case: str, n: int, called: bool, role: str = "proband", **kw) -> dict:
+    """An expression row as skill 8 writes it: gene_id is the Ensembl identifier."""
+    return outlier(case, n, "expression", called, role, **{"gene_id": gene(n)[2], **kw})
+
+
+def build_accepted(rnd: random.Random, per_case: int) -> tuple[list, list, list, dict]:
+    outliers, cands, bloods, expected = [], [], [], {}
+    for scenario, wanted in ACCEPTED.items():
+        for i in range(per_case):
+            case = f"L2-{scenario.replace('_', '-')}-{i:03d}"
+            pos = 5_000_000 + rnd.randrange(0, 900_000)
+            lower = -round(rnd.uniform(2.0, 12.0), 2)
+            splice_score = rnd.choice([SPLICE_MIN, round(rnd.uniform(SPLICE_MIN, 1.0), 3)])
+            # Distractors in every case: a call of the proband in another gene, and a relative's call in the candidate's gene.
+            outliers.append(expression(case, 2, True))
+            outliers.append(expression(case, 1, True, role="relative"))
+            status, cand = "expressed", None
+            if scenario == "fit_expression":
+                outliers.append(expression(case, 1, True, effect_size=lower, raw_counts=rnd.randrange(0, 50)))
+                cand = candidate(case, 1, pos, rnd.choice([None, 0.01]), rnd.choice(TRUNCATING))
+                status = rnd.choice(["expressed", "unknown", "not_expressed", None])
+            elif scenario == "fit_expression_splice_candidate":
+                outliers.append(expression(case, 1, True, effect_size=lower))
+                cand = candidate(case, 1, pos, splice_score, rnd.choice(["splice_region_variant", "intron_variant", "synonymous_variant"]))
+                status = rnd.choice(["expressed", "unknown", "not_expressed", None])
+            elif scenario in ("predicted_no_outlier", "not_expressed", "control_no_reference"):
+                outliers.append(expression(case, 1, False, raw_counts=rnd.randrange(100, 5000)))
+                cand = candidate(case, 1, pos, splice_score, "splice_region_variant")
+                status = {"predicted_no_outlier": "expressed", "not_expressed": "not_expressed"}.get(scenario, rnd.choice(["unknown", None]))
+            elif scenario == "control_wrong_direction":
+                outliers.append(expression(case, 1, True, effect_size=-lower))
+                cand = candidate(case, 1, pos, rnd.choice([None, 0.01]), rnd.choice(TRUNCATING))
+            elif scenario == "control_missense_call":
+                outliers.append(expression(case, 1, True, effect_size=rnd.choice([lower, -lower])))
+                cand = candidate(case, 1, pos, rnd.choice([None, 0.0, 0.1, 0.19]), "missense_variant")
+            elif scenario == "control_no_effect_size":
+                outliers.append(expression(case, 1, True, effect_size=None, effect_metric=None))
+                cand = candidate(case, 1, pos, rnd.choice([None, 0.01]), rnd.choice(TRUNCATING))
+            elif scenario == "control_not_in_table":
+                cand = candidate(case, 1, pos, splice_score, "splice_region_variant")
+            elif scenario == "control_relative_only":
+                outliers.append(expression(case, 1, False))
+                cand = candidate(case, 1, pos, None, rnd.choice(TRUNCATING))
+            else:  # control_other_identifier: the candidate does not carry the Ensembl identifier the table is keyed by
+                outliers.append(expression(case, 1, True, effect_size=lower))
+                cand = candidate(case, 1, pos, None, rnd.choice(TRUNCATING))
+                cand["ensembl_gene_id"] = None
+            cands.append(cand)
+            if status is not None:
+                bloods.append(blood(case, 1, status))
+            expected[case] = wanted
+    return outliers, cands, bloods, expected
+
+
+# ------------------------------- 2. the hand-written set: the synthetic set of 0.1.1
+
+# scenario -> the row 0.1.1 wrote for it, when splicing and allelic lines were read. Kept
+# to show what the set was built for. Under the decision only fit_expression keeps its
+# row: every other scenario rests on a splicing line and must be silent.
+HAND_0_1_1 = {
     "fit_splicing": ("positive", "called_splicing", 1.0, STRONG),
     "fit_expression": ("positive", "called_expression", 1.0, MODERATE),
     "covered_predicted": ("negative", "covered_no_outlier_predicted", -0.5, MODERATE),
@@ -122,7 +218,7 @@ SCENARIOS = {
     "control_junction_no_reads": ("not_assessable", "junction_under_covered", 0.0, ""),
     "control_long_junction": ("not_assessable", "junction_too_long", 0.0, ""),
     "control_long_called_missense": ("no_effect", "called_not_fitting", 0.0, ""),
-    "control_same_junction_other_gene": ("not_assessable", None, 0.0, ""),  # the reason depends on the case, see below
+    "control_same_junction_other_gene": ("not_assessable", None, 0.0, ""),
 }
 
 
@@ -150,11 +246,13 @@ def junction_around(rnd: random.Random, pos: int, least: int, most: int) -> dict
     return dict(contig="1", start=pos - rnd.randrange(least, most + 1), end=pos + rnd.randrange(least, most + 1))
 
 
-def build_synthetic(rnd: random.Random, per_case: int) -> tuple[list, list, list, dict]:
-    """Rows of the three tables and, per case, the row it was built for (outcome, reason,
-    value, tier)."""
+def build_hand(rnd: random.Random, per_case: int) -> tuple[list, list, list, dict]:
+    """The rows of the three tables as the level-2 script of 0.1.1 built them (same draws
+    in the same order), and, per case, the row the decision of 13 December 2026 allows:
+    evidence for from a called expression outlier, and silence everywhere else, with the
+    reason the blood status gives."""
     outliers, cands, bloods, expected = [], [], [], {}
-    for scenario, wanted in SCENARIOS.items():
+    for scenario in HAND_0_1_1:
         for i in range(per_case):
             case = f"L2-{scenario.replace('_', '-')}-{i:03d}"
             pos = 5_000_000 + rnd.randrange(0, 900_000)
@@ -221,11 +319,16 @@ def build_synthetic(rnd: random.Random, per_case: int) -> tuple[list, list, list
                 named = i % 2 == 0
                 outliers.append(outlier(case, 2, "splicing", True, other_gene_names=[gene(1)[1]] if named else [], **near))
                 cands.append(candidate(case, 1, pos, 0.8, "splice_region_variant", symbol=symbol))
-                wanted = (wanted[0], "called_under_other_name" if named else "called_same_junction_other_gene", wanted[2], wanted[3])
             if status is not None:
                 bloods.append(blood(case, 1, status))
-            expected[case] = wanted
+            if scenario == "fit_expression":
+                expected[case] = HAND_0_1_1["fit_expression"]
+            else:
+                expected[case] = ("not_assessable", "not_expressed" if status == "not_expressed" else "not_tested", 0.0, "")
     return outliers, cands, bloods, expected
+
+
+# ------------------------------------------------------------------ running the skill
 
 
 def write(folder: Path, outliers: list, cands: list, bloods: list) -> None:
@@ -239,9 +342,11 @@ def write(folder: Path, outliers: list, cands: list, bloods: list) -> None:
         cio.write_tsv(rows, schema, folder / name)
 
 
-def run_skill(inputs: Path, out: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(SKILL_DIR / "rna_evidence_linker.py"), "--input", str(inputs), "--output", str(out), "--retrieved", "2026-12-06"],
-                          capture_output=True, text=True, timeout=1800)
+def run_skill(inputs: Path, out: Path, outliers: Path | None = None) -> subprocess.CompletedProcess:
+    command = [sys.executable, str(SKILL_DIR / "rna_evidence_linker.py"), "--input", str(inputs), "--output", str(out), "--retrieved", "2026-12-06"]
+    if outliers is not None:
+        command += ["--outliers", str(outliers)]
+    return subprocess.run(command, capture_output=True, text=True, timeout=3600)
 
 
 def read_links(path: Path) -> list[dict]:
@@ -249,7 +354,101 @@ def read_links(path: Path) -> list[dict]:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-# ----------------------------------------------------------- real nf-core/drop layout
+def count_kinds(rows: list[dict]) -> dict:
+    """Per kind that is not read: the rows built and how many of them are called."""
+    return {kind: {"rows": sum(1 for r in rows if r["outlier_type"] == kind), "called": sum(1 for r in rows if r["outlier_type"] == kind and r["is_outlier"])} for kind in NOT_READ_KINDS}
+
+
+def kinds_cited(out: Path) -> list[str]:
+    """The outlier_type of every line of the outlier table that an evidence row cites or
+    that the links table says a row looked at."""
+    quotes = [s["quote"] for row in cio.read_jsonl(out / "evidence.jsonl") for s in row["sources"] if s["contract"].startswith("outliers/")]
+    for link in read_links(out / "tables" / "rna_links.tsv"):
+        quotes += [entry["quote"] for entry in json.loads(link["looked_at"]) if entry["id"].endswith("outliers.tsv")]
+    return sorted({quote.split("\t")[8] for quote in quotes})
+
+
+def without_table_checksum(rows: list[dict]) -> list[dict]:
+    rows = copy.deepcopy(rows)
+    for row in rows:
+        for source in row["sources"]:
+            if source["contract"].startswith("outliers/"):
+                source.pop("sha256")
+    return rows
+
+
+def compare(out: Path, expected: dict) -> tuple[dict, list]:
+    by_case: dict[str, list[dict]] = {}
+    for link in read_links(out / "tables" / "rna_links.tsv"):
+        by_case.setdefault(link["case_id"], []).append(link)
+    tally: dict[str, list[int]] = {}
+    mismatches = []
+    for case, wanted in sorted(expected.items()):
+        got = [(link["outcome"], link["reason"], float(link["value"]), link["tier"]) for link in by_case.get(case, [])]
+        ok = got == [wanted]
+        tally.setdefault(case.rsplit("-", 1)[0], [0, 0])[0 if ok else 1] += 1
+        if not ok:
+            mismatches.append({"case": case, "expected": list(wanted), "got": got})
+    return tally, mismatches
+
+
+def row_checks(out: Path, inputs: Path) -> dict:
+    rows = cio.read_jsonl(out / "evidence.jsonl")
+    files = {p.name: p for p in inputs.iterdir()}
+    summary = json.loads((out / "result.json").read_text())["summary"]
+    return {
+        "n_rows": len(rows), "n_rows_against": sum(1 for r in rows if r["value"] < 0),
+        "not_assessable_rows_with_a_value": sum(1 for r in rows if not r["assessable"] and (r["value"] != 0 or r["tier"] is not None)),
+        "tags_of_counted_rows": sorted({tag for r in rows if r["value"] != 0 for tag in r["basis"]}),
+        "kinds_cited_or_looked_at": kinds_cited(out), "check_file_sources_again": cio.check_file_sources(rows, files, SD)[:5],
+        "outlier_types_read": summary["outlier_types_read"], "outlier_rows_not_read": summary["outlier_rows_not_read"],
+        "warned_of_rows_not_read": any("not read" in warning for warning in summary["warnings"]),
+    }
+
+
+def rows_ok(checks: dict) -> bool:
+    return (checks["n_rows_against"] == 0 and checks["not_assessable_rows_with_a_value"] == 0 and checks["tags_of_counted_rows"] in ([], ["rna_expression_outlier"])
+            and set(checks["kinds_cited_or_looked_at"]) <= set(READ_KINDS) and not checks["check_file_sources_again"] and checks["outlier_types_read"] == list(READ_KINDS))
+
+
+def accepted_set(args, out: Path) -> dict:
+    outliers, cands, bloods, expected = build_accepted(random.Random(args.seed), args.per_case)
+    inputs = out / "accepted" / "inputs"
+    write(inputs, outliers, cands, bloods)
+    first, second = run_skill(inputs, out / "accepted" / "run1"), run_skill(inputs, out / "accepted" / "run2")
+    if first.returncode or second.returncode:
+        raise SystemExit(f"skill failed: {first.stderr[-1000:]} {second.stderr[-1000:]}")
+    tally, mismatches = compare(out / "accepted" / "run1", expected)
+    identical = (out / "accepted" / "run1" / "evidence.jsonl").read_bytes() == (out / "accepted" / "run2" / "evidence.jsonl").read_bytes()
+    checks = row_checks(out / "accepted" / "run1", inputs)
+    nothing_unread = checks["outlier_rows_not_read"] == {kind: {"rows": 0, "called": 0} for kind in NOT_READ_KINDS} and not checks["warned_of_rows_not_read"]
+    return {"n_cases": len(expected), "per_scenario_pass_fail": tally, "mismatches": mismatches, "two_runs_identical": identical, **checks,
+            "inputs_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs.iterdir())},
+            "as_expected": not mismatches and identical and rows_ok(checks) and nothing_unread}
+
+
+def hand_written_set(args, out: Path) -> dict:
+    outliers, cands, bloods, expected = build_hand(random.Random(args.seed), args.per_case)
+    inputs, kept = out / "hand_written" / "inputs", out / "hand_written" / "inputs_expression_rows_only"
+    write(inputs, outliers, cands, bloods)
+    write(kept, [row for row in outliers if row["outlier_type"] in READ_KINDS], cands, bloods)
+    full, plain = run_skill(inputs, out / "hand_written" / "run_full_table"), run_skill(kept, out / "hand_written" / "run_expression_rows_only")
+    if full.returncode or plain.returncode:
+        raise SystemExit(f"skill failed: {full.stderr[-1000:]} {plain.stderr[-1000:]}")
+    tally, mismatches = compare(out / "hand_written" / "run_full_table", expected)
+    checks = row_checks(out / "hand_written" / "run_full_table", inputs)
+    same = (without_table_checksum(cio.read_jsonl(out / "hand_written" / "run_full_table" / "evidence.jsonl"))
+            == without_table_checksum(cio.read_jsonl(out / "hand_written" / "run_expression_rows_only" / "evidence.jsonl")))
+    built = count_kinds(outliers)
+    counted = checks["outlier_rows_not_read"] == built and checks["warned_of_rows_not_read"] and "not read" in full.stderr
+    return {"n_cases": len(expected), "rows_built_by_kind": {kind: sum(1 for r in outliers if r["outlier_type"] == kind) for kind in READ_KINDS + NOT_READ_KINDS},
+            "rows_not_read_as_built": built, "per_scenario_pass_fail": tally, "mismatches": mismatches,
+            "same_rows_as_the_table_without_its_splicing_and_allelic_lines": same, **checks,
+            "inputs_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs.iterdir())},
+            "as_expected": not mismatches and same and rows_ok(checks) and counted}
+
+
+# ----------------------------------------------------------- 3. real nf-core/drop layout
 
 
 def _num(text: str | None):
@@ -276,7 +475,8 @@ def drop_defaults(schema_path: Path) -> dict:
 def convert_drop(results: Path, sample: str, cutoffs: dict, case: str) -> list[dict]:
     """outliers/0.9 rows for one sample from FRASER's results_gene_all.tsv, OUTRIDER's
     OUTRIDER_results.tsv and MAE's MAE_results_all_*.tsv.gz, called at the given cut-offs.
-    gene_split_reads stays empty: no DROP table holds it."""
+    gene_split_reads stays empty: no DROP table holds it. This is a conversion by hand of
+    DROP's tables: the kind of table the project does not accept."""
     columns = cio.load_schema("outliers", SD)["x-columns"]
     mapping: dict[str, set[str]] = {}
     for path in results.glob("mae/gene_name_mapping*.tsv"):
@@ -358,17 +558,21 @@ def _real_blood(case: str, row: dict, status: str) -> dict:
             "tpm": 10.0 if status == "expressed" else 0.1, "source": "synthetic whole-blood reference", "source_release": "synthetic-1", "retrieved": "2026-12-06"}
 
 
-def _run_real(folder: Path, rows: list, cands: list, bloods: list) -> tuple[subprocess.CompletedProcess, list[dict]]:
+def _run_real(folder: Path, rows: list, cands: list, bloods: list) -> tuple[subprocess.CompletedProcess, list[dict], dict]:
     write(folder / "inputs", rows, cands, bloods)
     proc = run_skill(folder / "inputs", folder / "out")
-    return proc, read_links(folder / "out" / "tables" / "rna_links.tsv") if proc.returncode == 0 else []
+    if proc.returncode:
+        return proc, [], {}
+    return proc, read_links(folder / "out" / "tables" / "rna_links.tsv"), row_checks(folder / "out", folder / "inputs")
 
 
-def real_layout(args, out: Path) -> dict:
-    """Two runs on the converted tables of one real sample. ``as_is``: the tables as DROP
-    wrote them, where every splicing line lacks gene_split_reads. ``filled``: the same lines
-    with a synthetic gene_split_reads, and splice candidates placed on real junctions chosen
-    by their counts and widths, each with the outcome its junction must give."""
+def drop_layout(args, out: Path) -> dict:
+    """Two runs on the converted tables of one real sample, which are a hand conversion of
+    DROP's results. ``as_is``: the tables as DROP wrote them. ``filled``: the same lines
+    with a synthetic gene_split_reads on every splicing line and splice candidates placed
+    on real junctions, among them the junction that gave 0.1.1 its one row against. In both
+    every candidate must be silent, no splicing or allelic line may be read, and the run
+    must count them all as not read."""
     cutoffs = drop_defaults(args.drop_schema)
     case = "DROPTEST"
     rows = convert_drop(args.drop_results, args.drop_sample, cutoffs, case)
@@ -378,6 +582,7 @@ def real_layout(args, out: Path) -> dict:
         return {"status": "conversion refused by outliers/0.9", "problem": problems[0], "n_rows": len(rows), "as_expected": False}
     called = sum(1 for r in rows if r["is_outlier"])
     splicing = sorted((r for r in rows if r["outlier_type"] == "splicing" and r["gene_mapped"]), key=lambda r: (-(r["junction_total_counts"] or 0), r["gene_symbol"]))
+    built = count_kinds(rows)
 
     def width(r: dict) -> int:
         return r["end"] - r["start"] + 1
@@ -385,83 +590,105 @@ def real_layout(args, out: Path) -> dict:
     summary = {
         "sample": args.drop_sample, "cutoffs_from_nextflow_schema": {k: cutoffs[k] for k in sorted(cutoffs) if k.startswith(("as_", "ae_", "mae_"))},
         "n_rows": len(rows), "by_kind": {k: sum(1 for r in rows if r["outlier_type"] == k) for k in ("splicing", "expression", "allelic")},
-        "n_called_at_default_cutoffs": called, "n_unmapped": sum(1 for r in rows if not r["gene_mapped"]),
-        "splicing_lines": {"n": len(splicing), "junction_0_of_0": sum(1 for r in splicing if r["junction_counts"] == 0 and r["junction_total_counts"] == 0),
-                           "junction_total_counts_at_least_cutoff": sum(1 for r in splicing if (r["junction_total_counts"] or 0) >= JTC_MIN),
-                           "junction_over_span_limit": sum(1 for r in splicing if width(r) > MAX_SPAN), "widest_junction": max(width(r) for r in splicing),
-                           "gene_split_reads_filled": sum(1 for r in splicing if r["gene_split_reads"] is not None)},
+        "n_called_at_default_cutoffs": called, "n_unmapped": sum(1 for r in rows if not r["gene_mapped"]), "rows_not_read_as_built": built,
     }
+
+    def silent(links: list[dict], cands: list[dict], bloods: dict) -> bool:
+        got = {(link["gene_id"], link["variant_key"]): (link["outcome"], link["reason"], float(link["value"])) for link in links}
+        wanted = {(c["gene_id"], c["variant_key"]): ("not_assessable", "not_expressed" if bloods.get(c["gene_id"]) == "not_expressed" else "not_tested", 0.0) for c in cands}
+        return len(links) == len(cands) and got == wanted
+
+    def part(folder: str, table: list, cands: list, statuses: list[tuple[dict, str]]) -> dict:
+        bloods = [_real_blood(case, row, status) for row, status in statuses]
+        proc, links, checks = _run_real(out / folder, table, cands, bloods)
+        ok = (proc.returncode == 0 and silent(links, cands, {b["gene_id"]: b["blood_status"] for b in bloods}) and rows_ok(checks)
+              and checks["outlier_rows_not_read"] == built and checks["warned_of_rows_not_read"])
+        return {"status": "ran" if proc.returncode == 0 else f"skill failed: {proc.stderr[-500:]}",
+                "candidates": [{"gene": c["gene_symbol"], "variant_key": c["variant_key"], "spliceai": c["spliceai_score"]} for c in cands],
+                "rows": [{"gene": link["gene_symbol"], "variant_key": link["variant_key"], "outcome": link["outcome"], "reason": link["reason"], "value": float(link["value"])} for link in links],
+                **checks, "as_expected": ok}
 
     # As the tables are: three candidates 10 bases into the junctions with the most reads.
     picks = splicing[:3]
     cands = [_real_candidate(case, row, row["start"] + 10, score) for row, score in zip(picks, [0.6, 0.05, 0.6])]
-    bloods = [_real_blood(case, row, status) for row, status in zip(picks, ["expressed", "expressed", "not_expressed"])]
-    wanted = [("not_assessable", "under_covered"), ("not_assessable", "under_covered"), ("not_assessable", "not_expressed")]
-    proc, links = _run_real(out / "real_layout", rows, cands, bloods)
-    got = {link["gene_symbol"]: (link["outcome"], link["reason"]) for link in links}
-    as_is_ok = proc.returncode == 0 and [got.get(c["gene_symbol"]) for c in cands] == wanted and all(float(link["value"]) == 0 for link in links)
-    summary["as_is"] = {
-        "status": "ran" if proc.returncode == 0 else f"skill failed: {proc.stderr[-500:]}",
-        "candidates": [{"gene": c["gene_symbol"], "variant_key": c["variant_key"], "spliceai": c["spliceai_score"], "blood": b["blood_status"], "expected": list(w)} for c, b, w in zip(cands, bloods, wanted)],
-        "rows": [{"gene": link["gene_symbol"], "outcome": link["outcome"], "reason": link["reason"], "value": float(link["value"])} for link in links],
-        "never_negative": all(float(link["value"]) >= 0 for link in links), "as_expected": as_is_ok,
-    }
+    summary["as_is"] = part("drop_layout", rows, cands, list(zip(picks, ["expressed", "expressed", "not_expressed"])))
 
-    # gene_split_reads filled: the review's scenario on real junction positions and counts.
+    # gene_split_reads filled: the junction with the most reads within the span limit is the one that gave 0.1.1 a row against.
     filled = [dict(r, gene_split_reads=FILLED_GENE_SPLIT_READS) if r["outlier_type"] == "splicing" else r for r in rows]
-    by_symbol = sorted(splicing, key=lambda r: r["gene_symbol"])
-    taken: set[str] = set()
+    with_reads = [r for r in splicing if (r["junction_total_counts"] or 0) >= JTC_MIN and width(r) <= MAX_SPAN][:3]
+    cands = [_real_candidate(case, row, row["start"] + 10, 0.6) for row in with_reads]
+    summary["filled"] = part("drop_layout_filled", filled, cands, [(row, "expressed") for row in with_reads])
+    summary["filled"]["gene_split_reads"] = f"synthetic value {FILLED_GENE_SPLIT_READS} on every splicing line; no DROP table holds the column"
+    summary["filled"]["junctions"] = [{"gene": r["gene_symbol"], "junction": f"{r['contig']}:{r['start']}-{r['end']}", "width": width(r),
+                                       "junction_counts": r["junction_counts"], "junction_total_counts": r["junction_total_counts"]} for r in with_reads]
+    summary["as_expected"] = bool(with_reads) and summary["as_is"]["as_expected"] and summary["filled"]["as_expected"]
+    return summary
 
-    def pick(test) -> dict | None:
-        for r in (splicing if test.__name__ == "most_reads" else by_symbol):
-            if r["gene_symbol"] not in taken and test(r):
-                taken.add(r["gene_symbol"])
-                return r
-        return None
 
-    def most_reads(r):
-        return (r["junction_total_counts"] or 0) >= JTC_MIN and width(r) <= MAX_SPAN
+# ------------------------------------------- 4. a table written by rna-expression-outliers
 
-    def no_reads(r):
-        return r["junction_counts"] == 0 and r["junction_total_counts"] == 0 and width(r) <= MAX_SPAN
 
-    def few_reads(r):
-        return 0 < (r["junction_total_counts"] or 0) < JTC_MIN and width(r) <= MAX_SPAN
+def skill8_table(args, out: Path) -> dict:
+    """The skill on a table that rna-expression-outliers wrote from a real fit, read where
+    it is. Candidates are synthetic and keyed by the Ensembl identifier the table carries,
+    with a placeholder variant (an expression outlier is gene-level and no rule reads the
+    position): the proband's called genes under a truncating variant; a gene called in
+    another sample only; and a reserved example identifier that the table cannot hold.
+    Expected, from the lines themselves: evidence for where the proband's call is lower
+    expression, 'assessed, nothing' where it is higher, and silence for the other two."""
+    path = args.skill8_outliers
+    schema = cio.load_schema("outliers", SD)
+    lines = cio.read_tsv(path, schema)
+    kinds = {kind: sum(1 for r in lines if r["outlier_type"] == kind) for kind in READ_KINDS + NOT_READ_KINDS}
+    proband_called = [r for r in lines if r["sample_role"] == "proband" and r["is_outlier"]]
+    proband_called_ids = {r["gene_id"] for r in proband_called}
+    other_only = sorted((r for r in lines if r["sample_role"] != "proband" and r["is_outlier"] and r["gene_id"] not in proband_called_ids), key=lambda r: r["gene_id"])[:1]
+    case, build = lines[0]["case_id"], lines[0]["genome_build"]
 
-    def widest(r):
-        return width(r) == summary["splicing_lines"]["widest_junction"] and width(r) > MAX_SPAN
+    def cand(gene_id, symbol, n):
+        c = dict.fromkeys(cio.load_schema("candidates", SD)["x-columns"])
+        c.update(case_id=case, gene_id=gene_id, gene_symbol=symbol, ensembl_gene_id=gene_id, moi="AD", genome_build=build, variant_key=f"1-{n}-N-A",
+                 proband_genotype="0/1", consequence="stop_gained")
+        return c
 
-    def long_with_reads(r):
-        return width(r) > MAX_SPAN and (r["junction_total_counts"] or 0) >= JTC_MIN
-
-    plan = []  # (what, line, position, expected)
-    for test, what, reason in ((most_reads, "junction with reads, within the span limit", ("negative", "covered_no_outlier_predicted")),
-                               (no_reads, "junction with 0 of 0 reads", ("not_assessable", "junction_under_covered")),
-                               (few_reads, "junction with fewer reads than the cut-off", ("not_assessable", "junction_under_covered")),
-                               (widest, "the widest junction, variant 10 bases from its end", ("not_assessable", "junction_too_long")),
-                               (long_with_reads, "junction over the span limit with reads", ("not_assessable", "junction_too_long"))):
-        row = pick(test)
-        if row is not None:
-            plan.append((what, row, row["start"] + 10, reason, "AD"))
-            if test is widest:
-                plan.append(("the widest junction, variant in its middle", row, (row["start"] + row["end"]) // 2, ("not_assessable", "junction_not_near"), "AR"))
-    cands = [_real_candidate(case, row, pos, 0.6, moi) for _, row, pos, _, moi in plan]
-    bloods = [_real_blood(case, row, "expressed") for row in {id(row): row for _, row, _, _, _ in plan}.values()]
-    proc, links = _run_real(out / "real_layout_filled", filled, cands, bloods)
-    got = {link["variant_key"]: (link["outcome"], link["reason"], float(link["value"])) for link in links}
-    checks = []
-    for (what, row, pos, reason, _), c in zip(plan, cands):
-        found = got.get(c["variant_key"])
-        checks.append({"what": what, "gene": row["gene_symbol"], "junction": f"{row['contig']}:{row['start']}-{row['end']}", "width": width(row),
-                       "junction_counts": row["junction_counts"], "junction_total_counts": row["junction_total_counts"], "variant_key": c["variant_key"],
-                       "expected": list(reason), "got": list(found) if found else None, "ok": found is not None and found[:2] == reason})
-    filled_ok = proc.returncode == 0 and called == 0 and len(plan) >= 4 and all(check["ok"] for check in checks)
-    summary["filled"] = {
-        "status": "ran" if proc.returncode == 0 else f"skill failed: {proc.stderr[-500:]}",
-        "gene_split_reads": f"synthetic value {FILLED_GENE_SPLIT_READS} on every splicing line; no DROP table holds the column",
-        "checks": checks, "n_rows_against": sum(1 for link in links if float(link["value"]) < 0), "as_expected": filled_ok,
-    }
-    summary["as_expected"] = as_is_ok and filled_ok
+    cands, wanted = [], {}
+    for n, r in enumerate(sorted(proband_called, key=lambda r: r["gene_id"])[:5], start=1):
+        cands.append(cand(r["gene_id"], r["gene_symbol"], n))
+        effect = r["effect_size"]
+        wanted[r["gene_id"]] = ("not_assessable", "called_not_comparable", 0.0) if not effect else (("positive", "called_expression", 1.0) if effect < 0 else ("no_effect", "called_not_fitting", 0.0))
+    for n, r in enumerate(other_only, start=11):
+        cands.append(cand(r["gene_id"], r["gene_symbol"], n))
+        wanted[r["gene_id"]] = ("not_assessable", "not_tested", 0.0)
+    absent = gene(1)[2]
+    if not any(r["gene_id"] == absent for r in lines):
+        cands.append(cand(absent, gene(1)[1], 21))
+        wanted[absent] = ("not_assessable", "not_tested", 0.0)
+    inputs = out / "skill8_table" / "inputs"
+    inputs.mkdir(parents=True)
+    cio.write_tsv(cio.sorted_rows(cands, cio.load_schema("candidates", SD)), cio.load_schema("candidates", SD), inputs / "candidates.tsv")
+    proc = run_skill(inputs, out / "skill8_table" / "out", outliers=path)
+    summary = {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n_rows": len(lines), "by_kind": kinds,
+               "n_samples": len({r["sample_id"] for r in lines}), "n_called_in_the_proband": len(proband_called),
+               "n_called_in_other_samples": sum(1 for r in lines if r["sample_role"] != "proband" and r["is_outlier"]),
+               "status": "ran" if proc.returncode == 0 else f"skill failed: {proc.stderr[-800:]}"}
+    if proc.returncode:
+        return {**summary, "as_expected": False}
+    links = read_links(out / "skill8_table" / "out" / "tables" / "rna_links.tsv")
+    got = {link["gene_id"]: (link["outcome"], link["reason"], float(link["value"])) for link in links}
+    rows = cio.read_jsonl(out / "skill8_table" / "out" / "evidence.jsonl")
+    files = {path.name: path, "candidates.tsv": inputs / "candidates.tsv"}
+    recheck = cio.check_file_sources(rows, files, SD)
+    result = json.loads((out / "skill8_table" / "out" / "result.json").read_text())["summary"]
+    positive = [r for r in rows if r["value"] > 0]
+    cited_roles = sorted({s["quote"].split("\t")[2] for r in positive for s in r["sources"] if s["contract"].startswith("outliers/")})
+    summary.update({
+        "candidates": [{"gene": c["gene_symbol"], "gene_id": c["gene_id"], "expected": list(wanted[c["gene_id"]]), "got": list(got.get(c["gene_id"], []))} for c in cands],
+        "call_cutoffs_of_rows_for": [r["call_cutoffs"] for r in positive], "sample_roles_cited_by_rows_for": cited_roles,
+        "n_rows_against": sum(1 for r in rows if r["value"] < 0), "check_file_sources_again": recheck[:5],
+        "outlier_rows_not_read": result["outlier_rows_not_read"], "warnings": result["warnings"],
+    })
+    summary["as_expected"] = (bool(proband_called) and got == wanted and not recheck and summary["n_rows_against"] == 0 and cited_roles in ([], ["proband"])
+                              and result["outlier_rows_not_read"] == {kind: {"rows": kinds[kind], "called": sum(1 for r in lines if r["outlier_type"] == kind and r["is_outlier"])} for kind in NOT_READ_KINDS})
     return summary
 
 
@@ -473,51 +700,28 @@ def main(argv=None) -> int:
     parser.add_argument("--drop-results", type=Path)
     parser.add_argument("--drop-sample", default="HG00106")
     parser.add_argument("--drop-schema", type=Path)
+    parser.add_argument("--skill8-outliers", type=Path, help="an outliers.tsv that rna-expression-outliers wrote from a real fit; read where it is")
     args = parser.parse_args(argv)
     out = args.output
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty")
-    outliers, cands, bloods, expected = build_synthetic(random.Random(args.seed), args.per_case)
-    write(out / "synthetic" / "inputs", outliers, cands, bloods)
-    first, second = run_skill(out / "synthetic" / "inputs", out / "synthetic" / "run1"), run_skill(out / "synthetic" / "inputs", out / "synthetic" / "run2")
-    if first.returncode or second.returncode:
-        raise SystemExit(f"skill failed: {first.stderr[-1000:]} {second.stderr[-1000:]}")
-    links = read_links(out / "synthetic" / "run1" / "tables" / "rna_links.tsv")
-    by_case: dict[str, list[dict]] = {}
-    for link in links:
-        by_case.setdefault(link["case_id"], []).append(link)
-    mismatches = []
-    tally: dict[str, list[int]] = {}
-    for case, wanted in sorted(expected.items()):
-        got = [(link["outcome"], link["reason"], float(link["value"]), link["tier"]) for link in by_case.get(case, [])]
-        scenario = case.rsplit("-", 1)[0]
-        ok = got == [wanted]
-        tally.setdefault(scenario, [0, 0])[0 if ok else 1] += 1
-        if not ok:
-            mismatches.append({"case": case, "expected": list(wanted), "got": got})
-    identical = (out / "synthetic" / "run1" / "evidence.jsonl").read_bytes() == (out / "synthetic" / "run2" / "evidence.jsonl").read_bytes()
-    rows = cio.read_jsonl(out / "synthetic" / "run1" / "evidence.jsonl")
-    files = {p.name: p for p in (out / "synthetic" / "inputs").iterdir()}
-    recheck = cio.check_file_sources(rows, files, SD)
-    negative = [r for r in rows if r["value"] < 0]
-    never_bare = all({e["scope"] for e in r.get("read_support") or []} == {"gene", "junction"} for r in negative)
+    if args.drop_results and not args.drop_schema:
+        raise SystemExit("--drop-results needs --drop-schema <nf-core/drop nextflow_schema.json>")
     summary = {
         "criterion": "PLAN.md 9.2 row 9: outlier with a fitting variant; expressed gene, predicted splice variant, no outlier; gene not expressed in blood",
-        "seed": args.seed, "per_case": args.per_case, "n_cases": len(expected), "n_rows": len(rows),
-        "per_scenario_pass_fail": tally, "mismatches": mismatches, "two_runs_identical": identical,
-        "n_rows_against": len(negative), "every_row_against_records_gene_and_junction_read_support": never_bare,
-        "not_assessable_rows_with_a_value": sum(1 for r in rows if not r["assessable"] and (r["value"] != 0 or r["tier"] is not None)),
-        "check_file_sources_again": recheck[:5], "inputs_sha256": {name: hashlib.sha256(p.read_bytes()).hexdigest() for name, p in sorted(files.items())},
+        "decision": "13 December 2026: expression rows only; a splicing or allelic row is not read, and RNA evidence against a gene cannot come from one",
+        "seed": args.seed, "per_case": args.per_case,
+        "accepted_set": accepted_set(args, out),
+        "hand_written_set": hand_written_set(args, out),
     }
-    ok = not mismatches and identical and not recheck and never_bare and summary["not_assessable_rows_with_a_value"] == 0
     if args.drop_results:
-        if not args.drop_schema:
-            raise SystemExit("--drop-results needs --drop-schema <nf-core/drop nextflow_schema.json>")
-        summary["real_layout"] = real_layout(args, out)
-        ok = ok and summary["real_layout"].get("as_expected") is True
-    summary["result"] = "PASS" if ok else "FAIL"
+        summary["drop_layout"] = drop_layout(args, out)
+    if args.skill8_outliers:
+        summary["skill8_table"] = skill8_table(args, out)
+    parts = [summary[name] for name in ("accepted_set", "hand_written_set", "drop_layout", "skill8_table") if name in summary]
+    summary["result"] = "PASS" if all(part.get("as_expected") is True for part in parts) else "FAIL"
     (out / "level2_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in summary.items() if k != "inputs_sha256"}, indent=2))
+    print(json.dumps({name: ({k: v for k, v in value.items() if k != "inputs_sha256"} if isinstance(value, dict) else value) for name, value in summary.items()}, indent=2))
     return 0 if summary["result"] == "PASS" else 1
 
 

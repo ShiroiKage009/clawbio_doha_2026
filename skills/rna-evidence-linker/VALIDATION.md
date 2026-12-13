@@ -7,80 +7,123 @@ Criterion, from PLAN.md section 9.2, row 9:
 > The three rule cases: outlier with a fitting variant; expressed gene, predicted splice
 > variant, no outlier; gene not expressed in blood.
 
+This record is of version 0.1.2. The user decided on 13 December 2026 that a splicing or
+allelic outlier table written by hand is out of scope: "not an accepted input, and RNA
+evidence against a gene cannot come from one" (contracts/README.md, "RNA evidence and the
+tested set" and "Provisional parts", outliers/0.9 criterion 5; contracts/CHANGELOG.md, 13
+December 2026, answer 4). The project's only writer of `outliers.tsv`,
+`rna-expression-outliers`, writes expression rows. Version 0.1.2 enforces the decision:
+it reads the expression rows of a table and no other, counts the rest in its report, and
+writes no row against.
+
+What that does to the criterion. The first and third rule cases stand. The second,
+"expressed gene, predicted splice variant, no outlier", was evidence against in 0.1.1,
+from an uncalled splicing line with reads at the variant. No file of this project holds
+such a line, so the case now comes out **not assessable** (`not_tested`), never negative:
+"In this project RNA therefore supports a gene or is silent" (contracts/README.md).
+Whether row 9 of PLAN.md 9.2 should say so is the main session's to decide; the plan is
+not edited from here.
+
 The skill is not released before `outliers` reaches 1.0 (contracts/README.md,
-"Provisional contracts and releases"). This record is of version 0.1.1, which changed the
-rules after the final review of 6 December 2026 (junction-level reads and distance to the
-junction's ends for evidence against, a wider guard on calls under other names, graded
-splicing support); gate 2 runs it again on the merged code. The record of version 0.1.0
-(72 cases, `/data/runs/rel-level2/` and `/data/runs/rel-level2-r2/`) is in this file's
-history.
+"Provisional contracts and releases"); gate 2 runs this again on the merged code. The
+records of 0.1.0 (72 cases) and 0.1.1 (168 cases, 24 rows against, one row against on the
+real DROP layout with a synthetic gene count; `/data/runs/rel-level2-r3/`) are in this
+file's history.
+
+### The decision: ignore, not refuse
+
+The task left two ways to enforce the exclusion: refuse a table that carries splicing or
+allelic rows, or ignore such rows with a visible note. Version 0.1.2 ignores them, at the
+file boundary, by `outlier_type` alone.
+
+- **It makes the claim testable for rows of any values.** The evidence is a function of
+  the expression rows only. A property test adds contract-valid splicing and allelic rows
+  of any content to a table and requires the same evidence rows; the level-2 run requires
+  it of 672 such lines.
+- **A refusal cannot do that.** A refusal that spares "harmless" rows must read their
+  values to sort them, which is what the decision rules out. A refusal of the whole table
+  lets one such row for one gene remove the expression evidence of every other gene, and
+  a score moves. The way past a refusal is to delete the rows by hand, which gives what
+  ignoring gives and leaves no record that the table was not from the project's writer.
+- **Not assessable is never negative.** A gene with only such rows gets `not_tested`,
+  value 0.
+
+Three places enforce it: `read_lines` in `rna_evidence_linker.py` sets the rows aside
+before any rule runs; `build_rows` refuses any evidence row that would cite a line of a
+kind that is not read; and the kinds read are a constant (`ACCEPTED_OUTLIER_TYPES`), in no
+defaults entry, `--config` setting or flag. The rules and thresholds for splicing and
+allelic lines are unchanged in `rel_rules.py` and `rel_defaults.json`, because
+outliers/0.9 still defines those rows; the tests run them below the gate.
 
 ### Inputs
 
-1. **Synthetic set** (the criterion). `validation/rel_level2.py` builds, from seed
-   20261206, 168 cases in the outliers/0.9, candidates/1.0 and blood-expression/1.0
-   layouts, twelve of each scenario. "Near" means that the nearer end of the junction is
-   0, 1, 249 or 250 bases from the variant (drawn), with the junction before the variant,
-   after it or around it and 2, 500, 5,000 or 100,000 bases wide, so the 250-base flank
-   and the span limit decide the near cases. "Covered" means `gene_split_reads` and
-   `junction_total_counts` at or above their cut-offs (100 and 20), half the draws exactly
-   at them.
+`validation/rel_level2.py` builds two synthetic sets from seed 20261206 and can read two
+real outputs where they are. Genes of the synthetic sets are the reserved example
+identifiers. The expected splice threshold (0.2) is written in the script and compared
+with the defaults, so a changed default cannot move the expected outcomes with it; the
+kinds read and not read are written in the script too, not taken from the skill.
+
+1. **Accepted set** (the criterion): 132 cases, twelve of each scenario, expression rows
+   only, in the layout `rna-expression-outliers` writes (`gene_id` the Ensembl identifier,
+   `padj_used` `padj`, `padj_cutoff` 0.05, no `effect_cutoff`, `effect_metric` `zScore`).
+   Every case also holds two distractor lines: a called outlier of the proband in another
+   gene, and a called outlier of the proband's mother in the candidate's gene.
 
    | Scenario | Built as | Expected row |
    |---|---|---|
-   | `fit_splicing` | A called splicing outlier near the variant; a predicted splice effect (SpliceAI 0.2, 0.3 or 0.9, or a donor or acceptor consequence with no score or 0.05); gene and junction reads drawn from empty or 0 upward; blood status drawn from expressed, unknown, not expressed | positive, `called_splicing`, 1, strong |
-   | `fit_expression` | A called lower-expression outlier under a truncating variant; any blood status | positive, `called_expression`, 1, moderate |
-   | `covered_predicted` | Expressed in blood; uncalled splicing test, near and covered; SpliceAI exactly 0.2 or drawn from 0.2 to 1 | negative, `covered_no_outlier_predicted`, -0.5, moderate |
+   | `fit_expression` | A called lower-expression outlier (z from -2 to -12) under a truncating variant; blood status drawn from expressed, unknown, not expressed, no line | positive, `called_expression`, 1, moderate |
+   | `fit_expression_splice_candidate` | The same outlier under a splicing candidate (SpliceAI exactly 0.2 or drawn from 0.2 to 1; splice-region, intron or synonymous consequence); any blood status | positive, `called_expression`, 1, moderate |
+   | `predicted_no_outlier` | Expressed in blood; the gene's expression tested and not called; a splicing candidate | not assessable, `not_tested` |
    | `not_expressed` | As above, blood status not expressed | not assessable, `not_expressed` |
-   | `control_position_only` | A called splicing outlier near a variant with no predicted splice effect (SpliceAI empty to 0.19; missense, synonymous or splice-region consequence) | positive, `called_splicing_position_only`, 0.5, strong |
-   | `control_inside_junction` | A called junction that contains a splicing candidate, each end 251 to 49,999 bases away | positive, `called_splicing_inside_junction`, 0.5, strong |
-   | `control_no_reference` | As `covered_predicted`, blood status unknown or no blood line for the gene | negative, `covered_no_outlier_predicted`, -0.5, moderate |
-   | `control_not_candidate` | Near and covered, nothing called, SpliceAI empty, 0, 0.1 or 0.19 | assessed, 0, `covered_no_outlier` |
-   | `control_under_covered` | `gene_split_reads` empty, 0 or 99; junction reads present; SpliceAI 0.8 | not assessable, `under_covered` |
-   | `control_far_junction` | Covered; the nearer junction end 251 bases away, farther, or the variant deep inside the junction; SpliceAI 0.8 | not assessable, `junction_not_near` |
-   | `control_junction_no_reads` | Near; `gene_split_reads` 5,000; `junction_counts` 0 and `junction_total_counts` 0 or 19; SpliceAI 0.8 | not assessable, `junction_under_covered` |
-   | `control_long_junction` | An end 0, 1 or 250 bases from the variant; the junction 100,001 or 2,445,977 bases wide with 585 reads; SpliceAI 0.8 | not assessable, `junction_too_long` |
-   | `control_long_called_missense` | A called junction whose ends are 100,000 to 1,200,000 bases from a missense variant with SpliceAI empty or 0 | assessed, 0, `called_not_fitting` |
-   | `control_same_junction_other_gene` | The candidate's symbol differs from the tool's; its own line is near and covered; the call for the same junction sits on another gene's line, which names the tool's symbol in `other_gene_names` (even cases) or does not (odd cases) | not assessable, `called_under_other_name` or `called_same_junction_other_gene` |
+   | `control_no_reference` | As `predicted_no_outlier`, blood status unknown or no blood line | not assessable, `not_tested` |
+   | `control_wrong_direction` | A called higher-expression outlier under a truncating variant | assessed, 0, `called_not_fitting` |
+   | `control_missense_call` | A called outlier, either direction, under a missense variant with SpliceAI empty, 0, 0.1 or 0.19 | assessed, 0, `called_not_fitting` |
+   | `control_no_effect_size` | A called line without `effect_size` under a truncating variant | not assessable, `called_not_comparable` |
+   | `control_not_in_table` | No line of the proband for the gene; a splicing candidate | not assessable, `not_tested` |
+   | `control_relative_only` | The proband's line uncalled, the mother's called; a truncating variant | not assessable, `not_tested` |
+   | `control_other_identifier` | A called line keyed by the Ensembl identifier; the candidate has no `ensembl_gene_id` | not assessable, `called_under_other_identifier` |
 
-   Every case also holds three distractor lines: a called splicing outlier of the
-   proband's mother in the same gene at the same junction, a called outlier of the proband
-   in another gene, and an unmapped, covered line at the variant that carries the
-   tool's symbol for the candidate gene, not called. Genes are the reserved example identifiers. The expected
-   splice threshold (0.2) is written in the script and compared with the defaults, so a
-   changed default cannot move the expected outcomes with it.
+2. **Hand-written set**: the 168 cases that validated 0.1.1, built by the same draws
+   (the three input files have the checksums of the 0.1.1 record). Fourteen scenarios on
+   splicing lines: 672 splicing lines, 396 of them called, and 48 expression lines. It
+   stands for the excluded input. The skill is run on the table and on the same table
+   without its splicing lines. Expected, from the decision: the two runs write the same
+   rows (the checksum of the outlier file apart); `fit_expression` keeps its row for; every
+   other case is not assessable, `not_expressed` where the blood status says so and
+   `not_tested` otherwise; no row is against; no splicing line is cited or looked at; the
+   report counts 672 rows not read, 396 called.
 
-2. **Real layout** (supplementary, no expected positive). The tables of sample HG00106
-   from the nf-core/drop 1.0.0 `test` profile run on this machine
-   (`/data/runs/smoke-drop/results/processed_results`, hg19, read where they are and
-   not copied): FRASER `results_gene_all.tsv`, `OUTRIDER_results.tsv` and
-   `MAE_results_all_v29.tsv.gz`, converted to outliers/0.9 with the pipeline's default
-   cut-offs read from its `nextflow_schema.json` at tag 1.0.0 (`as_padj_cutoff` 0.1,
-   `as_delta_psi_cutoff` 0.3, `ae_padj_cutoff` 0.05, `ae_z_score_cutoff` 0 so no effect
-   cut-off, `mae_padj_cutoff` 0.05, `mae_allelic_ratio_cutoff` 0.8). The run itself used
-   the test profile's cut-offs; the conversion calls each line again at the defaults.
+3. **Real DROP layout** (`--drop-results`): the tables of sample HG00106 from the
+   nf-core/drop 1.0.0 `test` profile run on this machine
+   (`/data/runs/smoke-drop/results/processed_results`, hg19, read where they are and not
+   copied), converted to outliers/0.9 with the pipeline's default cut-offs read from its
+   `nextflow_schema.json` at tag 1.0.0. The conversion is the script's, so the table is a
+   hand conversion of DROP's results: the excluded kind of input, in a real layout.
    Candidates have REF written `N` because no hg19 reference was read; blood statuses are
-   synthetic. Two runs:
+   synthetic. Two runs: the tables as they are, and with a synthetic `gene_split_reads` of
+   500 on every splicing line and splicing candidates 10 bases into the junctions with the
+   most reads, among them the junction that gave 0.1.1 its one row against. Expected in
+   both: every candidate not assessable, no row against, all 165 splicing and 25 allelic
+   lines counted as not read.
 
-   - **As the tables are.** Three candidates 10 bases into the reported junctions of the
-     three genes with the most junction reads. `gene_split_reads` is empty in every line,
-     because no DROP table holds it. Expected: all not assessable.
-   - **`gene_split_reads` filled.** The same lines with a synthetic `gene_split_reads` of
-     500 on every splicing line, which is the final review's scenario "skill 8 fills
-     `gene_split_reads`" on real junction positions and counts. Splice candidates
-     (SpliceAI 0.6) are placed 10 bases into junctions chosen by their counts and widths:
-     the one with the most reads within the span limit, one with 0 of 0 reads, one with
-     fewer reads than the cut-off, the widest (also at its middle), and one over the span
-     limit that has reads.
+4. **A table of `rna-expression-outliers`** (`--skill8-outliers`):
+   `/data/runs/reo-level2/output_gtf/outliers.tsv`, which skill 8 (0.1.0) wrote from a real
+   OUTRIDER fit in its own level-2 run, read where it is. Candidates are synthetic, keyed
+   by the Ensembl identifier the table carries, with a placeholder variant under a
+   stop-gained consequence: each gene called in the proband; one gene called in another
+   sample only; and a reserved example identifier the table cannot hold. Expected, from
+   the lines: evidence for where the proband's call is lower expression, and not assessable
+   for the other two.
 
 ### Command
 
 Run from the repository root, into an empty folder outside the repository:
 
 ```bash
-uv run python skills/rna-evidence-linker/validation/rel_level2.py --output /data/runs/rel-level2-r3 \
+uv run python skills/rna-evidence-linker/validation/rel_level2.py --output /data/work/rel-level2-r4 \
   --drop-results /data/runs/smoke-drop/results/processed_results --drop-sample HG00106 \
-  --drop-schema /data/containers/nextflow/assets/.repos/nf-core/drop/clones/20388350d242746f8e799b28c3ae80421627b077/nextflow_schema.json
+  --drop-schema /data/containers/nextflow/assets/.repos/nf-core/drop/clones/20388350d242746f8e799b28c3ae80421627b077/nextflow_schema.json \
+  --skill8-outliers /data/runs/reo-level2/output_gtf/outliers.tsv
 ```
 
 `--drop-schema` is the `nextflow_schema.json` of the pipeline revision Nextflow pulled:
@@ -89,127 +132,148 @@ is the commit that tag `1.0.0` names in `$NXF_ASSETS/.repos/nf-core/drop/bare/pa
 (here `20388350d242746f8e799b28c3ae80421627b077`, with `NXF_ASSETS`
 `/data/containers/nextflow/assets`).
 
-Without the three `--drop-*` options it runs the synthetic set only. The script runs the
-skill's CLI twice on the synthetic inputs, compares every row's outcome, reason, value and
-tier with the expected ones, checks that the two `evidence.jsonl` files are byte-identical,
-that every row against records a gene-level and a junction-level read-support entry and
-that no not-assessable row has a value or a tier, and runs `check_file_sources` again on
-the rows with the skill's own schemas. With the `--drop-*` options the real-layout rows
-must also come out as expected. It exits 0 on PASS. Light: about ten seconds here.
+Without the `--drop-*` and `--skill8-outliers` options it runs the two synthetic sets
+only, in about ten seconds. With them it took about two and a half minutes here, nearly
+all of it contract validation of the 147,114 lines of the skill-8 table; 3.8 MB of output.
+The script runs the skill's CLI, compares every row's outcome, reason, value and tier with
+the expected ones, checks that two runs on the accepted set are byte-identical, that no
+row is against, that no not-assessable row has a value or a tier, that every counted row
+carries the tag `rna_expression_outlier` and no other, that no line of a kind that is not
+read is cited or looked at, and that the counts of rows not read equal the lines built;
+it runs `check_file_sources` again on the rows with the skill's own schemas. It exits 0 on
+PASS.
 
-### Result (6 December 2026, version 0.1.1)
+### Result (13 December 2026, version 0.1.2)
 
-Run on branch `skill/rna-evidence-linker-r3` with the rules and defaults of commit
-`8d22c091` (`rel_rules.py`, `rna_evidence_linker.py`, `rel_defaults.json`). Python 3.12.16
-and jsonschema 4.26.0 from `uv.lock`. Output and `level2_summary.json` in
-`/data/runs/rel-level2-r3/`.
+Run on branch `skill/rna-evidence-linker-012` at commit `ef8435ec`. Python 3.12.16 and
+jsonschema 4.26.0 from `uv.lock`. Output and `level2_summary.json` (sha256 11ca769a…) in
+`/data/runs/rel-level2-r4/`, written under `/data/work` and copied in one pass.
+
+**Accepted set.** 132 rows for 132 cases, no mismatch: 24 for, 0 against, 24 assessed
+with nothing, 84 not assessable. The two runs wrote identical `evidence.jsonl`. No row
+not read, and no warning about any.
 
 | Scenario | Cases | As expected |
 |---|---|---|
-| `fit_splicing` | 12 | 12 |
 | `fit_expression` | 12 | 12 |
-| `covered_predicted` | 12 | 12 |
+| `fit_expression_splice_candidate` | 12 | 12 |
+| `predicted_no_outlier` | 12 | 12 |
 | `not_expressed` | 12 | 12 |
-| `control_position_only` | 12 | 12 |
-| `control_inside_junction` | 12 | 12 |
 | `control_no_reference` | 12 | 12 |
-| `control_not_candidate` | 12 | 12 |
-| `control_under_covered` | 12 | 12 |
-| `control_far_junction` | 12 | 12 |
-| `control_junction_no_reads` | 12 | 12 |
-| `control_long_junction` | 12 | 12 |
-| `control_long_called_missense` | 12 | 12 |
-| `control_same_junction_other_gene` | 12 | 12 |
+| `control_wrong_direction` | 12 | 12 |
+| `control_missense_call` | 12 | 12 |
+| `control_no_effect_size` | 12 | 12 |
+| `control_not_in_table` | 12 | 12 |
+| `control_relative_only` | 12 | 12 |
+| `control_other_identifier` | 12 | 12 |
 
-168 rows for 168 cases, no mismatch; the two runs wrote identical `evidence.jsonl`; 24
-rows against, each with a gene-level and a junction-level read-support entry; no
-not-assessable row with a value; `check_file_sources` returned no error. Input checksums
-are in `level2_summary.json` (`outliers.tsv` de13ed17…, `candidates.tsv` 3d3a2632…,
+**Hand-written set.** 168 rows for 168 cases, all fourteen scenarios 12 of 12 as the
+decision gives them: 12 for (`fit_expression`), 0 against, 156 not assessable. The run on
+the full table and the run on its 48 expression lines wrote the same rows. The report,
+`result.json` and stderr count 672 splicing rows not read, 396 of them called. The only
+kind of line cited or looked at is expression. In 0.1.1 this set gave 24 rows against and
+36 rows for from splicing lines; none of them is written now. Input checksums as in the
+0.1.1 record (`outliers.tsv` de13ed17…, `candidates.tsv` 3d3a2632…,
 `blood_expression.tsv` 67fed13f…).
 
-Real layout: the conversion gave 345 lines for HG00106 (165 splicing, 155 expression, 25
-allelic; the counts contracts/README.md reports for its own check), all mapped to an
-identifier, and all passed outliers/0.9. **None is called at the default cut-offs.** Of
-the 165 splicing lines, 73 report a junction with 0 of 0 reads, 39 have a total count of
-20 or more, and 69 report a junction over 100,000 bases; the widest is 2,445,977 bases.
+**Real DROP layout.** The conversion gave 345 lines for HG00106 (165 splicing, 155
+expression, 25 allelic), all mapped to an identifier, all valid under outliers/0.9, none
+called at the default cut-offs. In both runs the 165 splicing and 25 allelic lines were
+counted as not read and no row is against.
 
-- As the tables are: the three candidates came out not assessable, two `under_covered`
-  (U2AF1 at SpliceAI 0.6 and U2AF1L5 at 0.05) and one `not_expressed`. No row negative.
-- `gene_split_reads` filled with the synthetic 500:
+| Run | Candidate (junction, reads `counts` of `totalCounts`) | Row |
+|---|---|---|
+| As the tables are | U2AF1, SpliceAI 0.6 | not assessable, `not_tested` |
+| As the tables are | U2AF1L5, SpliceAI 0.05 | not assessable, `not_tested` |
+| As the tables are | AP000317.2, SpliceAI 0.6, blood not expressed | not assessable, `not_expressed` |
+| `gene_split_reads` 500 | U2AF1, 21:44521543-44524424, 197 of 585 | not assessable, `not_tested` |
+| `gene_split_reads` 500 | U2AF1L5, the same junction | not assessable, `not_tested` |
+| `gene_split_reads` 500 | AP000317.2, 21:35446046-35475133, 10 of 206 | not assessable, `not_tested` |
 
-  | Junction chosen | Width (bases) | Reads (`counts` of `totalCounts`) | Row |
-  |---|---|---|---|
-  | Most reads, within the span limit | 2,882 | 197 of 585 | negative, `covered_no_outlier_predicted`, -0.5 |
-  | 0 of 0 reads | 2,212 | 0 of 0 | not assessable, `junction_under_covered` |
-  | Fewer reads than the cut-off | 296 | 1 of 7 | not assessable, `junction_under_covered` |
-  | The widest, variant 10 bases from its end | 2,445,977 | 0 of 0 | not assessable, `junction_too_long` |
-  | The widest, variant at its middle | 2,445,977 | 0 of 0 | not assessable, `junction_not_near` |
-  | Over the span limit, with reads | 219,935 | 1 of 203 | not assessable, `junction_too_long` |
+The U2AF1 junction of 2,882 bases with 197 of 585 reads is the one on which 0.1.1 wrote
+its row against (-0.5) once the gene count was filled in. It is silent now.
 
-  One row against of six, at the junction that has reads and whose end is at the variant.
-  All six as expected.
+**A table of `rna-expression-outliers`.** 147,114 expression lines of 11 samples (sha256
+f1b5194b…), no splicing or allelic line; read without a contract error. One gene is called
+in the proband and 17 calls are in other samples.
+
+| Candidate | Why chosen | Row |
+|---|---|---|
+| CLIP1 (ENSG00000130779) | the proband's one called gene, lower expression | positive, `called_expression`, 1, moderate; cites the proband's line; `call_cutoffs` padj at most 0.05, zScore, no effect cut-off |
+| PARP3 (ENSG00000041880) | called in another sample only | not assessable, `not_tested` |
+| FAKE1 (ENSG99999999901) | not in the table | not assessable, `not_tested` |
+
+`check_file_sources`, run again on these rows against the real file, returned no error.
 
 **Result: PASS.**
 
-### Known answer against the contract's examples
+### Known answers and the property
 
-`tests/test_rna_evidence_linker.py::test_contract_example_tables_give_the_rows_the_contract_states`
-runs the skill on the contract's example tables and pins every row (value, tier, tags,
-assessability) against the six RNA rows of `contracts/examples/evidence.jsonl` (lines 29
-to 34), copied unchanged into `tests/fixtures/contract_examples/`;
-`tests/test_catalog_consistency.py` holds the copies equal to the contract's files. Five
-rows agree. For FAKE1 the skill differs, by its own rules:
+In `tests/test_rna_evidence_linker.py`; the expected values of the first three come from
+the decision text and the contract, not from the code.
 
-- **An extra allelic row.** The example table holds a called allelic line at FAKE1's
-  variant, and the skill writes one row per observation, so it writes an allelic row
-  (1.0, supporting) beside the splicing row. The contract's example shows one row, the
-  splicing one. The extra row follows from this skill's rules, not from the example.
-- **The splicing row is 0.5, strong; the example shows 1.0, strong.** The example's
-  variant is a missense variant with no splice score, 45 bases from the junction's first
-  base: a fit on position alone, which is half support since 0.1.1 (PLAN.md 7.2: full
-  support fits "position and predicted effect"). The example is an illustration of the
-  layout; whether it should change is a question for the `outliers` promotion.
-- FAKE3's row against records the read support the example records (`gene_split_reads`
-  100 and `junction_total_counts` 20) and the plan's SpliceAI cut-off of 0.2, where the
-  example writes 0.5 ("these are illustrations", contracts/README.md).
+- `test_known_answer_the_contract_examples_give_no_evidence_from_splicing_or_allelic_rows`:
+  the contract's example tables hold splicing and allelic lines for FAKE1, FAKE3 and
+  FAKE-CLONE.4. The decision says no evidence comes from such rows, so each of the three
+  must get value 0, no tier, no tag and not assessable; no row may be negative and no
+  quoted line may be of another kind than expression.
+- `test_known_answer_the_hand_written_table_of_0_1_1_supports_only_through_its_expression_rows`:
+  on the demo tables of 0.1.1 (`tests/fixtures/hand_table/`) only FAKE2's two rows, which
+  rest on an expression line, count.
+- `test_known_answer_a_table_as_skill_8_writes_it_gives_evidence_for_through_the_ensembl_identifier`:
+  a row in the layout contracts/README.md states for skill 8 gives evidence for with the
+  `call_cutoffs` that layout implies (padj at most 0.05, zScore, no effect cut-off).
+- `test_property_no_splicing_or_allelic_row_changes_the_evidence_rows` (Hypothesis): for
+  any accepted table and any contract-valid splicing and allelic rows added to it, of any
+  values, role, case, gene naming and call, the evidence rows and their link records are
+  the same, the checksum of the outlier file apart, and the note counts exactly the rows
+  added. `test_property_a_mixed_table_reads_as_its_expression_rows` states the same from
+  the other side.
+- Mutation check: with `ACCEPTED_OUTLIER_TYPES` widened to the three kinds, ten tests of
+  that file failed, the first two known answers and both properties among them; restored,
+  all pass. The third known answer holds on either side, since its table has expression
+  rows only.
+- `test_contract_example_tables_give_the_rows_the_contract_states` still pins the retained
+  rules against `contracts/examples/evidence.jsonl`, below the gate.
 
 ### Limits
 
-- The criterion is met on synthetic tables only. The real test-profile tables have no
-  called outlier at default cut-offs and no `gene_split_reads`, so on real data neither
-  evidence for nor a real row against has been seen; the one row against of the filled run
-  rests on a synthetic gene count. Both wait for skill 8's run at default cut-offs on the
-  blood cohort with a planted splice outlier (PLAN.md 9.2 row 8, 9.3) and for `outliers`
-  1.0.
-- The synthetic set is built by this skill's author from the same rules; it shows the
-  code does what SKILL.md says, not that the rules are right. The splice thresholds are
-  PLAN.md 5.2's (Walker 2023); the read-support cut-offs, the junction flank, the span
-  limit, the half values and the tiers are project priors (`rel_defaults.json`).
-- The real smoke run had `as_skip_filter` true, so its junction widths and zero-count
-  share may differ from a run at default filtering; `junction_max_span_bp` and the
-  junction cut-off are to be looked at again on skill 8's run.
-- One event in several lines is not merged: an expression and an allelic row at one
-  variant, lines of two proband samples, two uncalled splicing lines of one gene. To be
-  settled at the `outliers` promotion: one splicing line per gene and one proband sample
-  per case.
-- The contract's own check on evidence against (`_outliers_support` in `contract_io`)
-  knows the candidate's symbol only: it passes a row against although a called line names
-  the gene by the tool's symbol or reports the same junction under another gene. This
-  skill's guard covers both; a hand-written row is not caught. Carried to the `outliers`
-  promotion list.
-- Allelic outliers fit only at the candidate variant itself (project prior: no contract
-  rule says when one fits); PLAN.md 9.3 notes that DNA and RNA come from different people
-  in the proof of concept, so this rule cannot be tested on real data yet.
-- A ref-dominant allelic outlier is never called when the writer uses `altRatio` with a
-  cut-off, because outliers/0.9 calls a line only when "the absolute effect_size is at
-  least effect_cutoff". In the real HG00106 MAE table APP is such a line (altRatio 0 at
-  padj 6e-5); the coordinator carries this to the `outliers` promotion list.
-- Assessed rows of value 0 (`covered_no_outlier`, `called_not_fitting`) cite no sources,
-  as contracts/README.md requires; the lines they looked at are in the `looked_at` column
-  of `tables/rna_links.tsv`, checked against the files with `check_file_sources` before
-  they are dropped from the row.
-- The real-layout converter in `validation/rel_level2.py` is a validation helper, not
-  skill 8: it takes FRASER's gene-level table as the splicing tested set and leaves
-  `gene_split_reads` empty.
+- **The contract's example evidence shows rows this version does not write.** Lines 29
+  (FAKE1, 1.0 strong, splicing), 32 (FAKE3, -0.5) and 33 (FAKE-CLONE.4, citing a splicing
+  line) of `contracts/examples/evidence.jsonl` rest on splicing lines. The examples are
+  regenerated at the `outliers` promotion (criterion 5); nothing in `contracts/` was
+  changed here.
+- **The skill cannot tell who wrote a table.** It sets aside the kinds no project skill
+  writes; it reads the expression rows of any table as they stand, including a table that
+  also carries splicing rows, and one written by hand in skill 8's layout. The note in the
+  report is the only sign. No rule of the contract can tell either (contracts/README.md,
+  open question 12).
+- **A row that breaks the contract still refuses the whole file**, whatever its kind: the
+  file is validated before any row is set aside. The property therefore holds for rows
+  the contract accepts; a broken splicing row, or splicing rows of another genome build,
+  give no evidence at all (stress run), not different evidence.
+- **The real skill-8 table is seen, not counted as the promotion run.** It was written by
+  skill 8's level-2 run on its branch before the merge at 0.1.0, not by the merged code,
+  and the candidates here carry the Ensembl identifier as `gene_id` because no HGNC table
+  is on this machine and none was typed from memory. Criterion 2 of the `outliers`
+  promotion (skill 9 on a table skill 8 wrote from merged code, with real candidates) is
+  not run here.
+- The hand-written synthetic set holds no allelic line. Allelic rows are covered by the
+  25 real-layout lines of part 3, by the fixture `tests/fixtures/hand_table/` (one called
+  allelic line at FAKE1's variant) and by the property.
+- The synthetic sets are built by this skill's author from the same rules; they show the
+  code does what SKILL.md says, not that the rules are right. The splice threshold is
+  PLAN.md 5.2's (Walker 2023); the value and tier of an expression outlier are project
+  priors (`rel_defaults.json`). No threshold changed in 0.1.2.
+- Lines of two proband samples are not merged: a gene called in both gets two rows for
+  (stress run). One proband sample per case is to be settled at the `outliers` promotion.
+- The rules for splicing and allelic lines are retained and tested below the gate only.
+  Four points on them were closed as out of scope on 13 December 2026 (contracts/README.md,
+  outliers/0.9 criterion 5) and are not corrected here.
+- Assessed rows of value 0 (`called_not_fitting`) cite no sources, as contracts/README.md
+  requires; the lines they looked at are in the `looked_at` column of
+  `tables/rna_links.tsv`, checked against the files before they are dropped from the row.
+- The real-layout converter in `validation/rel_level2.py` is a validation helper, not a
+  writer of `outliers.tsv`.
 
 ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.

@@ -72,7 +72,12 @@
     "source": "project prior. The 'retrieved' date written on the sources of the demo's rows, so that the demo's output is the same on every day; a real run writes the run's date unless --retrieved is given."
   },
   "_decisions": {
-    "_about": "Rule decisions of version 0.1.1 that are not tunables, recorded after the final review of 6 December 2026. Each has its rationale and its source.",
+    "_about": "Rule decisions that are not tunables. Those of version 0.1.1 were recorded after the final review of 6 December 2026; 'expression_rows_only' is of version 0.1.2. Each has its rationale and its source.",
+    "expression_rows_only": {
+      "decision": "The skill reads the expression rows of outliers.tsv and no other. Every splicing and allelic row is set aside when the file is read, whatever its values, called or not, of the proband or not; the report, result.json and a warning say how many were set aside and which candidate genes they name. No evidence row cites such a row, and one that would is refused. This is not a setting: no entry of this file, no --config and no flag reads those rows. The rules and cut-offs for splicing and allelic lines stay in rel_rules.py and in this file unchanged, because outliers/0.9 still defines that layout; no row of a file reaches them.",
+      "rationale": "The project's only writer of outliers.tsv, rna-expression-outliers, writes expression rows only, and a splicing or allelic table written by hand is not an accepted input. Ignoring was chosen over refusing the file because it makes the evidence a function of the expression rows alone, which a property test checks for rows of any values. A refusal must either sort such rows into harmless and harmful by their values, and so read them, or refuse the whole table, in which one such row for one gene removes the expression evidence of every other gene; the way round that is to delete the rows by hand, which gives what ignoring gives without a record. A gene that has only such rows comes out not assessable (not_tested), never negative. The skill cannot tell who wrote the expression rows of a table that also carries rows it does not read; they are read as they stand, and the report says so.",
+      "source": "user decision of 13 December 2026: contracts/README.md, 'RNA evidence and the tested set' ('After the scope change of 6 December 2026'), 'Provisional parts', outliers/0.9 criterion 5, and open question 12; contracts/CHANGELOG.md, 13 December 2026, the user's answer 4."
+    },
     "against_needs_junction_reads": {
       "decision": "A row against cites one uncalled splicing line of the proband, mapped to the gene's identifier, that alone meets every read_support entry (gene and junction level), has a junction end within junction_flank_bp of the variant and a junction of at most junction_max_span_bp. A setting without a junction-level entry is refused.",
       "rationale": "Gene-level split reads show the gene is covered, not that splicing was tested at the variant: FRASER's gene line often reports a junction with 0 of 0 reads, or an unannotated range megabases wide.",
@@ -100,8 +105,8 @@
     },
     "one_event_in_several_lines": {
       "decision": "No rule (known limit). Counted rows of one sign that cite different lines of the outlier table for what may be one event are not merged here: an expression and an allelic row at one variant, allelic lines at two variants of one haplotype, lines of two proband samples, and two uncalled splicing lines of one gene.",
-      "rationale": "monogenic-evidence-integrator counts rows that share a cited line once and cannot see that two lines are one event; whether the cases arise depends on what nfcore-drop-wrapper writes.",
-      "source": "final review, finding 7; to be settled at the promotion of outliers to 1.0: one splicing line per gene and one proband sample per case."
+      "rationale": "monogenic-evidence-integrator counts rows that share a cited line once and cannot see that two lines are one event. Since 0.1.2 only expression rows are read, so the cases with an allelic or a splicing line cannot arise from a file; outliers/0.9 allows one expression row per case, sample and gene (x-unique), which leaves lines of two proband samples as the one case that can.",
+      "source": "final review, finding 7. Closed as out of scope for hand-written splicing and allelic tables on 13 December 2026 (contracts/README.md, 'Provisional parts', outliers/0.9 criterion 5); one proband sample per case is still to be settled at the promotion of outliers to 1.0."
     }
   }
 }

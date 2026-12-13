@@ -1,0 +1,13 @@
+#contract=candidates/1.0
+case_id	gene_id	gene_symbol	ensembl_gene_id	moi	genome_build	variant_key	proband_genotype	consequence	transcript_id	hgvs_c	hgvs_p	rs_id	spliceai_score	spliceai_source
+RNADEMO	HGNC:99999901	FAKE1	ENSG99999999901	AD	GRCh38	1-1500250-G-A	0/1	splice_region_variant	ENST99999999901.1	c.250+5G>A	p.?		0.74	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999902	FAKE2	ENSG99999999902	AR	GRCh38	2-2200500-CA-C	0/1	frameshift_truncation	ENST99999999902.1	c.410del	p.(Gln137fs)			
+RNADEMO	HGNC:99999902	FAKE2	ENSG99999999902	AR	GRCh38	2-2203000-G-T	0/1	stop_gained	ENST99999999902.1	c.733G>T	p.(Glu245*)		0.01	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999903	FAKE3	ENSG99999999903	AD	GRCh38	3-3300400-A-G	0/1	splice_region_variant	ENST99999999903.1	c.300-4A>G	p.?		0.45	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999904	FAKE4	ENSG99999999904	AD	GRCh38	4-4400300-T-C	0/1	splice_region_variant	ENST99999999904.1	c.88+6T>C	p.?		0.38	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999905	FAKE5	ENSG99999999905	AR	GRCh38	5-5500200-G-A	1/1	missense_variant					0.03	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999906	FAKE6	ENSG99999999906	AD	GRCh38	6-6600700-C-T	0/1	missense_variant					0.05	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999906	FAKE6	ENSG99999999906	AD	GRCh38	6-6640000-G-A	0/1	splice_region_variant	ENST99999999906.1	c.512+3G>A	p.?		0.31	synthetic SpliceAI delta score
+RNADEMO	HGNC:99999907	FAKE7		ANY	GRCh38									
+RNADEMO	HGNC:99999908	FAKE8	ENSG99999999908	AD	GRCh38	8-8800100-A-T	0/1	missense_variant						
+RNADEMO	HGNC:99999908	FAKE8	ENSG99999999908	AD	GRCh38	8-8850120-C-T	0/1	missense_variant						

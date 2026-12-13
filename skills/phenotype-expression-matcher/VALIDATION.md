@@ -216,3 +216,7 @@ sign test against worked values, the layout of a real annotations file and of a 
 estimate result, every part offline on the demo bundle); tests of the sample-report builder
 (three need reportlab and one test of `pem_prepare_refs.py` needs rdata, both from the
 skill's extra; the cross-check of the sign test against scipy runs where scipy is installed).
+
+## Gate 2 on merged code (13 December 2026)
+
+Step 5 replayed on `monogenic` at 8547585e (skill 7 merged at its gate-1 merge, then contracts patch 1), with the slice and plan of run `pem-level2-aaabd808` copied in and part D replayed offline from the saved GTEx Portal response (`--blood-response`). Every part PASS; `level2_summary.json` equals the branch run's apart from timestamps and commit. 1 min 15 s. Results in `/data/runs/pem-gate2-8547585e/` (32 files, checksums verified after the copy).
