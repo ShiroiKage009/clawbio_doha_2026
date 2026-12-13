@@ -1,0 +1,59 @@
+check	subject	status	detail
+pedigree	democase.ped	pass	family democase, 3 individuals, proband PROBAND
+variant classes	case	pass	given: ['mitochondrial', 'mobile_element', 'repeat_expansion', 'snv_indel', 'sv_cnv']; not given: none
+contig names	FATHER_repeat_expansion.vcf	pass	25 contigs, primary ones in chr style
+contig names	FATHER_sorted_md.cram	pass	25 contigs, primary ones in chr style
+contig names	MOTHER_repeat_expansion.vcf	pass	25 contigs, primary ones in chr style
+contig names	MOTHER_sorted_md.bam	pass	25 contigs, primary ones in chr style
+contig names	PROBAND_repeat_expansion.vcf	pass	25 contigs, primary ones in chr style
+contig names	PROBAND_sorted_md.bam	pass	25 contigs, primary ones in chr style
+contig names	democase_me_pli_clinical.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_me_pli_research.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_mt_ranked_clinical.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_mt_ranked_research.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_repeat_expansion_stranger.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_snv_ranked_clinical.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_snv_ranked_research.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_sv_ranked_clinical.vcf.gz	pass	25 contigs, primary ones in chr style
+contig names	democase_sv_ranked_research.vcf.gz	pass	25 contigs, primary ones in chr style
+contig consistency	all files	pass	25 contig names agree on their lengths across 15 files
+genome build	all files	pass	the 25 primary contigs present have the GRCh38 lengths
+samples	FATHER_repeat_expansion.vcf	pass	one file per sample: ['FATHER']
+samples	MOTHER_repeat_expansion.vcf	pass	one file per sample: ['MOTHER']
+samples	PROBAND_repeat_expansion.vcf	pass	one file per sample: ['PROBAND']
+samples	democase_me_pli_clinical.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_me_pli_research.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_mt_ranked_clinical.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_mt_ranked_research.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_repeat_expansion_stranger.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_snv_ranked_clinical.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_snv_ranked_research.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_sv_ranked_clinical.vcf.gz	pass	columns equal the pedigree's 3 individuals
+samples	democase_sv_ranked_research.vcf.gz	pass	columns equal the pedigree's 3 individuals
+read groups	FATHER_sorted_md.cram	pass	@RG SM FATHER
+read groups	MOTHER_sorted_md.bam	pass	@RG SM MOTHER
+read groups	PROBAND_sorted_md.bam	pass	@RG SM PROBAND
+required fields	FATHER_repeat_expansion.vcf	pass	declared: FORMAT GT, FORMAT REPCN
+annotation fields	FATHER_repeat_expansion.vcf	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	MOTHER_repeat_expansion.vcf	pass	declared: FORMAT GT, FORMAT REPCN
+annotation fields	MOTHER_repeat_expansion.vcf	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	PROBAND_repeat_expansion.vcf	pass	declared: FORMAT GT, FORMAT REPCN
+annotation fields	PROBAND_repeat_expansion.vcf	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_me_pli_clinical.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_me_pli_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_me_pli_research.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_me_pli_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_mt_ranked_clinical.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_mt_ranked_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_mt_ranked_research.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_mt_ranked_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_repeat_expansion_stranger.vcf.gz	pass	declared: INFO REPID, FORMAT GT
+annotation fields	democase_repeat_expansion_stranger.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_snv_ranked_clinical.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_snv_ranked_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_snv_ranked_research.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_snv_ranked_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_sv_ranked_clinical.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_sv_ranked_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+required fields	democase_sv_ranked_research.vcf.gz	pass	declared: FORMAT GT
+annotation fields	democase_sv_ranked_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare

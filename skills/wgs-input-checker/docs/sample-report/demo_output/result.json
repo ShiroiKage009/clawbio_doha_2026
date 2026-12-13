@@ -1,0 +1,1045 @@
+{
+  "status": "ok",
+  "ok": true,
+  "skill": "wgs-input-checker",
+  "version": "0.1.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:b6478c0fc9f1a8b20e8529f78e7a09b181cb2fe78074a8a2ef833cb351805018",
+  "datasets": [
+    {
+      "namespace": "clawbio",
+      "name": "skills/wgs-input-checker/demo/democase",
+      "version": "0.1.0"
+    }
+  ],
+  "summary": {
+    "case_id": "democase",
+    "proband": "PROBAND",
+    "input_status": "pass",
+    "qc_overall_status": "pass",
+    "must_review_rows": 24,
+    "contract_files_written": true,
+    "contract_errors": 0
+  },
+  "data": {
+    "mode": "demo",
+    "options": [
+      "--demo"
+    ],
+    "input_checks": [
+      {
+        "check": "pedigree",
+        "subject": "democase.ped",
+        "status": "pass",
+        "detail": "family democase, 3 individuals, proband PROBAND"
+      },
+      {
+        "check": "variant classes",
+        "subject": "case",
+        "status": "pass",
+        "detail": "given: ['mitochondrial', 'mobile_element', 'repeat_expansion', 'snv_indel', 'sv_cnv']; not given: none"
+      },
+      {
+        "check": "contig names",
+        "subject": "FATHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "FATHER_sorted_md.cram",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "MOTHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "MOTHER_sorted_md.bam",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "PROBAND_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "PROBAND_sorted_md.bam",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig names",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "25 contigs, primary ones in chr style"
+      },
+      {
+        "check": "contig consistency",
+        "subject": "all files",
+        "status": "pass",
+        "detail": "25 contig names agree on their lengths across 15 files"
+      },
+      {
+        "check": "genome build",
+        "subject": "all files",
+        "status": "pass",
+        "detail": "the 25 primary contigs present have the GRCh38 lengths"
+      },
+      {
+        "check": "samples",
+        "subject": "FATHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "one file per sample: ['FATHER']"
+      },
+      {
+        "check": "samples",
+        "subject": "MOTHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "one file per sample: ['MOTHER']"
+      },
+      {
+        "check": "samples",
+        "subject": "PROBAND_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "one file per sample: ['PROBAND']"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "samples",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "columns equal the pedigree's 3 individuals"
+      },
+      {
+        "check": "read groups",
+        "subject": "FATHER_sorted_md.cram",
+        "status": "pass",
+        "detail": "@RG SM FATHER"
+      },
+      {
+        "check": "read groups",
+        "subject": "MOTHER_sorted_md.bam",
+        "status": "pass",
+        "detail": "@RG SM MOTHER"
+      },
+      {
+        "check": "read groups",
+        "subject": "PROBAND_sorted_md.bam",
+        "status": "pass",
+        "detail": "@RG SM PROBAND"
+      },
+      {
+        "check": "required fields",
+        "subject": "FATHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "declared: FORMAT GT, FORMAT REPCN"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "FATHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "MOTHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "declared: FORMAT GT, FORMAT REPCN"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "MOTHER_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "PROBAND_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "declared: FORMAT GT, FORMAT REPCN"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "PROBAND_repeat_expansion.vcf",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "declared: INFO REPID, FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "required fields",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "declared: FORMAT GT"
+      },
+      {
+        "check": "annotation fields",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      }
+    ],
+    "vcfs": [
+      {
+        "name": "democase_mt_ranked_clinical.vcf.gz",
+        "variant_class": "mitochondrial",
+        "selection": "clinical",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 1,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "FOUND_IN",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "GT",
+          "AD",
+          "AF",
+          "DP"
+        ],
+        "records_with_field": {
+          "CSQ": 1,
+          "RankScore": 1,
+          "RankScoreMinMax": 1,
+          "RankResult": 0,
+          "GeneticModels": 0,
+          "FOUND_IN": 1,
+          "most_severe_pli": 0
+        }
+      },
+      {
+        "name": "democase_mt_ranked_research.vcf.gz",
+        "variant_class": "mitochondrial",
+        "selection": "research",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 1,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "FOUND_IN",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "GT",
+          "AD",
+          "AF",
+          "DP"
+        ],
+        "records_with_field": {
+          "CSQ": 1,
+          "RankScore": 1,
+          "RankScoreMinMax": 1,
+          "RankResult": 0,
+          "GeneticModels": 0,
+          "FOUND_IN": 1,
+          "most_severe_pli": 0
+        }
+      },
+      {
+        "name": "democase_me_pli_clinical.vcf.gz",
+        "variant_class": "mobile_element",
+        "selection": "clinical",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 0,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "MEINFO",
+          "SVTYPE",
+          "CSQ",
+          "most_severe_pli"
+        ],
+        "format_ids": [
+          "GQ",
+          "GT"
+        ],
+        "records_with_field": {
+          "SVTYPE": 0,
+          "MEINFO": 0,
+          "CSQ": 0,
+          "most_severe_pli": 0
+        }
+      },
+      {
+        "name": "democase_me_pli_research.vcf.gz",
+        "variant_class": "mobile_element",
+        "selection": "research",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 1,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "MEINFO",
+          "SVTYPE",
+          "CSQ",
+          "most_severe_pli"
+        ],
+        "format_ids": [
+          "GQ",
+          "GT"
+        ],
+        "records_with_field": {
+          "SVTYPE": 1,
+          "MEINFO": 1,
+          "CSQ": 1,
+          "most_severe_pli": 0
+        }
+      },
+      {
+        "name": "democase_repeat_expansion_stranger.vcf.gz",
+        "variant_class": "repeat_expansion",
+        "selection": null,
+        "fileformat": "VCFv4.1",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 4,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "END",
+          "REF",
+          "REPID",
+          "RL",
+          "RU",
+          "SVTYPE",
+          "VARID",
+          "STR_STATUS",
+          "STR_NORMAL_MAX",
+          "STR_PATHOLOGIC_MIN",
+          "SourceDisplay",
+          "Source",
+          "SourceId",
+          "InheritanceMode",
+          "HGNCId",
+          "RankScore",
+          "Disease"
+        ],
+        "format_ids": [
+          "GT",
+          "LC",
+          "REPCI",
+          "REPCN",
+          "SO"
+        ],
+        "records_with_field": {
+          "END": 4,
+          "REPID": 4,
+          "RU": 4,
+          "STR_STATUS": 3,
+          "STR_NORMAL_MAX": 3,
+          "STR_PATHOLOGIC_MIN": 3,
+          "HGNCId": 3,
+          "InheritanceMode": 3,
+          "Disease": 3,
+          "Source": 3,
+          "SourceId": 3,
+          "SourceDisplay": 3
+        }
+      },
+      {
+        "name": "democase_snv_ranked_clinical.vcf.gz",
+        "variant_class": "snv_indel",
+        "selection": "clinical",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 0,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "FOUND_IN",
+          "GNOMADAF",
+          "GNOMADAF_grpmax",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "AD",
+          "DP",
+          "GQ",
+          "GT"
+        ],
+        "records_with_field": {
+          "CSQ": 0,
+          "RankScore": 0,
+          "RankScoreMinMax": 0,
+          "RankResult": 0,
+          "GeneticModels": 0,
+          "FOUND_IN": 0,
+          "GNOMADAF": 0,
+          "GNOMADAF_grpmax": 0,
+          "most_severe_pli": 0
+        }
+      },
+      {
+        "name": "democase_snv_ranked_research.vcf.gz",
+        "variant_class": "snv_indel",
+        "selection": "research",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 374,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "FOUND_IN",
+          "GNOMADAF",
+          "GNOMADAF_grpmax",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "AD",
+          "DP",
+          "GQ",
+          "GT"
+        ],
+        "records_with_field": {
+          "CSQ": 10,
+          "RankScore": 10,
+          "RankScoreMinMax": 10,
+          "RankResult": 10,
+          "GeneticModels": 10,
+          "FOUND_IN": 374,
+          "GNOMADAF": 374,
+          "GNOMADAF_grpmax": 374,
+          "most_severe_pli": 10
+        }
+      },
+      {
+        "name": "democase_sv_ranked_clinical.vcf.gz",
+        "variant_class": "sv_cnv",
+        "selection": "clinical",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 0,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "END",
+          "SVTYPE",
+          "SVLEN",
+          "HF",
+          "svdb_origin",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "GT",
+          "CN"
+        ],
+        "records_with_field": {
+          "END": 0,
+          "SVTYPE": 0,
+          "SVLEN": 0,
+          "CSQ": 0,
+          "RankScore": 0,
+          "RankScoreMinMax": 0,
+          "RankResult": 0,
+          "GeneticModels": 0,
+          "most_severe_pli": 0,
+          "svdb_origin": 0
+        }
+      },
+      {
+        "name": "democase_sv_ranked_research.vcf.gz",
+        "variant_class": "sv_cnv",
+        "selection": "research",
+        "fileformat": "VCFv4.2",
+        "samples": [
+          "PROBAND",
+          "MOTHER",
+          "FATHER"
+        ],
+        "records": 2,
+        "multi_alt_records": 0,
+        "info_ids": [
+          "END",
+          "SVTYPE",
+          "SVLEN",
+          "HF",
+          "svdb_origin",
+          "CSQ",
+          "most_severe_pli",
+          "GeneticModels",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult"
+        ],
+        "format_ids": [
+          "GT",
+          "CN"
+        ],
+        "records_with_field": {
+          "END": 2,
+          "SVTYPE": 2,
+          "SVLEN": 2,
+          "CSQ": 1,
+          "RankScore": 2,
+          "RankScoreMinMax": 2,
+          "RankResult": 0,
+          "GeneticModels": 0,
+          "most_severe_pli": 0,
+          "svdb_origin": 2
+        }
+      }
+    ],
+    "alignments": [
+      {
+        "name": "FATHER_sorted_md.cram",
+        "format": "CRAM",
+        "reader": "python",
+        "read_group_samples": [
+          "FATHER"
+        ],
+        "contigs": 25
+      },
+      {
+        "name": "MOTHER_sorted_md.bam",
+        "format": "BAM",
+        "reader": "python",
+        "read_group_samples": [
+          "MOTHER"
+        ],
+        "contigs": 25
+      },
+      {
+        "name": "PROBAND_sorted_md.bam",
+        "format": "BAM",
+        "reader": "python",
+        "read_group_samples": [
+          "PROBAND"
+        ],
+        "contigs": 25
+      }
+    ],
+    "absent_classes": [],
+    "contract_errors": [],
+    "estimates": {
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "sex": {
+        "FATHER": {
+          "hom_ref": 47,
+          "het": 0,
+          "hom_alt": 68,
+          "chrY_nonref_calls": 12,
+          "het_ratio": 0.0,
+          "sites": 115,
+          "predicted_sex": "male"
+        },
+        "MOTHER": {
+          "hom_ref": 12,
+          "het": 58,
+          "hom_alt": 45,
+          "chrY_nonref_calls": 0,
+          "het_ratio": 1.288888888888889,
+          "sites": 115,
+          "predicted_sex": "female"
+        },
+        "PROBAND": {
+          "hom_ref": 40,
+          "het": 0,
+          "hom_alt": 75,
+          "chrY_nonref_calls": 12,
+          "het_ratio": 0.0,
+          "sites": 115,
+          "predicted_sex": "male"
+        }
+      },
+      "pairs": {
+        "FATHER|MOTHER": {
+          "n": 245,
+          "ibs0": 20,
+          "ibs2": 78
+        },
+        "FATHER|PROBAND": {
+          "n": 231,
+          "ibs0": 0,
+          "ibs2": 103
+        },
+        "MOTHER|PROBAND": {
+          "n": 227,
+          "ibs0": 0,
+          "ibs2": 102
+        }
+      },
+      "trios": {
+        "PROBAND": {
+          "father": "FATHER",
+          "mother": "MOTHER",
+          "n": 247,
+          "errors": 2
+        }
+      }
+    },
+    "settings": {
+      "genome_build": "GRCh38",
+      "grch38_primary_contig_lengths": {
+        "chr1": 248956422,
+        "chr2": 242193529,
+        "chr3": 198295559,
+        "chr4": 190214555,
+        "chr5": 181538259,
+        "chr6": 170805979,
+        "chr7": 159345973,
+        "chr8": 145138636,
+        "chr9": 138394717,
+        "chr10": 133797422,
+        "chr11": 135086622,
+        "chr12": 133275309,
+        "chr13": 114364328,
+        "chr14": 107043718,
+        "chr15": 101991189,
+        "chr16": 90338345,
+        "chr17": 83257441,
+        "chr18": 80373285,
+        "chr19": 58617616,
+        "chr20": 64444167,
+        "chr21": 46709983,
+        "chr22": 50818468,
+        "chrX": 156040895,
+        "chrY": 57227415,
+        "chrM": 16569
+      },
+      "primary_contigs_without_prefix": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "X",
+        "Y",
+        "M",
+        "MT"
+      ],
+      "variant_vcf_patterns": {
+        "snv_indel": "^(?P<case>.+)_snv_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+        "sv_cnv": "^(?P<case>.+)_sv_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+        "mitochondrial": "^(?P<case>.+)_mt_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+        "mobile_element": "^(?P<case>.+)_me_pli_(?P<selection>clinical|research)\\.vcf\\.gz$",
+        "repeat_expansion": "^(?P<case>.+)_repeat_expansion_stranger\\.vcf\\.gz$"
+      },
+      "tool_output_patterns": {
+        "pedigree": "^(?P<case>[^.]+)(?<!_resolved)\\.ped$",
+        "peddy_ped_check": "^(?P<case>.+)\\.ped_check\\.csv$",
+        "peddy_het_check": "^(?P<case>.+)\\.het_check\\.csv$",
+        "peddy_sex_check": "^(?P<case>.+)\\.sex_check\\.csv$",
+        "mosdepth_summary": "^(?P<sample>.+)_mosdepth\\.mosdepth\\.summary\\.txt$",
+        "gatk_contamination": "^(?P<sample>.+)_contamination\\.contamination\\.table$",
+        "verifybamid_selfsm": "^(?P<sample>.+)\\.selfSM$",
+        "ngsbits_sex": "^(?P<sample>.+)_ngsbits_sex\\.tsv$",
+        "expansionhunter_vcf": "^(?P<sample>.+)_repeat_expansion\\.vcf$",
+        "mt_deletions": "^(?P<sample>.+)_mitochondria_deletions\\.txt$",
+        "software_versions": "^nf_core_raredisease_software_mqc_versions\\.yml$",
+        "pipeline_params": "^params_.+\\.json$",
+        "alignment": "^(?P<sample>.+)_sorted_md\\.(bam|cram)$"
+      },
+      "ignored_alignment_suffixes": [
+        "_mt_subsample.bam"
+      ],
+      "required_variant_classes": [
+        "snv_indel"
+      ],
+      "consumer_required_info_fields": {
+        "repeat_expansion": [
+          "REPID"
+        ]
+      },
+      "consumer_required_format_fields": {
+        "snv_indel": [
+          "GT"
+        ],
+        "sv_cnv": [
+          "GT"
+        ],
+        "mitochondrial": [
+          "GT"
+        ],
+        "mobile_element": [
+          "GT"
+        ],
+        "repeat_expansion": [
+          "GT"
+        ],
+        "expansionhunter_vcf": [
+          "GT",
+          "REPCN"
+        ]
+      },
+      "expected_info_fields": {
+        "snv_indel": [
+          "CSQ",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult",
+          "GeneticModels",
+          "FOUND_IN",
+          "GNOMADAF",
+          "GNOMADAF_grpmax",
+          "most_severe_pli"
+        ],
+        "sv_cnv": [
+          "END",
+          "SVTYPE",
+          "SVLEN",
+          "CSQ",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult",
+          "GeneticModels",
+          "most_severe_pli",
+          "svdb_origin"
+        ],
+        "mitochondrial": [
+          "CSQ",
+          "RankScore",
+          "RankScoreMinMax",
+          "RankResult",
+          "GeneticModels",
+          "FOUND_IN",
+          "most_severe_pli"
+        ],
+        "mobile_element": [
+          "SVTYPE",
+          "MEINFO",
+          "CSQ",
+          "most_severe_pli"
+        ],
+        "repeat_expansion": [
+          "END",
+          "REPID",
+          "RU",
+          "STR_STATUS",
+          "STR_NORMAL_MAX",
+          "STR_PATHOLOGIC_MIN",
+          "HGNCId",
+          "InheritanceMode",
+          "Disease",
+          "Source",
+          "SourceId",
+          "SourceDisplay"
+        ]
+      },
+      "expected_format_fields": {
+        "snv_indel": [
+          "AD",
+          "DP",
+          "GQ"
+        ],
+        "sv_cnv": [
+          "CN"
+        ],
+        "mitochondrial": [
+          "AD",
+          "AF",
+          "DP"
+        ],
+        "mobile_element": [
+          "GQ"
+        ],
+        "repeat_expansion": [
+          "REPCN"
+        ],
+        "expansionhunter_vcf": [
+          "REPCN",
+          "REPCI",
+          "LC",
+          "SO"
+        ]
+      },
+      "sv_caller_info_field": "svdb_origin",
+      "small_variant_caller_info_field": "FOUND_IN",
+      "mobile_element_callers": [
+        "retroseq"
+      ],
+      "repeat_callers": [
+        "expansionhunter",
+        "stranger"
+      ],
+      "coverage_min_mean": 20.0,
+      "contamination_max": 0.02,
+      "peddy_parent_ibs0_max": 0.012,
+      "peddy_duplicate_rel_min": 0.75,
+      "sex_par_regions": [
+        [
+          10000,
+          2781479
+        ],
+        [
+          154931044,
+          156030895
+        ]
+      ],
+      "sex_het_ratio_male_max": 0.6,
+      "sex_min_depth": 7,
+      "sex_min_call_rate": 0.5,
+      "sex_min_aaf": 0.01,
+      "sex_max_sites": 10000,
+      "estimate_min_sites": 100,
+      "duplicate_ibs2_min": 0.95,
+      "mendelian_error_rate_max": 0.05
+    }
+  }
+}

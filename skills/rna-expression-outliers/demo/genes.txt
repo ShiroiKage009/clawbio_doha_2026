@@ -1,0 +1,5 @@
+# genes to report in the demo (synthetic names)
+FAKE007
+FAKE012
+FAKE999
+FAKE120

@@ -1,0 +1,217 @@
+{
+  "contract": "qc/0.9",
+  "case_id": "democase",
+  "genome_build": "GRCh38",
+  "samples": [
+    "FATHER",
+    "MOTHER",
+    "PROBAND"
+  ],
+  "overall_status": "pass",
+  "checks": [
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "contamination",
+      "value": 0.0012,
+      "expected": null,
+      "region": null,
+      "tool": "GATK CalculateContamination",
+      "tool_version": "4.6.2.0",
+      "source_file": "FATHER_contamination.contamination.table",
+      "detail": null
+    },
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "contamination",
+      "value": 0.0031,
+      "expected": null,
+      "region": null,
+      "tool": "GATK CalculateContamination",
+      "tool_version": "4.6.2.0",
+      "source_file": "MOTHER_contamination.contamination.table",
+      "detail": null
+    },
+    {
+      "check": "contamination",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "contamination",
+      "value": 0.0,
+      "expected": null,
+      "region": null,
+      "tool": "GATK CalculateContamination",
+      "tool_version": "4.6.2.0",
+      "source_file": "PROBAND_contamination.contamination.table",
+      "detail": null
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "mean",
+      "value": 38.9,
+      "expected": null,
+      "region": "total",
+      "tool": "mosdepth",
+      "tool_version": "0.3.11",
+      "source_file": "FATHER_mosdepth.mosdepth.summary.txt",
+      "detail": null
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "mean",
+      "value": 41.0,
+      "expected": null,
+      "region": "total",
+      "tool": "mosdepth",
+      "tool_version": "0.3.11",
+      "source_file": "MOTHER_mosdepth.mosdepth.summary.txt",
+      "detail": null
+    },
+    {
+      "check": "coverage",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "mean",
+      "value": 43.25,
+      "expected": null,
+      "region": "total",
+      "tool": "mosdepth",
+      "tool_version": "0.3.11",
+      "source_file": "PROBAND_mosdepth.mosdepth.summary.txt",
+      "detail": null
+    },
+    {
+      "check": "sex",
+      "sample_ids": [
+        "FATHER"
+      ],
+      "status": "pass",
+      "metric": "het_ratio",
+      "value": 0.0,
+      "expected": "male",
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 68 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
+    },
+    {
+      "check": "sex",
+      "sample_ids": [
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "het_ratio",
+      "value": 1.288889,
+      "expected": "female",
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "predicted female. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 58 het and 45 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 0 non-reference calls on chrY"
+    },
+    {
+      "check": "sex",
+      "sample_ids": [
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "het_ratio",
+      "value": 0.0,
+      "expected": "male",
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 75 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "FATHER",
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "ibs0_fraction",
+      "value": 0.081633,
+      "expected": false,
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "Estimate from the VCF genotypes, not a QC tool output: n 245, ibs0 20, ibs2 78 (ibs2/n 0.318); predicted parent and child: False (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: False"
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "FATHER",
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "ibs0_fraction",
+      "value": 0.0,
+      "expected": true,
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "Estimate from the VCF genotypes, not a QC tool output: n 231, ibs0 0, ibs2 103 (ibs2/n 0.446); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
+    },
+    {
+      "check": "relatedness",
+      "sample_ids": [
+        "MOTHER",
+        "PROBAND"
+      ],
+      "status": "pass",
+      "metric": "ibs0_fraction",
+      "value": 0.0,
+      "expected": true,
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "Estimate from the VCF genotypes, not a QC tool output: n 227, ibs0 0, ibs2 102 (ibs2/n 0.449); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
+    },
+    {
+      "check": "other",
+      "sample_ids": [
+        "PROBAND",
+        "FATHER",
+        "MOTHER"
+      ],
+      "status": "pass",
+      "metric": "mendelian_error_rate",
+      "value": 0.008097,
+      "expected": null,
+      "region": null,
+      "tool": "wgs-input-checker VCF estimate",
+      "tool_version": "0.1.0",
+      "source_file": "democase_snv_ranked_research.vcf.gz",
+      "detail": "Estimate from the VCF genotypes, not a QC tool output: 2 Mendelian errors in 247 autosomal SNV sites for child PROBAND, father FATHER, mother MOTHER; passes at or below 0.05 (project prior)"
+    }
+  ],
+  "producer": {
+    "skill": "wgs-input-checker",
+    "version": "0.1.0"
+  }
+}

@@ -1,0 +1,6 @@
+#contract=outliers/0.9
+case_id	sample_id	sample_role	gene_mapped	gene_id	gene_symbol	ensembl_gene_id	other_gene_names	outlier_type	is_outlier	padj_used	padj_cutoff	effect_cutoff	genome_build	contig	start	end	strand	variant_key	effect_size	effect_metric	p_value	padj	p_value_gene	padj_gene	junction_counts	junction_total_counts	gene_split_reads	raw_counts	norm_counts	ref_count	alt_count	tool	tool_version
+REODEMO	SYN01	proband	false		FAKE007			expression	true	padj	0.05		GRCh38						-4.79	zScore	1.6924625121091415e-06	0.0010796280300890287						16	15.11			OUTRIDER	synthetic demo table in the OUTRIDER 1.26.3 layout
+REODEMO	SYN01	proband	false		FAKE012			expression	false	padj	0.05		GRCh38						0.13	zScore	0.8938663402765932	1.0						280	264.39			OUTRIDER	synthetic demo table in the OUTRIDER 1.26.3 layout
+REODEMO	SYN02	relative	false		FAKE007			expression	false	padj	0.05		GRCh38						0.55	zScore	0.5854265200272631	1.0						144	202.24			OUTRIDER	synthetic demo table in the OUTRIDER 1.26.3 layout
+REODEMO	SYN02	relative	false		FAKE012			expression	false	padj	0.05		GRCh38						1.07	zScore	0.28558399612576213	1.0						270	379.2			OUTRIDER	synthetic demo table in the OUTRIDER 1.26.3 layout

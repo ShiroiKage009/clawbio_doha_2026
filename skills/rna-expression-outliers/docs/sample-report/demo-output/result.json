@@ -1,0 +1,169 @@
+{
+  "skill": "rna-expression-outliers",
+  "version": "0.1.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:4f0c20f148cb82e11322ac4ea6f2b11a4b32fb6112cb2953874d201893debf56",
+  "datasets": [
+    {
+      "namespace": "clawbio",
+      "name": "skills/rna-expression-outliers/demo",
+      "version": "0.1.0"
+    }
+  ],
+  "summary": {
+    "mode": "demo",
+    "status": "assessable",
+    "n_samples": 12,
+    "n_rows": 4,
+    "n_called_proband": 1,
+    "called_proband": [
+      "FAKE007"
+    ],
+    "contract": "outliers/0.9",
+    "warnings": [
+      "12 samples, fewer than 50: DROP recommends at least 50, and power to call outliers is lower in a smaller cohort"
+    ]
+  },
+  "data": {
+    "status": "assessable",
+    "cohort": {
+      "status": "assessable",
+      "n_samples": 12,
+      "minimum": 10,
+      "recommended": 50,
+      "warning": "12 samples, fewer than 50: DROP recommends at least 50, and power to call outliers is lower in a smaller cohort",
+      "reason": null
+    },
+    "gene_id_type": "symbol",
+    "matrix_layout": "table",
+    "n_genes_input": 120,
+    "proband": "SYN01",
+    "relatives": [
+      "SYN02"
+    ],
+    "case_id": "REODEMO",
+    "genome_build": "GRCh38",
+    "kinds": {
+      "expression": {
+        "status": "tested",
+        "reason": null
+      },
+      "splicing": {
+        "status": "not_assessable",
+        "reason": "a gene count matrix holds no split-read or junction counts; FRASER needs junction counts from the RNA alignments"
+      },
+      "allelic": {
+        "status": "not_assessable",
+        "reason": "a gene count matrix holds no allele-specific counts; mono-allelic expression needs read counts at heterozygous DNA variants"
+      }
+    },
+    "fit": {
+      "outrider_version": "synthetic demo table in the OUTRIDER 1.26.3 layout",
+      "filter": "min_counts",
+      "q": null,
+      "n_genes_passed_filter": 119,
+      "n_genes_input": 120,
+      "genes_missing_from_gtf": 0,
+      "n_samples": 12
+    },
+    "cut": {
+      "padj_cutoff": 0.05,
+      "effect_cutoff": null,
+      "effect_metric": "zScore"
+    },
+    "genes_requested": 4,
+    "genes_not_tested": [
+      {
+        "gene": "FAKE999",
+        "reason": "not in the count matrix"
+      },
+      {
+        "gene": "FAKE120",
+        "reason": "did not pass the expression filter"
+      }
+    ],
+    "skipped": {},
+    "fields_not_filled": [
+      "other_gene_names",
+      "contig",
+      "start",
+      "end",
+      "strand",
+      "variant_key",
+      "p_value_gene",
+      "padj_gene",
+      "junction_counts",
+      "junction_total_counts",
+      "gene_split_reads",
+      "ref_count",
+      "alt_count"
+    ],
+    "contract": "outliers/0.9",
+    "metadata": {
+      "batch": {
+        "n_distinct": 2,
+        "values": [
+          "B1",
+          "B2"
+        ]
+      },
+      "sex": {
+        "n_distinct": 2,
+        "values": [
+          "F",
+          "M"
+        ]
+      }
+    },
+    "matrix_sha256": "bb6d2e81502914dfa550db0397c56ab26bf15334cffc60238e9f52830ac82267",
+    "warnings": [
+      "12 samples, fewer than 50: DROP recommends at least 50, and power to call outliers is lower in a smaller cohort"
+    ],
+    "settings": {
+      "tool": "OUTRIDER",
+      "outrider_version": "1.26.3",
+      "image": "community.wave.seqera.io/library/bioconductor-genomicalignments_bioconductor-genomicfeatures_bioconductor-outrider_bioconductor-summarizedexperiment_pruned:a73c412fd56d7e1c",
+      "engine": "docker",
+      "implementation": "autoencoder",
+      "q_method": "oht",
+      "padj_cutoff": 0.05,
+      "z_score_cutoff": 0,
+      "effect_metric": "zScore",
+      "fpkm_cutoff": 1,
+      "fpkm_percentile": 0.95,
+      "filter_without_gtf": "min_counts",
+      "random_seed": 42,
+      "round_digits": 2,
+      "min_cohort": 10,
+      "recommended_cohort": 50,
+      "threads": 4,
+      "fit_timeout_seconds": 86400,
+      "genome_builds": [
+        "GRCh38",
+        "GRCh37"
+      ],
+      "single_value_columns": [
+        "annotation",
+        "gene_annotation",
+        "strandedness",
+        "strand",
+        "count_mode"
+      ],
+      "demo": {
+        "case_id": "REODEMO",
+        "proband": "SYN01",
+        "relatives": {
+          "SYN02": "relative"
+        },
+        "genome_build": "GRCh38",
+        "tool_version": "synthetic demo table in the OUTRIDER 1.26.3 layout"
+      }
+    },
+    "inputs": {
+      "counts": "counts.tsv",
+      "metadata": "metadata.tsv",
+      "genes": "genes.txt",
+      "gtf": null
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "_about": "Tunables of wgs-input-checker. Override any value with --config <file.json>, which holds {\"name\": value}; an unknown name, or a value of another type, is refused. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source.",
+  "genome_build": {
+    "value": "GRCh38",
+    "source": "PLAN.md 2 (Defaults adopted: GRCh38); variant-calls/0.9 and qc/0.9 genome_build."
+  },
+  "grch38_primary_contig_lengths": {
+    "value": {"chr1": 248956422, "chr2": 242193529, "chr3": 198295559, "chr4": 190214555, "chr5": 181538259, "chr6": 170805979, "chr7": 159345973, "chr8": 145138636, "chr9": 138394717, "chr10": 133797422, "chr11": 135086622, "chr12": 133275309, "chr13": 114364328, "chr14": 107043718, "chr15": 101991189, "chr16": 90338345, "chr17": 83257441, "chr18": 80373285, "chr19": 58617616, "chr20": 64444167, "chr21": 46709983, "chr22": 50818468, "chrX": 156040895, "chrY": 57227415, "chrM": 16569},
+    "source": "Read on 2026-12-06 from /data/refs/grch38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.fai (NCBI GRCh38 no-alt analysis set). /data/refs/grch38_broad/Homo_sapiens_assembly38.fasta.fai gives the same 25 lengths. contracts/README.md (Contigs): both GRCh38 FASTA files of this project name contigs chr1 to chr22, chrX, chrY, chrM."
+  },
+  "primary_contigs_without_prefix": {
+    "value": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "X", "Y", "M", "MT"],
+    "source": "contracts/README.md (Contigs): the contracts' key style writes 1 to 22, X, Y, MT. A VCF or BAM/CRAM header that names its primary contigs so does not have the chr style that variant-calls/0.9 requires (contig_style 'chr')."
+  },
+  "variant_vcf_patterns": {
+    "value": {
+      "snv_indel": "^(?P<case>.+)_snv_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+      "sv_cnv": "^(?P<case>.+)_sv_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+      "mitochondrial": "^(?P<case>.+)_mt_ranked_(?P<selection>clinical|research)\\.vcf\\.gz$",
+      "mobile_element": "^(?P<case>.+)_me_pli_(?P<selection>clinical|research)\\.vcf\\.gz$",
+      "repeat_expansion": "^(?P<case>.+)_repeat_expansion_stranger\\.vcf\\.gz$"
+    },
+    "source": "File names of the annotated VCFs of nf-core/raredisease 4.0.0 as the step 0.5 run wrote them (/data/runs/smoke-raredisease/results, 2026-12-06); variant-calls/0.9 schema, variant_class x-source. Used when --input names a folder; VCFs given with --snv-vcf and the like need no pattern."
+  },
+  "tool_output_patterns": {
+    "value": {
+      "pedigree": "^(?P<case>[^.]+)(?<!_resolved)\\.ped$",
+      "peddy_ped_check": "^(?P<case>.+)\\.ped_check\\.csv$",
+      "peddy_het_check": "^(?P<case>.+)\\.het_check\\.csv$",
+      "peddy_sex_check": "^(?P<case>.+)\\.sex_check\\.csv$",
+      "mosdepth_summary": "^(?P<sample>.+)_mosdepth\\.mosdepth\\.summary\\.txt$",
+      "gatk_contamination": "^(?P<sample>.+)_contamination\\.contamination\\.table$",
+      "verifybamid_selfsm": "^(?P<sample>.+)\\.selfSM$",
+      "ngsbits_sex": "^(?P<sample>.+)_ngsbits_sex\\.tsv$",
+      "expansionhunter_vcf": "^(?P<sample>.+)_repeat_expansion\\.vcf$",
+      "mt_deletions": "^(?P<sample>.+)_mitochondria_deletions\\.txt$",
+      "software_versions": "^nf_core_raredisease_software_mqc_versions\\.yml$",
+      "pipeline_params": "^params_.+\\.json$",
+      "alignment": "^(?P<sample>.+)_sorted_md\\.(bam|cram)$"
+    },
+    "source": "File names in the results of nf-core/raredisease 4.0.0: pedigree/<case>.ped, peddy/<case>.ped_check.csv and .het_check.csv, qc_bam/<sample>_mosdepth.mosdepth.summary.txt, repeat_expansions/<sample>_repeat_expansion.vcf, call_sv/<sample>_mitochondria_deletions.txt, pipeline_info/, alignment/<sample>_sorted_md.bam (step 0.5 run, /data/runs/smoke-raredisease/results, 2026-12-06); contamination/gatk/<sample>_contamination.contamination.table (run /data/runs/raredisease-qc-test/results, 2026-12-06). Not seen in real output, taken from source: peddy <case>.sex_check.csv (peddy 0.4.8 cli.py, prefix + '.%s.csv' % check), VerifyBamID2 <sample>.selfSM (nf-core module verifybamid2 meta.yml), ngs-bits <sample>_ngsbits_sex.tsv (modules/local of nf-core/raredisease 4.0.0). The pedigree pattern takes a name without a dot and not ending in _resolved, so peddy's <case>.peddy.ped and the pipeline's <case>_resolved.ped are not it."
+  },
+  "ignored_alignment_suffixes": {
+    "value": ["_mt_subsample.bam"],
+    "source": "alignment/<sample>_mt_subsample.bam of the step 0.5 run: a chrM-only subsample the pipeline makes for its mitochondrial steps, not the sample's alignment."
+  },
+  "required_variant_classes": {
+    "value": ["snv_indel"],
+    "source": "PLAN.md 5.2 (skill 2): small variants are required; SV, mitochondrial, mobile-element and repeat-expansion VCFs are read when given."
+  },
+  "consumer_required_info_fields": {
+    "value": {"repeat_expansion": ["REPID"]},
+    "source": "must-review/0.9 (x-source of locus and the Stranger columns): the rows join ExpansionHunter's per-sample records and Stranger's annotation by REPID. A file of the class without the field fails."
+  },
+  "consumer_required_format_fields": {
+    "value": {"snv_indel": ["GT"], "sv_cnv": ["GT"], "mitochondrial": ["GT"], "mobile_element": ["GT"], "repeat_expansion": ["GT"], "expansionhunter_vcf": ["GT", "REPCN"]},
+    "source": "variant-calls/0.9 x-header-requirements: '##FORMAT GT declared'. must-review/0.9 values x-source: ExpansionHunter REPCN."
+  },
+  "expected_info_fields": {
+    "value": {
+      "snv_indel": ["CSQ", "RankScore", "RankScoreMinMax", "RankResult", "GeneticModels", "FOUND_IN", "GNOMADAF", "GNOMADAF_grpmax", "most_severe_pli"],
+      "sv_cnv": ["END", "SVTYPE", "SVLEN", "CSQ", "RankScore", "RankScoreMinMax", "RankResult", "GeneticModels", "most_severe_pli", "svdb_origin"],
+      "mitochondrial": ["CSQ", "RankScore", "RankScoreMinMax", "RankResult", "GeneticModels", "FOUND_IN", "most_severe_pli"],
+      "mobile_element": ["SVTYPE", "MEINFO", "CSQ", "most_severe_pli"],
+      "repeat_expansion": ["END", "REPID", "RU", "STR_STATUS", "STR_NORMAL_MAX", "STR_PATHOLOGIC_MIN", "HGNCId", "InheritanceMode", "Disease", "Source", "SourceId", "SourceDisplay"]
+    },
+    "source": "INFO fields declared in the headers of the step 0.5 run's ranked, mobile-element and Stranger VCFs (/data/runs/smoke-raredisease/results, read 2026-12-06). A field of this list that a file does not declare is a warning; the manifest lists a field only when the file's own header declares it."
+  },
+  "expected_format_fields": {
+    "value": {
+      "snv_indel": ["AD", "DP", "GQ"],
+      "sv_cnv": ["CN"],
+      "mitochondrial": ["AD", "AF", "DP"],
+      "mobile_element": ["GQ"],
+      "repeat_expansion": ["REPCN"],
+      "expansionhunter_vcf": ["REPCN", "REPCI", "LC", "SO"]
+    },
+    "source": "FORMAT fields declared in the headers of the same files of the step 0.5 run (read 2026-12-06)."
+  },
+  "sv_caller_info_field": {
+    "value": "svdb_origin",
+    "source": "SV ranked VCF of the step 0.5 run: INFO svdb_origin holds manta, tiddit, cnvnator, joined by '|' (manta|tiddit)."
+  },
+  "small_variant_caller_info_field": {
+    "value": "FOUND_IN",
+    "source": "variant-calls/0.9 schema, callers x-source: 'for small variants, the values of INFO FOUND_IN (deepvariant and mutect2 in the run compared)'."
+  },
+  "mobile_element_callers": {
+    "value": ["retroseq"],
+    "source": "modules/local/retroseq of nf-core/raredisease 4.0.0: RetroSeq calls the mobile elements; the records name no caller."
+  },
+  "repeat_callers": {
+    "value": ["expansionhunter", "stranger"],
+    "source": "pipeline_info/nf_core_raredisease_software_mqc_versions.yml of the step 0.5 run: EXPANSIONHUNTER expansionhunter 5.0.0, STRANGER stranger 0.10.0."
+  },
+  "coverage_min_mean": {
+    "value": 20.0,
+    "source": "project prior. A sample's coverage check passes when mosdepth's mean depth on its 'total' row is at least this. The public trio named in PLAN.md 9.3 is sequenced at about 40-50x (BUILD_STATUS.md, Downloads), so 20 flags a sample that lost half its depth."
+  },
+  "contamination_max": {
+    "value": 0.02,
+    "source": "project prior. A sample's contamination check passes when the estimate (GATK CalculateContamination 'contamination', VerifyBamID2 FREEMIX) is at most this fraction."
+  },
+  "peddy_parent_ibs0_max": {
+    "value": 0.012,
+    "source": "peddy 0.4.8 peddy.py ped_check: predicted_parents = ibs0 / n < 0.012 (read in container community.wave.seqera.io/library/peddy_numpy:a2456db0b53651ad, 2026-12-06). Used to recompute peddy's parent verdict against the pedigree given to this skill, and for the VCF estimate of a pair (where n counts the VCF's own sites: see SKILL.md)."
+  },
+  "peddy_duplicate_rel_min": {
+    "value": 0.75,
+    "source": "peddy 0.4.8 peddy.py ped_check: sample_duplication_error = (ibs0 / n < 0.012) & (rel > 0.75)."
+  },
+  "sex_par_regions": {
+    "value": [[10000, 2781479], [154931044, 156030895]],
+    "source": "peddy 0.4.8 peddy.py sex_check default pars ('X:10000-2781479', 'X:154931044-156030895'; 'these PARs work for GRCh37 and GRCh38'). A chrX record whose 0-based start lies in one of them is skipped, as in peddy."
+  },
+  "sex_het_ratio_male_max": {
+    "value": 0.6,
+    "source": "peddy 0.4.8 peddy.py sex_check: cutoff=0.6; predicted male when het / hom_alt is below it, female otherwise."
+  },
+  "sex_min_depth": {
+    "value": 7,
+    "source": "peddy 0.4.8 peddy.py sex_check: min_depth=7 (FORMAT DP; when no sample of a record has a depth, every sample counts)."
+  },
+  "sex_min_call_rate": {
+    "value": 0.5,
+    "source": "peddy 0.4.8 peddy.py sex_check: 'if variant.call_rate < 0.5: continue'."
+  },
+  "sex_min_aaf": {
+    "value": 0.01,
+    "source": "peddy 0.4.8 peddy.py sex_check: 'if variant.aaf < 0.01: continue' (alternate allele frequency over the VCF's samples)."
+  },
+  "sex_max_sites": {
+    "value": 10000,
+    "source": "peddy 0.4.8 peddy.py sex_check: n_sites=10000, 'stop after sampling this many sites in the X chromosome'."
+  },
+  "estimate_min_sites": {
+    "value": 100,
+    "source": "project prior. A VCF estimate (sex, pair, Mendelian errors) needs at least this many informative sites; with fewer it is not_assessed. peddy itself predicts 'male' for a sample with no chrX site (het_ratio 0 / 1), which this guard prevents. The step 0.5 test data give 303 to 355 sites per pair and 337 per trio."
+  },
+  "duplicate_ibs2_min": {
+    "value": 0.95,
+    "source": "project prior. A pair whose genotypes agree (IBS2) at this share of the VCF's informative sites or more is flagged as one person twice. Parent-child pairs of the step 0.5 data agree at 0.55 to 0.62 of sites."
+  },
+  "mendelian_error_rate_max": {
+    "value": 0.05,
+    "source": "project prior. The VCF estimate of a child's Mendelian error rate passes at or below this. On the step 0.5 data the true trio gives 4 errors in 337 sites (0.012) and the trio with the father and the child swapped gives 79 in 337 (0.234)."
+  }
+}

@@ -1,0 +1,4 @@
+sample_id,ped_sex,hom_ref_count,het_count,hom_alt_count,het_ratio,predicted_sex,error
+PROBAND,male,120,3,90,0.0333,male,False
+MOTHER,female,110,80,70,1.143,female,False
+FATHER,male,118,2,95,0.02105,male,False

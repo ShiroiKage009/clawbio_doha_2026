@@ -1,0 +1,4 @@
+sample_id,depth_outlier,het_count,het_ratio,idr_baf,mean_depth,median_depth,p10,p90,sampled_sites,call_rate
+PROBAND,False,277,0.5957,0.281,44.95,38,0.3534,0.6344,463,1
+MOTHER,False,267,0.5742,0.3094,42.73,37,0.3038,0.6132,464,1
+FATHER,True,215,0.4624,0.2857,47.77,41,0.3571,0.6429,465,1

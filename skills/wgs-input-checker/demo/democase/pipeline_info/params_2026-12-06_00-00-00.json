@@ -1,0 +1,10 @@
+{
+    "outdir": "results",
+    "genome": "GRCh38",
+    "mito_name": "chrM",
+    "analysis_type": "wgs",
+    "skip_tools": "germlinecnvcaller,ngsbits,smncopynumbercaller",
+    "skip_subworkflows": null,
+    "variant_catalog": "synthetic_variant_catalog.json",
+    "fasta": "synthetic_reference.fasta"
+}

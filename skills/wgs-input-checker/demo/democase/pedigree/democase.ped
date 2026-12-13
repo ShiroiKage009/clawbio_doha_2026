@@ -1,0 +1,4 @@
+#family_id	sample_id	father	mother	sex	phenotype
+democase	PROBAND	FATHER	MOTHER	1	2
+democase	MOTHER	0	0	2	1
+democase	FATHER	0	0	1	1

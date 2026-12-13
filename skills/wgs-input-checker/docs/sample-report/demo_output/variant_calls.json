@@ -1,0 +1,280 @@
+{
+  "contract": "variant-calls/0.9",
+  "case_id": "democase",
+  "genome_build": "GRCh38",
+  "contig_style": "chr",
+  "reference": {
+    "name": "synthetic_reference.fasta",
+    "sha256": null
+  },
+  "proband_id": "PROBAND",
+  "pedigree": {
+    "path": "family.ped",
+    "sha256": "92f93c4c337e86fb438efe5a97394987bb3102bc04c0237759889e734695a888"
+  },
+  "files": [
+    {
+      "path": "calls/democase_mt_ranked_clinical.vcf.gz",
+      "sha256": "9ecf297254f9890073d5c3c75541e763cbb291e8cf2ffa8c095f59c872b3eb7a",
+      "variant_class": "mitochondrial",
+      "selection": "clinical",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "mutect2"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "FOUND_IN",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "AD",
+        "AF",
+        "DP"
+      ]
+    },
+    {
+      "path": "calls/democase_mt_ranked_research.vcf.gz",
+      "sha256": "0c5fe4540b53976876563b05573ba50648360b2082bbde62298764a264c7379a",
+      "variant_class": "mitochondrial",
+      "selection": "research",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "mutect2"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "FOUND_IN",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "AD",
+        "AF",
+        "DP"
+      ]
+    },
+    {
+      "path": "calls/democase_me_pli_clinical.vcf.gz",
+      "sha256": "b6f9c7b38050b72d629fb7a4a34b42c6d98c9a8c2a900c54784432a9cfa46e89",
+      "variant_class": "mobile_element",
+      "selection": "clinical",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "retroseq"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "SVTYPE",
+        "MEINFO",
+        "CSQ",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "GQ"
+      ]
+    },
+    {
+      "path": "calls/democase_me_pli_research.vcf.gz",
+      "sha256": "9f86060e0511038e9bcaafffeda710d99e27de27f47f17082febdd83ba1fc1b0",
+      "variant_class": "mobile_element",
+      "selection": "research",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "retroseq"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "SVTYPE",
+        "MEINFO",
+        "CSQ",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "GQ"
+      ]
+    },
+    {
+      "path": "calls/democase_repeat_expansion_stranger.vcf.gz",
+      "sha256": "ed64e3b958f851b9bee754ed63a05f575d5449bbedbbd9c0baa07ae7ecba929d",
+      "variant_class": "repeat_expansion",
+      "selection": null,
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "expansionhunter",
+        "stranger"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "END",
+        "REPID",
+        "RU",
+        "STR_STATUS",
+        "STR_NORMAL_MAX",
+        "STR_PATHOLOGIC_MIN",
+        "HGNCId",
+        "InheritanceMode",
+        "Disease",
+        "Source",
+        "SourceId",
+        "SourceDisplay"
+      ],
+      "format_fields": [
+        "REPCN"
+      ]
+    },
+    {
+      "path": "calls/democase_snv_ranked_clinical.vcf.gz",
+      "sha256": "b6478c0fc9f1a8b20e8529f78e7a09b181cb2fe78074a8a2ef833cb351805018",
+      "variant_class": "snv_indel",
+      "selection": "clinical",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [],
+      "normalised": true,
+      "info_fields": [
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "FOUND_IN",
+        "GNOMADAF",
+        "GNOMADAF_grpmax",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "AD",
+        "DP",
+        "GQ"
+      ]
+    },
+    {
+      "path": "calls/democase_snv_ranked_research.vcf.gz",
+      "sha256": "834b0e4492f69ef23923d8bb4055798a2ce089644aee63668adee909800f002d",
+      "variant_class": "snv_indel",
+      "selection": "research",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "deepvariant"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "FOUND_IN",
+        "GNOMADAF",
+        "GNOMADAF_grpmax",
+        "most_severe_pli"
+      ],
+      "format_fields": [
+        "AD",
+        "DP",
+        "GQ"
+      ]
+    },
+    {
+      "path": "calls/democase_sv_ranked_clinical.vcf.gz",
+      "sha256": "5b0ea756665c6e54b0c8959cb6556764794539785b302b08896c0f6baa8467ad",
+      "variant_class": "sv_cnv",
+      "selection": "clinical",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [],
+      "normalised": true,
+      "info_fields": [
+        "END",
+        "SVTYPE",
+        "SVLEN",
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "most_severe_pli",
+        "svdb_origin"
+      ],
+      "format_fields": [
+        "CN"
+      ]
+    },
+    {
+      "path": "calls/democase_sv_ranked_research.vcf.gz",
+      "sha256": "a04cf9cecfca802dfcb80e085520e358f8a32ea5839d55ebe43b3d7f61c9d4c3",
+      "variant_class": "sv_cnv",
+      "selection": "research",
+      "samples": [
+        "PROBAND",
+        "MOTHER",
+        "FATHER"
+      ],
+      "callers": [
+        "cnvnator",
+        "manta",
+        "tiddit"
+      ],
+      "normalised": true,
+      "info_fields": [
+        "END",
+        "SVTYPE",
+        "SVLEN",
+        "CSQ",
+        "RankScore",
+        "RankScoreMinMax",
+        "RankResult",
+        "GeneticModels",
+        "most_severe_pli",
+        "svdb_origin"
+      ],
+      "format_fields": [
+        "CN"
+      ]
+    }
+  ],
+  "producer": {
+    "skill": "wgs-input-checker",
+    "version": "0.1.0"
+  }
+}

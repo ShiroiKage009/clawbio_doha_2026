@@ -1,0 +1,4 @@
+sample_a,sample_b,rel,hets_a,hets_b,shared_hets,ibs0,ibs2,n,pedigree_parents,pedigree_relatedness,predicted_parents,parent_error,sample_duplication_error,rel_difference
+PROBAND,MOTHER,0.5123,272,266,209,0,363,482,True,0.5,True,False,False,-0.0123
+PROBAND,FATHER,0.4870,272,208,150,1,294,482,True,0.5,True,False,False,0.013
+MOTHER,FATHER,0.0102,266,208,125,38,223,482,False,0,False,False,False,-0.0102

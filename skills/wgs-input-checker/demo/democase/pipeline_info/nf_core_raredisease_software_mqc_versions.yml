@@ -1,0 +1,18 @@
+EXPANSIONHUNTER:
+  bgzip: 1.22.1
+  expansionhunter: 5.0.0
+GATK4_CALCULATECONTAMINATION:
+  gatk4: 4.6.2.0
+MITOSALT:
+  mitosalt: 1.1.1
+MOSDEPTH:
+  mosdepth: 0.3.11
+MT_DELETION:
+  mitodel: 1.0
+  samtools: 1.23
+STRANGER:
+  stranger: 0.10.0
+  tabix: 1.23
+Workflow:
+    nf-core/raredisease: v4.0.0-g4846681
+    Nextflow: 26.10.7
