@@ -1,0 +1,7 @@
+ctd	author_celltype	cl_id	cl_name
+SyntheticAtlasOne	Synthetic_cells_A	CL:9999999	synthetic cell type A
+SyntheticAtlasOne	Synthetic_cells_B	CL:9999998	synthetic cell type B
+SyntheticAtlasOne	Synthetic_cells_C	CL:9999997	synthetic cell type C
+SyntheticAtlasOne	Synthetic_cells_D	CL:9999996	synthetic cell type D
+SyntheticAtlasTwo	Synthetic_cell_A	CL:9999999	synthetic cell type A
+SyntheticAtlasTwo	Synthetic_cell_B	CL:9999998	synthetic cell type B

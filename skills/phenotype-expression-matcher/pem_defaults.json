@@ -1,0 +1,94 @@
+{
+  "_about": "Tunables of phenotype-expression-matcher. Override any value with --config <file.json>, which holds {\"name\": value}. Each entry gives its value and its source; 'project prior' marks a choice of this project with no published source. No contract holds any of these numbers: the report and result.json record the values a run applied. The derivation of an evidence value is in SKILL.md, 'Algorithm / Methodology'.",
+  "demo_retrieved": {
+    "value": "2026-12-06",
+    "source": "Date written as 'retrieved' on the case-file sources of the demo, so that two demo runs write the same bytes. Not used outside --demo."
+  },
+  "refs_dir": {
+    "value": "/data/refs/phenotype-expression-matcher",
+    "source": "project prior: the reference area of this project's machine layout (PLAN.md 10.10). The folder a bundle built by pem_prepare_refs.py is expected in when --refs is not given."
+  },
+  "refs_manifest": {
+    "value": "pem_refs.json",
+    "source": "Name of the manifest pem_prepare_refs.py writes into a bundle (layout pem-refs/1)."
+  },
+  "link_columns": {
+    "value": ["ctd", "model_id", "hpo_id", "CellType", "term", "estimate", "std.error", "statistic", "p", "model_p", "model_q", "model_estimate", "model_statistic", "q", "annotLevel", "fold_change"],
+    "source": "Column line of phenomix_results.tsv.gz, asset of release v0.1.10 of github.com/neurogenomics/MSTExplorer (sha256 f9c0deaf2c82c8a6ffdbf5993908606daec9b8e1effb07aedb7f11fb0c038a13, 2,206,994 data rows), read 2026-12-06. The file is comma-separated despite its name. MSTExplorer::load_example_results (R/load_example_results.R at commit a2560ebab468364f07be518c75eb23a62df84f4d) downloads this asset, and Schilder 2026 (https://doi.org/10.1186/s13073-026-01692-0) names that function as the way to load 'all summary statistics'."
+  },
+  "link_q_column": {
+    "value": "q",
+    "source": "The column whose values below 0.05 number 46,514 in the file above, the count of significant phenotype-cell type relationships Schilder 2026 reports ('>46,514'); 9,575 of its 11,028 phenotypes have such a row, as the paper states ('9,575/11,028 (86.7%)'). Counted on the real file on 2026-12-06; VALIDATION.md repeats the count."
+  },
+  "link_q_max": {
+    "value": 0.05,
+    "source": "Schilder 2026, Methods: Benjamini-Hochberg FDR applied 'across all results at once'; Results: 'significant-only results at FDR < 0.05'. A row is a link when q is strictly below this."
+  },
+  "celltype_prefixes": {
+    "value": ["Adult", "Fetus", "HESC"],
+    "source": "MSTExplorer R/map_celltype.R at commit a2560ebab468364f07be518c75eb23a62df84f4d, read 2026-12-06: rm_prefixes=c(\"Adult\",\"Fetus\",\"HESC\"), removed once at the start of CellType, ignoring case, before the name is looked up with its atlas (ctd) in the celltype_maps data frame."
+  },
+  "min_cells_per_celltype": {
+    "value": 20,
+    "source": "project prior, not calibrated. A cell type of a slice is a unit for a gene only with at least this many cells whose dataset measured the gene. The same number as MIN_CELLS_FOR_TAU of this repository's celltype-specificity-profiler skill, which attributes it to Zhang et al. 2026; that paper was not read for this skill."
+  },
+  "min_detection_fraction": {
+    "value": 0.1,
+    "source": "project prior, not calibrated. Detection floor of the cell-type route: the gene has a count above zero in at least this share of the best linked cell type's measured cells. A slice holds raw counts without the cells' total counts, so the share of cells with a count is the measure (SKILL.md, Algorithm)."
+  },
+  "tissue_expressed_min_tpm": {
+    "value": 1,
+    "source": "Human Protein Atlas version 24, 'The human tissue specific proteome' (https://v24.proteinatlas.org/humanproteome/tissue/tissue+specific, read 2026-12-06): genes are counted as detected at 'detectable levels (nTPM≥1)'. Applied here to the median TPM of the tissue table, which is not HPA's normalised TPM: the transfer is a project prior."
+  },
+  "blood_expressed_min_tpm": {
+    "value": 1,
+    "source": "The same detection level (HPA version 24, 'nTPM≥1'), applied to the whole-blood column of the tissue table for blood_expression.tsv: 'expressed' at or above it. The contract leaves the cut-off to the writer (contracts/README.md, blood-expression/1.0). Project prior as far as the transfer to GTEx TPM goes."
+  },
+  "blood_tissue_id": {
+    "value": "Whole_Blood",
+    "source": "tissueSiteDetailId of whole blood in the GTEx Portal API (https://gtexportal.org/api/v2/dataset/tissueSiteDetail?datasetId=gtex_v10, read 2026-12-06) and the name of its column in GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct."
+  },
+  "enrichment_fold": {
+    "value": 4,
+    "source": "Human Protein Atlas version 24, same page: 'Tissue enriched: At least four-fold higher mRNA level in a particular tissue/cell type compared to any other tissues/cell types.'; 'Group enriched: At least four-fold higher average mRNA level in a group of 2-5 tissues or 2-10 cell types compared to any other tissues/cell types.'; 'Tissue enhanced: At least four-fold higher mRNA level in a particular tissue/cell type compared to the average level in all other tissues/cell types.' The skill applies the fold to the best phenotype-linked unit against the units no phenotype is linked to; that adaptation to a phenotype-defined group, and its use on shares of cells with a count, are project priors."
+  },
+  "min_background": {
+    "value": 3,
+    "source": "project prior, not calibrated. Fewest measured units outside the linked ones (cell types of a slice, or tissues of the table) before a gene can be called enriched or enhanced; below it the route is not assessable."
+  },
+  "values": {
+    "value": {
+      "celltype_expression": {"enriched": 1.0, "enhanced": 0.5},
+      "anatomy_expression": {"enriched": 0.5, "enhanced": 0.25}
+    },
+    "source": "project prior, not calibrated (PLAN.md 7.1: 'Which line gets which tier is this project's starting prior'). PLAN.md 7.2 defines full support (+1) of the line as 'Gene expressed and enriched in phenotype-linked cell types', which is the cell-type route's 'enriched'. 'Enhanced' counts half. The anatomy route answers a coarser question (bulk tissue, a link by ontology instead of a tested association), so it counts half of the cell-type route. Every value is 0 otherwise; none is negative (cap against: none)."
+  },
+  "tier": {
+    "value": "supporting",
+    "source": "PLAN.md 7.2, line 'Cell-type match': cap for Supporting, cap against None. Every row with a value above 0 carries this tier."
+  },
+  "anatomy_relations": {
+    "value": ["RO:0000052", "RO:0002314"],
+    "source": "Relations of the logical definitions in hp-base.obo, release v2025-05-06 (intersection_of: REL UBERON:...), counted 2026-12-06: RO:0000052 2,800 lines and RO:0002314 879 lines to an UBERON term; hp-full.obo of the same release names them 'characteristic of' (inheres in) and 'characteristic of part of' (inheres in part of). RO:0002503 ('towards', 179 lines) is left out as a project prior: it names what a quality is directed at, not where the abnormality is."
+  },
+  "anatomy_part_relations": {
+    "value": ["part_of"],
+    "source": "relationship: part_of lines of uberon-basic.obo, release v2026-11-05 (9,518 lines, counted 2026-12-06). A tissue belongs to an anatomy term when its own term is that term or lies under it by is_a or part_of."
+  },
+  "anatomy_max_climb": {
+    "value": 4,
+    "source": "project prior, not calibrated. Levels of HPO is_a parents tried when a term has no anatomy of its own that names a measured tissue. On hp-base.obo v2025-05-06 against the 52 GTEx v10 tissues with an UBERON term, 10,015 of 18,506 phenotypic abnormalities reach a tissue within four levels and 3,963 more only above (measured 2026-12-06, VALIDATION.md)."
+  },
+  "anatomy_max_tissue_share": {
+    "value": 0.3,
+    "source": "project prior, not calibrated. An anatomy term whose tissues are more than this share of the table's tissues with an anatomy term is passed over as unspecific (for example 'multicellular organism'). On the files above, 'nervous system' covers 15 of 52 tissues (0.29) and is kept."
+  },
+  "query_background_celltypes": {
+    "value": 6,
+    "source": "project prior. atlas_query.json lists the cell types linked to the observed phenotypes and up to this many cell types of the table that are linked to none of them, in order of identifier, so that a slice fetched from it has units to compare with. Which ones is arbitrary: replace them freely."
+  },
+  "query_organism": {
+    "value": "Homo sapiens",
+    "source": "The organism the candidates are from; written into atlas_query.json, the query layout cellxgene-census-fetch reads (its SKILL.md, 'Input Formats')."
+  }
+}

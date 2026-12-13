@@ -8,7 +8,7 @@
   "x-format": "ped",
   "x-file": "family.ped",
   "x-written-by": [
-    "nfcore-raredisease-wrapper",
+    "wgs-input-checker",
     "synthetic-case-builder",
     "user"
   ],

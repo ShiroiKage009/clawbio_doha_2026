@@ -15,10 +15,10 @@ index 89bb7d6f..471e9b09 100644
  brief.md
  
 diff --git a/clawbio/cli.py b/clawbio/cli.py
-index 2d9d5aec..6d2f2c61 100644
+index 2d9d5aec..8a530ca2 100644
 --- a/clawbio/cli.py
 +++ b/clawbio/cli.py
-@@ -1350,6 +1350,72 @@ SKILLS = {
+@@ -1350,6 +1350,80 @@ SKILLS = {
          "extra_path_flags": {"--reference", "--columns"},
          "accepts_genotypes": False,
      },
@@ -88,11 +88,19 @@ index 2d9d5aec..6d2f2c61 100644
 +        "extra_path_flags": {"--recorded", "--config"},
 +        "accepts_genotypes": False,
 +    },
++    "expression-match": {
++        "script": SKILLS_DIR / "phenotype-expression-matcher" / "phenotype_expression_matcher.py",
++        "demo_args": ["--demo"],
++        "description": "Phenotype expression matcher: evidence rows for candidate genes expressed in the cell types or tissues tied to the proband's HPO terms, plus a whole-blood expression table",
++        "allowed_extra_flags": {"--candidates", "--hpo-terms", "--phenopacket", "--atlas", "--refs", "--config", "--retrieved"},
++        "extra_path_flags": {"--candidates", "--hpo-terms", "--phenopacket", "--atlas", "--refs", "--config"},
++        "accepts_genotypes": False,
++    },
  }
  
  
 diff --git a/docs/data-handling.md b/docs/data-handling.md
-index f7b33d5b..3d59f7c6 100644
+index f7b33d5b..c1eeb57c 100644
 --- a/docs/data-handling.md
 +++ b/docs/data-handling.md
 @@ -70,6 +70,7 @@ air-gapped deployment must exclude them or supply its own annotation source.
@@ -115,11 +123,19 @@ index f7b33d5b..3d59f7c6 100644
  | `lit-synthesizer` | eutils.ncbi.nlm.nih.gov, api.biorxiv.org | Your free-text literature query. | none |
  | `pubmed-summariser` | eutils.ncbi.nlm.nih.gov; with `--summary-method llm`, api.openai.com or localhost:11434 by default, or the configured provider endpoint | Your free-text query goes to PubMed. LLM mode additionally sends each retrieved public article's title and complete abstract to the selected provider. Default `first-sentence` mode makes no LLM requests. | PubMed and local Ollama: none. OpenAI: `OPENAI_API_KEY` (or `LLM_API_KEY`). |
  | `article-data-fetcher` | eutils, pmc, ftp and edata at ncbi.nlm.nih.gov, api.crossref.org, api.datacite.org, api.figshare.com, datadryad.org, www.ebi.ac.uk | Article identifiers (PMID, PMCID, DOI). | none |
+@@ -120,6 +123,7 @@ cache them locally where noted.
+ | `ena-fetch` | www.ebi.ac.uk (ENA Portal + Browser), ftp.sra.ebi.ac.uk | The accession or Portal query you typed. `--command download` fetches FASTQ or submitted files. `--command download-script` only writes a script; `--run`/`--submit` execute it and are off by default. | none |
+ | `geo-fetch` | eutils.ncbi.nlm.nih.gov, www.ncbi.nlm.nih.gov (GEO accession pages), ftp.ncbi.nlm.nih.gov, www.ebi.ac.uk (ENA Portal) | The accession or search phrase you typed. GEO series are resolved to their SRA project and then to ENA for FASTQ links; `samplesheet`, `runtable` and `metadata-table` also read GEO's accession pages on www.ncbi.nlm.nih.gov. `--command download` fetches series matrix / SOFT / MINiML / supplementary files. | `NCBI_EMAIL`, `NCBI_API_KEY` — read from the environment but **only sent with `--use-ncbi-credentials`**; presence of the variable is not consent |
+ | `pride-fetch` | www.ebi.ac.uk (PRIDE API), ftp.pride.ebi.ac.uk | The accession or keyword you typed. `--command download` fetches project files, and a submitter SDRF is read from the FTP host. `--command download-script` only writes a script. | none |
++| `phenotype-expression-matcher` | github.com and its release-asset host, raw.githubusercontent.com, storage.googleapis.com, gtexportal.org | Only `pem_prepare_refs.py`, run once to build the reference bundle, downloads: the HPO-to-cell-type table and its cell-type name map (MSTExplorer), `hp-base.obo`, `uberon-basic.obo`, the GTEx v10 gene median TPM table and the GTEx tissue list. A run of the skill, and `--demo`, make no call: candidates, phenotypes and atlas slices are read from local files. The skill's own validation script (`validation/pem_level2.py --blood-api`) sends gene identifiers drawn from the public tissue table to the GTEx Portal API, never a candidate of yours. | none |
+ | `nfcore-rnaseq-wrapper`, `nfcore-sarek-wrapper`, `nfcore-scrnaseq-wrapper` | nf-co.re, github.com, and the container registries the pipeline declares | Nextflow pulls the pinned pipeline and its containers. Your samples stay in the local work directory. Set `NXF_OFFLINE=true` with pre-pulled assets to forbid all of it. | none (Sentieon licence variables for that sarek path only) |
+ 
+ ### Allowlisting for the public-archive skills
 diff --git a/pyproject.toml b/pyproject.toml
-index 6caf74ea..3736b0b6 100644
+index 6caf74ea..90d1fec1 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -78,6 +78,34 @@ otlp = [
+@@ -78,6 +78,41 @@ otlp = [
  # Declared here so `uv sync --all-extras` in CI can run their test suites;
  # each SKILL.md already documents pysam>=0.22 for local installs (#406).
  region-fetch = ["pysam>=0.22"]
@@ -151,10 +167,17 @@ index 6caf74ea..3736b0b6 100644
 +    "cellxgene-census>=1.17.0,<1.18 ; python_version < '3.13'",
 +    "tiledbsoma>=1.15.3,<2.3 ; python_version < '3.13'",
 +]
++# skills/phenotype-expression-matcher validates its inputs and every row it writes against
++# its own contract schema copies at run time (PLAN.md 5.1); it reads atlas slices with
++# anndata, which is in the core list. rdata is needed only by pem_prepare_refs.py, to read
++# the cell-type name map of the HPO-to-cell-type table from its R data file
++# (data/celltype_maps.rda of neurogenomics/MSTExplorer); 1.1.0 read it on 2026-12-06.
++# reportlab renders only the release sample report in docs/sample-report/ (PLAN.md 11.3 item 10).
++phenotype-expression-matcher = ["jsonschema>=4.26.0", "rdata>=1.1.0", "reportlab>=5.1.0,<6"]
  # Light imaging dependencies for skills/cell-detection, so `uv sync --all-extras`
  # can run its tests: 76 of its 80 tests need only these. cellpose itself is
  # deliberately absent, because torch's default Linux wheels pull the CUDA
-@@ -92,6 +120,9 @@ labstep = ["labstep>=3.0"]
+@@ -92,6 +127,9 @@ labstep = ["labstep>=3.0"]
  galaxy-bridge = ["bioblend>=1.2"]
  affinity-proteomics = ["statsmodels>=0.14"]
  drug-repurposing-screen = ["pyarrow>=26.0.1"]
@@ -164,7 +187,7 @@ index 6caf74ea..3736b0b6 100644
  # Scanpy/Leiden for skills/spatial-transcriptomics. Squidpy is not on this
  # extra: 1.4–1.6 all pull spatialdata + dask + s3fs into `uv sync --all-extras`
  # for every CI job. Spatial statistics (Moran's I, neighbourhood enrichment,
-@@ -159,6 +190,7 @@ dev = [
+@@ -159,6 +197,7 @@ dev = [
      "pypdf>=7.1.1,<8",
      "inline-snapshot>=0.37.0",
      "pytest-xdist>=3.8.0",
@@ -172,8 +195,23 @@ index 6caf74ea..3736b0b6 100644
  ]
  
  [tool.hatch.version]
+diff --git a/tests/agent_evals/agent_trace.py b/tests/agent_evals/agent_trace.py
+index 7707ae6b..f657611b 100644
+--- a/tests/agent_evals/agent_trace.py
++++ b/tests/agent_evals/agent_trace.py
+@@ -161,7 +161,9 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600) -> Trace:
+         raise RuntimeError(f"commit first; the agent runs on a clone of HEAD and would miss:\n{dirty}")
+     with tempfile.TemporaryDirectory() as tmp:
+         clone = Path(tmp) / "repo"
+-        subprocess.run(["git", "clone", "--quiet", "--local", str(REPO), str(clone)], check=True)
++        # A path clone hardlinks when it can and copies when not; `--local` dies instead,
++        # so a temp dir on another mount (here /data/scratch) failed with EXDEV.
++        subprocess.run(["git", "clone", "--quiet", str(REPO), str(clone)], check=True)
+         # Reuse the repo's venv; REPO is clean, so its editable clawbio matches the clone.
+         env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(REPO / ".venv"), "UV_NO_SYNC": "1"}
+         try:
 diff --git a/uv.lock b/uv.lock
-index 58495278..c3c24b8e 100644
+index 58495278..c8b9095d 100644
 --- a/uv.lock
 +++ b/uv.lock
 @@ -19,6 +19,24 @@ resolution-markers = [
@@ -296,7 +334,7 @@ index 58495278..c3c24b8e 100644
  just-prs = [
      { name = "fastmcp" },
      { name = "typer" },
-@@ -678,6 +751,9 @@ just-prs = [
+@@ -678,9 +751,17 @@ just-prs = [
  labstep = [
      { name = "labstep" },
  ]
@@ -306,7 +344,15 @@ index 58495278..c3c24b8e 100644
  otlp = [
      { name = "opentelemetry-exporter-otlp-proto-http" },
  ]
-@@ -688,6 +764,9 @@ prs-abstain = [
++phenotype-expression-matcher = [
++    { name = "jsonschema" },
++    { name = "rdata" },
++    { name = "reportlab" },
++]
+ prs-abstain = [
+     { name = "pillow" },
+     { name = "reportlab" },
+@@ -688,6 +769,9 @@ prs-abstain = [
  region-fetch = [
      { name = "pysam" },
  ]
@@ -316,7 +362,7 @@ index 58495278..c3c24b8e 100644
  scrna = [
      { name = "celltypist" },
      { name = "scanpy", extra = ["scrublet"] },
-@@ -696,11 +775,16 @@ spatial = [
+@@ -696,11 +780,16 @@ spatial = [
      { name = "leidenalg" },
      { name = "scanpy" },
  ]
@@ -333,7 +379,7 @@ index 58495278..c3c24b8e 100644
      { name = "pypdf" },
      { name = "pytest" },
      { name = "pytest-xdist" },
-@@ -713,10 +797,18 @@ requires-dist = [
+@@ -713,10 +802,19 @@ requires-dist = [
      { name = "bioblend", marker = "extra == 'galaxy-bridge'", specifier = ">=1.2" },
      { name = "biopython", specifier = ">=1.88" },
      { name = "celltypist", marker = "extra == 'scrna'", specifier = ">=1.7" },
@@ -347,22 +393,25 @@ index 58495278..c3c24b8e 100644
 +    { name = "jsonschema", marker = "extra == 'gene-knowledge-lookup'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'hpo-extractor'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'monogenic-evidence-integrator'", specifier = ">=4.26.0" },
++    { name = "jsonschema", marker = "extra == 'phenotype-expression-matcher'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'rna-evidence-linker'", specifier = ">=4.26.0" },
 +    { name = "jsonschema", marker = "extra == 'synthetic-case-builder'", specifier = ">=4.26.0" },
      { name = "labstep", marker = "extra == 'labstep'", specifier = ">=3.0" },
      { name = "leidenalg", marker = "extra == 'spatial'", specifier = ">=0.10" },
      { name = "matplotlib", specifier = ">=3.11.2" },
-@@ -731,7 +823,9 @@ requires-dist = [
+@@ -731,7 +829,11 @@ requires-dist = [
      { name = "pydeseq2", specifier = ">=0.6.0" },
      { name = "pysam", marker = "extra == 'region-fetch'", specifier = ">=0.22" },
      { name = "pyyaml", specifier = ">=6.0.4" },
++    { name = "rdata", marker = "extra == 'phenotype-expression-matcher'", specifier = ">=1.1.0" },
 +    { name = "reportlab", marker = "extra == 'exomiser-prioritizer'", specifier = ">=5.1.0,<6" },
++    { name = "reportlab", marker = "extra == 'phenotype-expression-matcher'", specifier = ">=5.1.0,<6" },
      { name = "reportlab", marker = "extra == 'prs-abstain'", specifier = ">=5.1.0,<6" },
 +    { name = "reportlab", marker = "extra == 'synthetic-case-builder'", specifier = ">=5.1.0,<6" },
      { name = "rocrate", specifier = ">=0.16.0" },
      { name = "scanpy", marker = "extra == 'spatial'", specifier = ">=1.12.6" },
      { name = "scanpy", extras = ["scrublet"], marker = "extra == 'scrna'" },
-@@ -742,14 +836,16 @@ requires-dist = [
+@@ -742,14 +844,16 @@ requires-dist = [
      { name = "statsmodels", marker = "extra == 'affinity-proteomics'", specifier = ">=0.14" },
      { name = "sushie", marker = "extra == 'fine-mapping'", specifier = ">=0.20,<0.21" },
      { name = "tifffile", marker = "extra == 'cell-detection'", specifier = ">=2026.11.16" },
@@ -370,7 +419,7 @@ index 58495278..c3c24b8e 100644
      { name = "typer", marker = "extra == 'just-prs'", specifier = ">=0.29.2,<1" },
  ]
 -provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "drug-repurposing-screen", "fine-mapping", "galaxy-bridge", "just-prs", "labstep", "otlp", "prs-abstain", "region-fetch", "scrna", "spatial"]
-+provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "cellxgene-census-fetch", "data-extractor", "drug-repurposing-screen", "exomiser-prioritizer", "fine-mapping", "galaxy-bridge", "gene-knowledge-lookup", "hpo-extractor", "just-prs", "labstep", "monogenic-evidence-integrator", "otlp", "prs-abstain", "region-fetch", "rna-evidence-linker", "scrna", "spatial", "synthetic-case-builder"]
++provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "cellxgene-census-fetch", "data-extractor", "drug-repurposing-screen", "exomiser-prioritizer", "fine-mapping", "galaxy-bridge", "gene-knowledge-lookup", "hpo-extractor", "just-prs", "labstep", "monogenic-evidence-integrator", "otlp", "phenotype-expression-matcher", "prs-abstain", "region-fetch", "rna-evidence-linker", "scrna", "spatial", "synthetic-case-builder"]
  
  [package.metadata.requires-dev]
  dev = [
@@ -380,7 +429,7 @@ index 58495278..c3c24b8e 100644
      { name = "pypdf", specifier = ">=7.1.1,<8" },
      { name = "pytest", specifier = ">=9.2.0" },
      { name = "pytest-xdist", specifier = ">=3.8.0" },
-@@ -1462,6 +1558,15 @@ wheels = [
+@@ -1462,6 +1566,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/9a/9a/e35b4a917281c0b8419d4207f4334c8e8c5dbf4f3f5f9ada73958d937dcc/frozenlist-1.8.0-py3-none-any.whl", hash = "sha256:0c18a16eab41e82c295618a77502e17b195883241c563b00f0aa5106fc4eaa0d", size = 13409, upload-time = "2025-10-06T05:38:16.721Z" },
  ]
  
@@ -396,7 +445,7 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "genoio"
  version = "0.2.0"
-@@ -2143,6 +2248,15 @@ wheels = [
+@@ -2143,6 +2256,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/78/f7/18a1afcd64f35314b68c1f23afcd9994d0bc13e65cc77517afff4e83986d/jiter-0.16.0-graalpy312-graalpy250_312_native-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:64d613743df53199b1aa256a7d328340da6d7078aac7705a7db9d7a791e9cfd2", size = 343885, upload-time = "2026-06-29T13:05:12.087Z" },
  ]
  
@@ -412,7 +461,7 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "joblib"
  version = "1.5.3"
-@@ -3592,6 +3706,15 @@ wheels = [
+@@ -3592,6 +3714,15 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/df/bf/8e29b47c61fc961e92e96db129d5dc7b716c2091dfe05359e70f20d712b9/pyarrow-26.0.1-cp315-cp315t-win_amd64.whl", hash = "sha256:55b1d871f21c8ed249c93f7375a35c35aa9b7b3af6896405cb8a6b67ad9bc7f9", size = 29909417, upload-time = "2026-11-03T10:54:09.613Z" },
  ]
  
@@ -428,7 +477,29 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "pyasn1"
  version = "0.6.3"
-@@ -4223,6 +4346,20 @@ wheels = [
+@@ -4022,6 +4153,21 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/0d/22/468d36762a0c650cf2295052998eb1d419053335ea9ff48a043f5ae4d578/pyyaml-6.0.4-cp315-cp315t-win_arm64.whl", hash = "sha256:d276f23e2371deb5ee68dd252cc9c2402b806b54d8d2cc7efbb6c34c3a78d886", size = 156942, upload-time = "2026-11-20T23:37:03.209Z" },
+ ]
+ 
++[[package]]
++name = "rdata"
++version = "1.1.0"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "numpy" },
++    { name = "pandas" },
++    { name = "typing-extensions" },
++    { name = "xarray" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/c3/6f/4bf8fc3981569b0fb32815db86aef880b233305353a48d2c1770a29fe9cb/rdata-1.1.0.tar.gz", hash = "sha256:37c8b19e8be82d7d7acb36c6623bfeb7ab1d95d9380ec00a6c063f88b1f50e3a", size = 106564, upload-time = "2026-06-11T18:45:40.187Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/29/ef/acc15553b522a3710837520a76556958d533753d27e5ead18a8600159398/rdata-1.1.0-py3-none-any.whl", hash = "sha256:12efb7597725d6db6cc78d84eb522a9634008f8fce1c2733b7fd42b9013bc41f", size = 287685, upload-time = "2026-06-11T18:45:38.837Z" },
++]
++
+ [[package]]
+ name = "referencing"
+ version = "0.37.0"
+@@ -4223,6 +4369,20 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
  ]
  
@@ -449,7 +520,7 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "scanpy"
  version = "1.12.6"
-@@ -4528,6 +4665,71 @@ wheels = [
+@@ -4528,6 +4688,71 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/9d/76/f789f7a86709c6b087c5a2f52f911838cad707cc613162401badc665acfe/setuptools-82.0.1-py3-none-any.whl", hash = "sha256:a59e362652f08dcd477c78bb6e7bd9d80a7995bc73ce773050228a348ce2e5bb", size = 1006223, upload-time = "2026-03-09T12:47:15.026Z" },
  ]
  
@@ -521,7 +592,7 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "shellingham"
  version = "1.5.4"
-@@ -4577,6 +4779,26 @@ wheels = [
+@@ -4577,6 +4802,26 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl", hash = "sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2", size = 10235, upload-time = "2024-02-25T23:20:01.196Z" },
  ]
  
@@ -548,7 +619,7 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "sortedcontainers"
  version = "2.4.0"
-@@ -4748,6 +4970,34 @@ wheels = [
+@@ -4748,6 +4993,34 @@ wheels = [
      { url = "https://files.pythonhosted.org/packages/cf/3a/483491be6f7eb070d1c22b1182bbbc0243e85bf5903fafe3f80b6aeb3dba/tifffile-2026.11.16-py3-none-any.whl", hash = "sha256:d2103c2537f185868f0a880eceba590b316aa1981bd76d91028e5f2eb0e1a6e6", size = 279737, upload-time = "2026-11-17T03:35:18.375Z" },
  ]
  
@@ -583,3 +654,24 @@ index 58495278..c3c24b8e 100644
  [[package]]
  name = "tinydb"
  version = "4.9.0"
+@@ -5168,6 +5441,20 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/1a/c7/8528ac2dfa2c1e6708f647df7ae144ead13f0a31146f43c7264b4942bf12/wrapt-2.1.2-py3-none-any.whl", hash = "sha256:b8fd6fa2b2c4e7621808f8c62e8317f4aae56e59721ad933bac5239d913cf0e8", size = 43993, upload-time = "2026-03-06T02:53:12.905Z" },
+ ]
+ 
++[[package]]
++name = "xarray"
++version = "2026.12.0"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "numpy" },
++    { name = "packaging" },
++    { name = "pandas" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/a2/b7/ab70e74ea8f2f54e3234b0cd55da6d08c7a9fc631bca6af16dd4650819b1/xarray-2026.12.0.tar.gz", hash = "sha256:1daa1b3e66faf64499048192d11c5e636e76c20ffa396ff25d9cad93232a3e89", size = 3289150, upload-time = "2026-12-03T09:11:46.294Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/c9/86/7b319474e87a4bfc5446363b6195b9177404d18c60e8cec036c99339f3d6/xarray-2026.12.0-py3-none-any.whl", hash = "sha256:3fd23e27b7eb5d61d49db8fd6aa533338b97432984969ca39df2c2af9f18e78d", size = 1537359, upload-time = "2026-12-03T09:11:44.439Z" },
++]
++
+ [[package]]
+ name = "xattr"
+ version = "1.3.0"

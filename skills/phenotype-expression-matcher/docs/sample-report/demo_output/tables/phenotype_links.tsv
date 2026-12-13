@@ -1,0 +1,4 @@
+case_id	hpo_id	hpo_label	table_state	cell_types	cell_types_in_slices	anatomy_status	anatomy_level	anatomy_via	tissues
+CASE001	HP:0000486	Strabismus	not_in_table			linked	1	HP:0000478|UBERON:9999993	Synthetic_Tissue_C
+CASE001	HP:0001159	Syndactyly	linked	CL:9999999	CL:9999999	too_general	1		
+CASE001	HP:0001363	Craniosynostosis	tested_no_link			linked	0	HP:0001363|UBERON:9999999	Synthetic_Tissue_A;Synthetic_Tissue_B

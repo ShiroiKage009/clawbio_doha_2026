@@ -9,7 +9,7 @@
       "file": "case.yaml",
       "schema": "schemas/case.schema.json",
       "schema_sha256": "46bb1d0a82ae594489bba4c45ee88eee3006d797582d084d07314fff55a93ee6",
-      "schema_fingerprint": "ab0c4d9d7e554f9d1c87f009935a22cd270ecc6b12f6abe367626522553a8e89",
+      "schema_fingerprint": "7d8743f0aaa5b02833ff571a9f82a986dd8e57afd939f5018c72d121d8cf9b8e",
       "rules": [
         "_check_case"
       ],
@@ -31,7 +31,7 @@
       "file": "phenopacket.json",
       "schema": "schemas/phenopacket.schema.json",
       "schema_sha256": "c0577d55c37b959ed377bd29e3d662ca6bdd1ba00f68d76c35c46e41513c59b5",
-      "schema_fingerprint": "dc1133f59c085cd876288935b32aa866f08f029159f59128b4731e2440e71a44",
+      "schema_fingerprint": "7c890b0bdf69b119ceb115452291aa66d482a04ba282a92935fb97d9995b12eb",
       "rules": [],
       "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "example": "examples/phenopacket.json",
@@ -55,7 +55,7 @@
       "file": "hpo_terms.tsv",
       "schema": "schemas/hpo-terms.schema.json",
       "schema_sha256": "112316491b06b35945f78b9efbf775f6ad9937d0f4920a8d78cc86f0f8f572e3",
-      "schema_fingerprint": "1826a5d9376148a9fb454f0e418287754ddf9f95cc928f8fcd86eceef3e18be2",
+      "schema_fingerprint": "0d55a6dada3be256765445be5182f310c872179592ac3144a6021abb2abad0eb",
       "rules": [
         "_check_hpo_terms",
         "check_hpo_quotes"
@@ -79,13 +79,13 @@
     {
       "name": "variant-calls",
       "version": "0.9",
-      "patch": 0,
+      "patch": 1,
       "status": "provisional",
       "format": "json",
       "file": "variant_calls.json",
       "schema": "schemas/variant-calls.schema.json",
-      "schema_sha256": "f193ae023519dba5325089cbc9969e59de7ff17fa48c94efff4544b5f4ed556b",
-      "schema_fingerprint": "f88495604f8420a87fb64ccb6c6d677c62d7fca36e5e5d44ee5b00aefde06836",
+      "schema_sha256": "f619d3b827246e858ac333ddfaac5ebde96bcda6ee9d0313a11b55f62d3402a2",
+      "schema_fingerprint": "9acd22c5663447ba1a88c754d5ea711ff81575aeaaa73ef0f4f8aee4c97dc0c4",
       "rules": [
         "_PRIMARY_CONTIG",
         "_check_variant_calls",
@@ -95,7 +95,7 @@
       "rules_sha256": "f4a58eeef819aa5c88dfe32cf325ffecdce1e7c69cf4d66ec1e1f1d8eee5ac56",
       "example": "examples/variant_calls.json",
       "written_by": [
-        "nfcore-raredisease-wrapper",
+        "wgs-input-checker",
         "synthetic-case-builder"
       ],
       "read_by": [
@@ -109,18 +109,18 @@
     {
       "name": "pedigree",
       "version": "1.0",
-      "patch": 0,
+      "patch": 1,
       "status": "frozen",
       "format": "ped",
       "file": "family.ped",
       "schema": "schemas/pedigree.schema.json",
-      "schema_sha256": "38d6e1277a92cf078b7976aec2cbe51965a01d68c2972fefab59c9e69567aeca",
-      "schema_fingerprint": "46300ac767c05db1a8f399de59520e360f14812b63aa7f830e09e4a943076ddd",
+      "schema_sha256": "babca80f531ae66ed1ccc3084a3fb840a5b3973cc4c0425d9e24a8bb71e657e2",
+      "schema_fingerprint": "ae9808931313207deab2b1c4e33e10d08421a8538651d483d853d371bd1e8046",
       "rules": [],
       "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "example": "examples/family.ped",
       "written_by": [
-        "nfcore-raredisease-wrapper",
+        "wgs-input-checker",
         "synthetic-case-builder",
         "user"
       ],
@@ -131,13 +131,13 @@
     {
       "name": "qc",
       "version": "0.9",
-      "patch": 0,
+      "patch": 1,
       "status": "provisional",
       "format": "json",
       "file": "qc.json",
       "schema": "schemas/qc.schema.json",
-      "schema_sha256": "f2ccc434e897437f52726ce7b343b2b53fe5e68a56c18d9938c8474bdc98eddd",
-      "schema_fingerprint": "b4a831c513002fab825426a4778e7615e5c481f8f697581b57de0201b0afe9a6",
+      "schema_sha256": "8073fc70edb5009d43254a1fc21f39e1d9423a43257871aacc5fe1c176ccc637",
+      "schema_fingerprint": "609e59e07559a6e0c9367b56dd66ddcfbe472b080f1812e2effbe9303107a669",
       "rules": [
         "_QC_KINDS_PER_SAMPLE",
         "_check_qc",
@@ -146,7 +146,7 @@
       "rules_sha256": "9ece6b81cfbdf6e8a67ae77de170e5540affa5abd289cfdf6658a85abf0372a3",
       "example": "examples/qc.json",
       "written_by": [
-        "nfcore-raredisease-wrapper",
+        "wgs-input-checker",
         "synthetic-case-builder"
       ],
       "read_by": [
@@ -156,20 +156,20 @@
     {
       "name": "must-review",
       "version": "0.9",
-      "patch": 0,
+      "patch": 1,
       "status": "provisional",
       "format": "tsv",
       "file": "must_review.tsv",
       "schema": "schemas/must-review.schema.json",
-      "schema_sha256": "381cf515c318f6c40c313b51563f8d950aff368ce530130334bf298bc7f4e6db",
-      "schema_fingerprint": "b77af3aa56b1666f5ebf8c1af64ae1593e89e6ea99978f7483f6b959c0edbc64",
+      "schema_sha256": "e8266bba572f6de457fbf0ae06ae96adc6e1006fc0be667e9406e91f2a08cb97",
+      "schema_fingerprint": "e5ff59d45880eca1353909cbe5d218832aed1bcf8a6aeb19c23c62f5aff2e48f",
       "rules": [
         "_check_must_review"
       ],
       "rules_sha256": "9b664043bf5c71447f2831a3ca3012a8d395a74f62263c8e265617ab68c5707a",
       "example": "examples/must_review.tsv",
       "written_by": [
-        "nfcore-raredisease-wrapper",
+        "wgs-input-checker",
         "synthetic-case-builder"
       ],
       "read_by": [
@@ -185,7 +185,7 @@
       "file": "base_scores.tsv",
       "schema": "schemas/base-scores.schema.json",
       "schema_sha256": "f48cccc6608a5cce870875207d7396cbce9fd2a0564d2d24bb886c0928d75872",
-      "schema_fingerprint": "7e9b3c9d6cfb10cff1ce41e789283a9bb0170e6d33eeba45330ed3c70c71767b",
+      "schema_fingerprint": "616982c522895625c26a1bc2f4bc233159e8d839bdef078b7fa9c52ebdac4017",
       "rules": [
         "_check_base_scores",
         "variant_facts",
@@ -211,7 +211,7 @@
       "file": "candidates.tsv",
       "schema": "schemas/candidates.schema.json",
       "schema_sha256": "cf66c97b6743e364e35d339be4c1f0173fb4b56133e1df778b915dd2e06b6a3a",
-      "schema_fingerprint": "fc41f88e24196cf590dc6e9673853428b759000a886c6a302df96d192aee5a6f",
+      "schema_fingerprint": "78e8adb92558d281272d817901c4adfb1583c1fd1c5b91568fd97aaca68a7da2",
       "rules": [
         "_candidate_gene_ids",
         "check_splice_prediction",
@@ -241,7 +241,7 @@
       "file": "gene_facts.json",
       "schema": "schemas/gene-facts.schema.json",
       "schema_sha256": "de93b90104a95b77e93efb2fa6301076419ff9b6f3b752886c14be789856ef89",
-      "schema_fingerprint": "3bd7f3487006059acb420e150f02e52aa9e5bd14965b3d282cb603a9f07990ee",
+      "schema_fingerprint": "d4e3efa2e380f4efff68d60e921017a3f3422cce6b2b64e13f07ecf8a5da600f",
       "rules": [],
       "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "example": "examples/gene_facts.json",
@@ -261,7 +261,7 @@
       "file": "atlas_slice.json",
       "schema": "schemas/atlas-slice.schema.json",
       "schema_sha256": "992df1fbed83228672765a20533a91a3a8b727dda2efbf067a470202d6c73527",
-      "schema_fingerprint": "783dc7a584bf9ba4f53739b88168164d9071d68ac694b0a2646de7f08d1e0917",
+      "schema_fingerprint": "1e0626b6be0dfcb347439e9c2ffb257c173e7be3b0cc0b5e005538ec423151a2",
       "rules": [
         "check_atlas_slice",
         "_atlas_slice_support"
@@ -287,7 +287,7 @@
       "file": "blood_expression.tsv",
       "schema": "schemas/blood-expression.schema.json",
       "schema_sha256": "12dea57a60f3f7730929f219fd6c26bb8961b32f31654c01e09381b1eefc27bf",
-      "schema_fingerprint": "3914edf3d83ba6f273437f19ab5343ddc56054f543bf5dcf33d3a7b8903a9f27",
+      "schema_fingerprint": "ee6f7a0b33b16c54c65daca6197baaca319dae203854aa300866a8b9a1e42f1a",
       "rules": [],
       "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "example": "examples/blood_expression.tsv",
@@ -301,13 +301,13 @@
     {
       "name": "outliers",
       "version": "0.9",
-      "patch": 0,
+      "patch": 1,
       "status": "provisional",
       "format": "tsv",
       "file": "outliers.tsv",
       "schema": "schemas/outliers.schema.json",
-      "schema_sha256": "4c6a08cd516dd3608efb9f438d8debab21e78f5ae3c05eef79ab26360d0cc4d6",
-      "schema_fingerprint": "931aecdb9e57d87f51d98fb7cf21e9c24c35ef957a22777d44381e5970b25298",
+      "schema_sha256": "88b4303dfa51db31ba3f3baa2eebd56e4fc1ebe397b1706d0d1a8547c3e7999d",
+      "schema_fingerprint": "fce8f33c4b1fddf692c565c31e125dc55bfa76926103efe85e25e528c6db7c43",
       "rules": [
         "_check_outliers",
         "_OUTLIER_TAG_KIND",
@@ -319,7 +319,7 @@
       "rules_sha256": "299ee29c2eb0911a46c85d799e3869772d1a723865dfa2120f61a21cbba2acbd",
       "example": "examples/outliers.tsv",
       "written_by": [
-        "nfcore-drop-wrapper"
+        "rna-expression-outliers"
       ],
       "read_by": [
         "rna-evidence-linker"
@@ -334,7 +334,7 @@
       "file": "evidence.jsonl",
       "schema": "schemas/evidence-row.schema.json",
       "schema_sha256": "5cb49869cb04424f9a43a4479014ece6bf19e0cb59e1745438381b8ff391421e",
-      "schema_fingerprint": "c77053b6b356ae7f0dd30b198faca454abeb15447f34c5b2e97a4c43439e63c4",
+      "schema_fingerprint": "285595c26855a2cc73edd2a516741c9a2d8ae68c0fe4bbab5ccccb6c5fcf6b49",
       "rules": [
         "canonical_json",
         "_resolve_pointer",
@@ -363,7 +363,7 @@
       "file": "truth.json",
       "schema": "schemas/truth.schema.json",
       "schema_sha256": "69b61ba85ceb9d196f01b66b1eed06fce72c7139dd220793b229f48a7d9b11f9",
-      "schema_fingerprint": "b0e2df797d92759a0fc4e6c6ec9939812557b252ce38c1fa901d4271ad2a3dab",
+      "schema_fingerprint": "9c826f3291c535b71e475c99422aa63dae7a8f8c85201f483475b73599e6e7fd",
       "rules": [],
       "rules_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "example": "examples/truth.json",

@@ -1,0 +1,54 @@
+format-version: 1.2
+data-version: uberon/releases/synthetic-1/uberon-basic.owl
+remark: Synthetic file for the demo of phenotype-expression-matcher. No term below exists in Uberon.
+ontology: uberon/uberon-basic
+
+[Term]
+id: UBERON:9999990
+name: synthetic body
+
+[Term]
+id: UBERON:9999999
+name: synthetic organ one
+is_a: UBERON:9999990 ! synthetic body
+
+[Term]
+id: UBERON:9999991
+name: synthetic tissue A site
+is_a: UBERON:9999999 ! synthetic organ one
+
+[Term]
+id: UBERON:9999992
+name: synthetic tissue B site
+relationship: part_of UBERON:9999999 ! synthetic organ one
+
+[Term]
+id: UBERON:9999993
+name: synthetic tissue C site
+is_a: UBERON:9999990 ! synthetic body
+
+[Term]
+id: UBERON:9999994
+name: synthetic tissue D site
+is_a: UBERON:9999990 ! synthetic body
+
+[Term]
+id: UBERON:9999995
+name: synthetic tissue E site
+is_a: UBERON:9999990 ! synthetic body
+
+[Term]
+id: UBERON:9999996
+name: synthetic tissue F site
+is_a: UBERON:9999990 ! synthetic body
+
+[Term]
+id: UBERON:9999997
+name: synthetic blood
+is_a: UBERON:9999990 ! synthetic body
+
+[Typedef]
+id: part_of
+name: part of
+xref: BFO:0000050
+is_transitive: true

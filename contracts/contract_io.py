@@ -1572,8 +1572,13 @@ TOOLING = (
 )
 
 # Keys of a schema that say nothing about which files are valid. A change to one of these
-# alone is a patch: the copies skills carry still match by ``schema_fingerprint``.
-_NOT_NORMATIVE = ("title", "description", "$comment", "examples", "x-source", "x-provisional", "x-not-in-schema", "x-not-checked")
+# alone is a patch: the copies skills carry still match by ``schema_fingerprint``. The last
+# two name the skills that write and read the file. ``index.json`` is the authority for both
+# (``written_by``, ``read_by``), a schema repeats them for a reader who holds the schema alone,
+# and no rule reads them. A renamed writer or reader, the same skill under a new name, is a
+# patch. An added or dropped one changes no valid file and moves no fingerprint either, but it
+# is not a patch that passes unchecked: README, "Who writes and who reads".
+_NOT_NORMATIVE = ("title", "description", "$comment", "examples", "x-source", "x-provisional", "x-not-in-schema", "x-not-checked", "x-written-by", "x-read-by")
 # Keys whose value maps names (of columns, of definitions) to schemas; a name is never dropped.
 _NAME_MAPS = ("properties", "$defs", "patternProperties", "dependentSchemas", "dependentRequired")
 
@@ -1587,8 +1592,9 @@ def _normative(node: Any, names: bool = False) -> Any:
 
 
 def schema_fingerprint(schema: str | dict) -> str:
-    """SHA-256 of what a schema accepts: the schema without its descriptions, titles and
-    source notes, as canonical JSON. Two schemas with one fingerprint refuse the same files.
+    """SHA-256 of what a schema accepts: the schema without its descriptions, titles, source
+    notes and lists of writers and readers, as canonical JSON. Two schemas with one fingerprint
+    refuse the same files.
     The meaning of a field is in its description, so a change of meaning needs a version
     bump, which changes ``x-contract`` and with it the fingerprint."""
     return hashlib.sha256(canonical_json(_normative(_as_schema(schema))).encode("utf-8")).hexdigest()

@@ -8,7 +8,7 @@
   "x-format": "json",
   "x-file": "variant_calls.json",
   "x-written-by": [
-    "nfcore-raredisease-wrapper",
+    "wgs-input-checker",
     "synthetic-case-builder"
   ],
   "x-read-by": [
@@ -24,7 +24,7 @@
     "No two files have the same path, and no two the same variant_class and selection.",
     "The proband is a sample of at least one file."
   ],
-  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: the ranked SNV, SV and mitochondrial VCFs, the annotated mobile-element VCFs and the Stranger repeat VCF each start with ##fileformat=VCFv4.1 or VCFv4.2, name contigs with the chr prefix and the mitochondrion chrM, declare FORMAT GT, hold the three samples of the pipeline's PED file as columns and no record with more than one ALT; check_variant_calls accepts a manifest written over them and that PED file; each ranked file comes as a clinical and a research file. Still unseen: a run on a whole genome (the test reference has eight contigs and no chrY); a clinical small-variant, structural or mobile-element file with records in it (those three were empty, and the empty small-variant file declares no RankScore; the mitochondrial one held 16 records); the output of germlinecnvcaller, which the test profile skips; the wrapper that will write this manifest, and so which INFO fields it declares.",
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: the ranked SNV, SV and mitochondrial VCFs, the annotated mobile-element VCFs and the Stranger repeat VCF each start with ##fileformat=VCFv4.1 or VCFv4.2, name contigs with the chr prefix and the mitochondrion chrM, declare FORMAT GT, hold the three samples of the pipeline's PED file as columns and no record with more than one ALT; check_variant_calls accepts a manifest written over them and that PED file; each ranked file comes as a clinical and a research file. Still unseen: a run on a whole genome (the test reference has eight contigs and no chrY); a clinical small-variant, structural or mobile-element file with records in it (those three were empty, and the empty small-variant file declares no RankScore; the mitochondrial one held 16 records); the output of germlinecnvcaller, which the test profile skips; the writer of this manifest, and so which INFO fields it declares. Since the scope change of 6 December 2026 the skill named as the writer of this file is wgs-input-checker (recorded on 13 December 2026, patch 1). What has to be seen before 1.0 is in contracts/README.md, 'Provisional parts'.",
   "x-not-checked": [
     "That records are left-aligned, split to one ALT each and match the reference: 'normalised' is the writer's statement.",
     "What the annotation fields contain, and that the calls are right.",

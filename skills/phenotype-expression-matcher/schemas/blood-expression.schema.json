@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:monogenic:blood-expression:1.0",
+  "title": "Blood expression row",
+  "description": "One row of blood_expression.tsv: whether one gene is expressed in whole blood, from a public reference. 'unknown' means no measurement and is never read as 'not expressed'. The cut-off between expressed and not expressed is in the writer's defaults file. The patient's own expression is not here: it travels in outliers.tsv, from the tool that measured it.",
+  "x-contract": "blood-expression/1.0",
+  "x-status": "frozen",
+  "x-format": "tsv",
+  "x-file": "blood_expression.tsv",
+  "x-written-by": [
+    "phenotype-expression-matcher"
+  ],
+  "x-read-by": [
+    "rna-evidence-linker"
+  ],
+  "x-columns": [
+    "case_id",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "blood_status",
+    "tpm",
+    "source",
+    "source_release",
+    "retrieved"
+  ],
+  "x-tsv": {
+    "contract_line": true,
+    "header": true,
+    "delimiter": "\t",
+    "missing": "",
+    "list_separator": ";",
+    "sublist_separator": ",",
+    "empty_sublist": ".",
+    "missing_element": ".",
+    "escapes": [
+      "\\\\",
+      "\\t",
+      "\\n",
+      "\\r"
+    ],
+    "comment_prefix": null
+  },
+  "x-unique": [
+    "case_id",
+    "gene_id"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "gene_id",
+    "gene_symbol",
+    "ensembl_gene_id",
+    "blood_status",
+    "tpm",
+    "source",
+    "source_release",
+    "retrieved"
+  ],
+  "properties": {
+    "case_id": {
+      "description": "Case identifier; empty when the file was made outside a case.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gene_id": {
+      "$ref": "#/$defs/gene_id"
+    },
+    "gene_symbol": {
+      "$ref": "#/$defs/gene_symbol"
+    },
+    "ensembl_gene_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ensembl_gene_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "blood_status": {
+      "description": "expressed and not_expressed need a measured tpm; unknown means there is none.",
+      "enum": [
+        "expressed",
+        "not_expressed",
+        "unknown"
+      ]
+    },
+    "tpm": {
+      "description": "The reference's summary expression in whole blood, in transcripts per million.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "source": {
+      "description": "Dataset the value came from.",
+      "type": "string",
+      "minLength": 1
+    },
+    "source_release": {
+      "description": "Release of that dataset.",
+      "type": "string",
+      "minLength": 1
+    },
+    "retrieved": {
+      "description": "Date the value was fetched.",
+      "$ref": "#/$defs/date"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "blood_status": {
+            "const": "unknown"
+          }
+        },
+        "required": [
+          "blood_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tpm": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "tpm": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  ],
+  "x-reference-table": true,
+  "$defs": {
+    "case_id": {
+      "description": "Case identifier. Letters, digits, underscore, dot and hyphen.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "gene_id": {
+      "description": "The join key between files: the HGNC identifier with its prefix and no leading zero (HGNC:3689); for a gene HGNC does not list, the Ensembl gene identifier (ENSG00000073169).",
+      "type": "string",
+      "pattern": "^(?:HGNC:[1-9][0-9]*|ENSG[0-9]{11})$"
+    },
+    "gene_symbol": {
+      "description": "Gene symbol as the writer had it. For people to read; never the join key when gene_id is present.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "ensembl_gene_id": {
+      "description": "Ensembl gene identifier without a version suffix.",
+      "type": "string",
+      "pattern": "^ENSG[0-9]{11}$"
+    },
+    "date": {
+      "description": "ISO 8601 calendar date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+    }
+  }
+}

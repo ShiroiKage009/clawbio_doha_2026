@@ -1,0 +1,30 @@
+{
+  "organism": "Homo sapiens",
+  "cell_types": [
+    {
+      "id": "CL:9999999",
+      "label": "synthetic cell type A"
+    },
+    {
+      "id": "CL:9999996",
+      "label": "synthetic cell type D"
+    },
+    {
+      "id": "CL:9999997",
+      "label": "synthetic cell type C"
+    },
+    {
+      "id": "CL:9999998",
+      "label": "synthetic cell type B"
+    }
+  ],
+  "tissues": [],
+  "genes": [
+    "ENSG99999999901",
+    "ENSG99999999902",
+    "ENSG99999999903",
+    "ENSG99999999904",
+    "ENSG99999999906"
+  ],
+  "primary_only": true
+}

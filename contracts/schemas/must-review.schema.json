@@ -8,7 +8,7 @@
   "x-format": "tsv",
   "x-file": "must_review.tsv",
   "x-written-by": [
-    "nfcore-raredisease-wrapper",
+    "wgs-input-checker",
     "synthetic-case-builder"
   ],
   "x-read-by": [
@@ -70,7 +70,7 @@
     "end",
     "measure"
   ],
-  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: every VCF field an x-source names is declared in the header of <sample>_repeat_expansion.vcf (ExpansionHunter 5.0.0), <case>_repeat_expansion_stranger.vcf.gz (Stranger 0.10.0) or <case>_sv_ranked_research.vcf.gz; the three numbers of <sample>_mitochondria_deletions.txt and what the pipeline's module computes them from; a run in which MitoSAlt reported no event. PLAN.md 6.4 did not list this file: it was added in the review of step 0.4. Still unseen: SMN1 copy number, because the test profile skips smncopynumbercaller; a record that fails its filter (LowDepth is declared and no record carries it); a class other than 'normal' from Stranger; an event from MitoSAlt, and so a record that carries HF; a mitochondrial screen with a ratio above 0; the release of the variant catalogue, which the files seen do not state.",
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: every VCF field an x-source names is declared in the header of <sample>_repeat_expansion.vcf (ExpansionHunter 5.0.0), <case>_repeat_expansion_stranger.vcf.gz (Stranger 0.10.0) or <case>_sv_ranked_research.vcf.gz; the three numbers of <sample>_mitochondria_deletions.txt and what the pipeline's module computes them from; a run in which MitoSAlt reported no event. PLAN.md 6.4 did not list this file: it was added in the review of step 0.4. Still unseen: SMN1 copy number, because the test profile skips smncopynumbercaller; a record that fails its filter (LowDepth is declared and no record carries it); a class other than 'normal' from Stranger; an event from MitoSAlt, and so a record that carries HF; a mitochondrial screen with a ratio above 0; the release of the variant catalogue, which the files seen do not state. Since the scope change of 6 December 2026 the skill named as the writer of this file is wgs-input-checker (recorded on 13 December 2026, patch 1). What has to be seen before 1.0 is in contracts/README.md, 'Provisional parts'.",
   "type": "object",
   "additionalProperties": false,
   "required": [

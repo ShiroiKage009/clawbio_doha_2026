@@ -8,7 +8,7 @@
   "x-format": "tsv",
   "x-file": "outliers.tsv",
   "x-written-by": [
-    "nfcore-drop-wrapper"
+    "rna-expression-outliers"
   ],
   "x-read-by": [
     "rna-evidence-linker"
@@ -77,7 +77,7 @@
     "end",
     "variant_key"
   ],
-  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/drop 1.0.0 test profile on this machine (DROP chr21 demo data, hg19): every x-source that names a DROP column names one of OUTRIDER_results.tsv, FRASER's results_gene_all.tsv or MAE_results_all_<annotation>.tsv.gz. Still open before 1.0: gene_split_reads, which no DROP table holds and which the writer has to compute from the saved FRASER dataset, shown on real data; a run at default cut-offs, to confirm that results_gene_all.tsv then still holds every tested gene and sample; the export of the full expression table from OUTRIDER_results_all.Rds, because OUTRIDER_results.tsv holds only the rows DROP calls aberrant (all of them in the test profile, which runs with ae_padj_cutoff 1 and ae_z_score_cutoff 0); and the mapping of FRASER's and MAE's gene names to identifiers on a full annotation.",
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/drop 1.0.0 test profile on this machine (DROP chr21 demo data, hg19): every x-source that names a DROP column names one of OUTRIDER_results.tsv, FRASER's results_gene_all.tsv or MAE_results_all_<annotation>.tsv.gz. Still open before 1.0: gene_split_reads, which no DROP table holds and which the writer has to compute from the saved FRASER dataset, shown on real data; a run at default cut-offs, to confirm that results_gene_all.tsv then still holds every tested gene and sample; the export of the full expression table from OUTRIDER_results_all.Rds, because OUTRIDER_results.tsv holds only the rows DROP calls aberrant (all of them in the test profile, which runs with ae_padj_cutoff 1 and ae_z_score_cutoff 0); and the mapping of FRASER's and MAE's gene names to identifiers on a full annotation. Since the scope change of 6 December 2026 the skill named as the writer of this file is rna-expression-outliers (recorded on 13 December 2026, patch 1). No skill of this project writes splicing or allelic rows, and a table written by hand from DROP's results is not an accepted input: RNA evidence against a gene cannot come from one (user, 13 December 2026). What has to be seen before 1.0, and which of the points above no run of this project will show, is in contracts/README.md, 'Provisional parts'.",
   "type": "object",
   "additionalProperties": false,
   "required": [

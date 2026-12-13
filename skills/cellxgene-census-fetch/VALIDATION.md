@@ -102,3 +102,7 @@ estimate only, coverage refusals, order independence, two runs identical, reprod
 checksums); known-answer tests against the release metadata in the capture and the totals
 printed on the Census data release page; one live test (`network`, skipped without the extra)
 that fetches the demo query and compares it with its recorded replay; the demo snapshot.
+
+## 0.1.1 (13 December 2026): module copy only
+
+`ccf_contract_io.py` is replaced with the canonical `contracts/contract_io.py` after contracts patch 1 (producer rename; the schema fingerprint no longer covers `x-written-by` and `x-read-by`). The skill never calls the changed lines, it carries none of the five patched schemas, and no output other than the version string changes. Merged and not released on its own (user, 13 December 2026), as was done for hpo-extractor 0.1.2.

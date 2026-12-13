@@ -1,0 +1,73 @@
+{
+  "layout": "pem-refs/1",
+  "synthetic": true,
+  "note": "Synthetic reference bundle of the demo. No file here holds a row of the source it imitates.",
+  "files": {
+    "phenotype_celltype": {
+      "path": "phenomix_results.csv",
+      "sha256": "4b2cc22f2ef0bc4d3d93fc699db940bbbf4a73393c2d93e016d03d854f791fd1",
+      "bytes": 987,
+      "database": "synthetic HPO-to-cell-type table",
+      "release": "synthetic-1",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "layout of phenomix_results.tsv.gz, MSTExplorer release v0.1.10"
+    },
+    "celltype_map": {
+      "path": "celltype_maps.tsv",
+      "sha256": "444ddbbec399ae9a48b5b36443b2ad401f9d9cf3cb71c3b0d7ec28aaf4db3da6",
+      "bytes": 446,
+      "database": "synthetic cell-type name map",
+      "release": "synthetic-1",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "columns of MSTExplorer's celltype_maps data frame"
+    },
+    "hpo": {
+      "path": "hp-base.obo",
+      "sha256": "9818c21eae981440f64a01b62018864163d546f59a9ff71d3a47dce772cca53f",
+      "bytes": 1280,
+      "database": "synthetic HPO anatomy links",
+      "release": "2026-09-01",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "layout of hp-base.obo"
+    },
+    "anatomy": {
+      "path": "uberon-basic.obo",
+      "sha256": "8e717300dd098cdd0b07096066bfe49c2c7e3b49362340bfa26ccbd873cbb51b",
+      "bytes": 1107,
+      "database": "synthetic anatomy ontology",
+      "release": "synthetic-1",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "layout of uberon-basic.obo"
+    },
+    "tissue_expression": {
+      "path": "gene_median_tpm.gct",
+      "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71",
+      "bytes": 581,
+      "database": "synthetic tissue expression table",
+      "release": "synthetic-1",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "layout of the GTEx gene median TPM table (GCT 1.2)"
+    },
+    "tissue_map": {
+      "path": "tissueSiteDetail.json",
+      "sha256": "b6021acaef94216f81e3c33ad0e93cc6e0f103b1b610e2b65c06a70d3d16a781",
+      "bytes": 1916,
+      "database": "synthetic tissue list",
+      "release": "synthetic-1",
+      "url": null,
+      "published": null,
+      "retrieved": "2026-12-06",
+      "note": "layout of the GTEx Portal API dataset/tissueSiteDetail"
+    }
+  }
+}

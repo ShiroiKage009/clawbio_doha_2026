@@ -1,0 +1,59 @@
+format-version: 1.2
+data-version: hp/releases/2026-09-01/hp-base.owl
+remark: Synthetic file for the demo of phenotype-expression-matcher. The identifiers and names are HPO's; every anatomy link below is invented.
+ontology: hp/hp-base
+
+[Term]
+id: HP:0000001
+name: All
+
+[Term]
+id: HP:0000118
+name: Phenotypic abnormality
+is_a: HP:0000001 ! All
+intersection_of: PATO:0000001
+intersection_of: RO:0000052 UBERON:9999990
+
+[Term]
+id: HP:0000478
+name: Abnormality of the eye
+is_a: HP:0000118 ! Phenotypic abnormality
+intersection_of: PATO:0000001
+intersection_of: RO:0000052 UBERON:9999993
+
+[Term]
+id: HP:0000486
+name: Strabismus
+alt_id: HP:0000487
+is_a: HP:0000478 ! Abnormality of the eye
+
+[Term]
+id: HP:0000487
+name: obsolete Congenital strabismus
+is_obsolete: true
+replaced_by: HP:0000486
+
+[Term]
+id: HP:0001159
+name: Syndactyly
+is_a: HP:0000118 ! Phenotypic abnormality
+
+[Term]
+id: HP:0001250
+name: Seizure
+is_a: HP:0000118 ! Phenotypic abnormality
+intersection_of: PATO:0000001
+intersection_of: RO:0000052 UBERON:9999994
+
+[Term]
+id: HP:0001363
+name: Craniosynostosis
+is_a: HP:0000118 ! Phenotypic abnormality
+intersection_of: PATO:0000001
+intersection_of: RO:0002314 UBERON:9999999
+intersection_of: RO:0002503 UBERON:9999994
+
+[Typedef]
+id: has_part
+name: has part
+xref: BFO:0000051

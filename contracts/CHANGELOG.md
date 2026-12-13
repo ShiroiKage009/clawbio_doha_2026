@@ -4,23 +4,142 @@ Each contract has its own version. The versioning rule is in `README.md`.
 
 ## Current versions
 
-| Contract | Status |
-|---|---|
-| `case/1.0` | frozen |
-| `phenopacket/1.0` | frozen |
-| `hpo-terms/1.0` | frozen |
-| `variant-calls/0.9` | provisional |
-| `pedigree/1.0` | frozen |
-| `qc/0.9` | provisional |
-| `must-review/0.9` | provisional |
-| `base-scores/1.0` | frozen |
-| `candidates/1.0` | frozen |
-| `gene-facts/1.0` | frozen |
-| `atlas-slice/1.0` | frozen |
-| `blood-expression/1.0` | frozen |
-| `outliers/0.9` | provisional |
-| `evidence-row/1.0` | frozen |
-| `truth/1.0` | frozen |
+| Contract | Status | Patch |
+|---|---|---|
+| `case/1.0` | frozen | 0 |
+| `phenopacket/1.0` | frozen | 0 |
+| `hpo-terms/1.0` | frozen | 0 |
+| `variant-calls/0.9` | provisional | 1 (0.9.1) |
+| `pedigree/1.0` | frozen | 1 (1.0.1) |
+| `qc/0.9` | provisional | 1 (0.9.1) |
+| `must-review/0.9` | provisional | 1 (0.9.1) |
+| `base-scores/1.0` | frozen | 0 |
+| `candidates/1.0` | frozen | 0 |
+| `gene-facts/1.0` | frozen | 0 |
+| `atlas-slice/1.0` | frozen | 0 |
+| `blood-expression/1.0` | frozen | 0 |
+| `outliers/0.9` | provisional | 1 (0.9.1) |
+| `evidence-row/1.0` | frozen | 0 |
+| `truth/1.0` | frozen | 0 |
+
+## 13 December 2026: skills 2 and 8 registered under their new names (patch 1 of five contracts); promotion criteria restated; review and the user's answers
+
+The user rescoped skill 2 to `wgs-input-checker` and skill 8 to `rna-expression-outliers` on 6 December 2026 (`PLAN.md` 5.2): no pipeline is run, WGS arrives annotated and RNA as a gene count matrix. `index.json` and the schemas still named `nfcore-raredisease-wrapper` and `nfcore-drop-wrapper`, which were parked unfinished and never merged, so the drift and chain tests could not find the two new skills. Designed on branch `contracts/producer-rename`, reviewed by the final reviewer the same day (accept with changes), and put to the user. No contract was promoted and no version string changed.
+
+**Agreed by the user, 13 December 2026.**
+
+- The rename is patch 1 of the five contracts below, among them frozen `pedigree/1.0` and the four 0.9 contracts that released skills 10 and 12 carry.
+- `schema_fingerprint` is redefined to leave out the lists of writers and readers, which restates the fingerprint of all fifteen contracts in `index.json`.
+- Released skill 6 (`cellxgene-census-fetch`) takes the current module copy as 0.1.1, merged and not released on its own.
+- The restated promotion criteria, as amended by the answers under "The user's answers" below. The tightened wording of the criteria was written after the answers, to carry them.
+
+**Patch 1 of `variant-calls/0.9`, `pedigree/1.0`, `qc/0.9`, `must-review/0.9` and `outliers/0.9`** (0.9.1 and 1.0.1; the version string in files stays 0.9 and 1.0).
+
+- `x-written-by`, and `written_by` in `index.json`, name `wgs-input-checker` in place of `nfcore-raredisease-wrapper` (four contracts) and `rna-expression-outliers` in place of `nfcore-drop-wrapper` (`outliers`). `x-read-by` and `read_by` are unchanged.
+- The provisional notes (`x-provisional`) of the four 0.9 schemas keep their text of the freeze, with every item they listed as unseen. "The wrapper" became "the writer" in two of them, and each gained the name of the skill that is the writer now and a pointer to "Provisional parts" of the README. They say nothing of how skill 2 or skill 8 behaves, since neither is merged. The note of `outliers` also records the user's answer on hand-written tables (below).
+- Between the files before and after the patch only two top-level keys differ: `x-written-by` (five files) and `x-provisional` (four files). No constraint, column, `description`, `x-source`, rule or example changed. A file valid before is valid now, and the reverse. `pedigree/1.0` is frozen; its one change is the writer's name.
+
+**Why a patch and not a version bump.** The README defines a patch as a change that alters neither what is valid nor what a field means, with an unmoved `schema_fingerprint` and no drift failure. Which skill writes a file is neither. A bump would have changed the version string of five contracts, the first line of their files and every fixture, and reopened skills 3, 9, 10 and 12, with gates 1 and 2 again for released skills 10 and 12, for a rename.
+
+**Tooling, which is no part of a contract.** `_NOT_NORMATIVE` gains `x-written-by` and `x-read-by`, so `schema_fingerprint` leaves the two lists out. Before, they were inside the fingerprint, and the rename would have failed the drift test of every skill that carries one of the five schemas, against the README's own definition. `index.json` is the authority for who writes and reads; a schema repeats it; no rule reads it. A skill's copy of the module that holds the earlier `_NOT_NORMATIVE` is not drift: the drift test computes fingerprints with the canonical module, and no skill calls the fingerprint functions.
+
+**The rule covers a rename only** (review, M3). A rename is the same skill under a new name with the same files to write or read. Adding or dropping a writer or a reader moves no fingerprint either, and is still a change that edits `index.json`, both schema lists and, for a 0.9 contract, the hand-kept "Carried by" table, and that every skill already carrying the contract checks. README, "Who writes and who reads".
+
+**Evidence that the patch changed nothing a schema accepts** (review, M1). The five files as they stood before the patch were taken with `git show 6d0e7b3e:contracts/schemas/<name>.schema.json`. Their sha256 is the `schema_sha256` that `index.json` pinned at that commit. The corrected function gives the pre-patch bytes and the patched file the same fingerprint:
+
+| Contract | sha256 of the file before | after | fingerprint of the bytes before, corrected function | of the patched file | top-level keys that differ |
+|---|---|---|---|---|---|
+| `variant-calls` | `f193ae023519` | `f619d3b82724` | `9acd22c56634` | `9acd22c56634` | `x-provisional`, `x-written-by` |
+| `pedigree` | `38d6e1277a92` | `babca80f531a` | `ae9808931313` | `ae9808931313` | `x-written-by` |
+| `qc` | `f2ccc434e897` | `8073fc70edb5` | `609e59e07559` | `609e59e07559` | `x-provisional`, `x-written-by` |
+| `must-review` | `381cf515c318` | `e8266bba572f` | `e5ff59d45880` | `e5ff59d45880` | `x-provisional`, `x-written-by` |
+| `outliers` | `4c6a08cd516d` | `88b4303dfa51` | `fce8f33c4b1f` | `fce8f33c4b1f` | `x-provisional`, `x-written-by` |
+
+`tests/test_contracts.py` pins the three values of the files before the patch (`BEFORE_PATCH_1`) and fails if a patched file's fingerprint is another. The second piece of evidence is the drift script run on this branch before any skill's copy was touched, so over the copies the skills took before the patch (`uv run python scripts/contract_drift.py`, exit 0):
+
+```
+PASS cellxgene-census-fetch
+PASS exomiser-prioritizer
+  WARN exomiser-prioritizer: schemas/pedigree.schema.json differs from contracts/schemas/pedigree.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+  WARN exomiser-prioritizer: schemas/qc.schema.json differs from contracts/schemas/qc.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+  WARN exomiser-prioritizer: schemas/variant-calls.schema.json differs from contracts/schemas/variant-calls.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+PASS gene-knowledge-lookup
+PASS hpo-extractor
+PASS monogenic-evidence-integrator
+  WARN monogenic-evidence-integrator: schemas/must-review.schema.json differs from contracts/schemas/must-review.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+PASS rna-evidence-linker
+  WARN rna-evidence-linker: schemas/outliers.schema.json differs from contracts/schemas/outliers.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+PASS synthetic-case-builder
+  WARN synthetic-case-builder: schemas/must-review.schema.json differs from contracts/schemas/must-review.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+  WARN synthetic-case-builder: schemas/pedigree.schema.json differs from contracts/schemas/pedigree.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+  WARN synthetic-case-builder: schemas/qc.schema.json differs from contracts/schemas/qc.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+  WARN synthetic-case-builder: schemas/variant-calls.schema.json differs from contracts/schemas/variant-calls.schema.json only in text that says nothing about validity (same schema_fingerprint, a patch); copy the current file
+7 skills checked, 0 with drift
+```
+
+Every warning is a pre-patch copy that the canonical function fingerprints as `index.json` pins it. This run cannot be repeated once the skills have taken the current files, which is why the values are also pinned in the test.
+
+**`index.json` restated.** Because the function changed, `schema_fingerprint` is restated for all fifteen contracts. The table below is that restatement and shows nothing about the patch: the left column is the earlier function, the right one the corrected function. `schema_sha256` changed for the five patched files only. Every `rules_sha256` and `shared_rules_sha256` is unchanged.
+
+| Contract | `schema_fingerprint` pinned before (earlier function) | pinned now (corrected function) |
+|---|---|---|
+| `case` | `ab0c4d9d7e55` | `7d8743f0aaa5` |
+| `phenopacket` | `dc1133f59c08` | `7c890b0bdf69` |
+| `hpo-terms` | `1826a5d93761` | `0d55a6dada3b` |
+| `variant-calls` | `f88495604f84` | `9acd22c56634` |
+| `pedigree` | `46300ac767c0` | `ae9808931313` |
+| `qc` | `b4a831c51300` | `609e59e07559` |
+| `must-review` | `b77af3aa56b1` | `e5ff59d45880` |
+| `base-scores` | `7e9b3c9d6cfb` | `616982c52289` |
+| `candidates` | `fc41f88e2419` | `78e8adb92558` |
+| `gene-facts` | `3bd7f3487006` | `d4e3efa2e380` |
+| `atlas-slice` | `783dc7a584bf` | `1e0626b6be0d` |
+| `blood-expression` | `3914edf3d83b` | `ee6f7a0b33b1` |
+| `outliers` | `931aecdb9e57` | `fce8f33c4b1f` |
+| `evidence-row` | `c77053b6b356` | `285595c26855` |
+| `truth` | `b0e2df797d92` | `9c826f3291c5` |
+
+**What the skills need** (checked on a scratch copy of the tree; no skill folder is changed on this branch).
+
+- Skills 3 (`exomiser-prioritizer`), 6 (`cellxgene-census-fetch`) and 9 (`rna-evidence-linker`) each have a test of their own, in `tests/test_catalog_consistency.py`, that asks for byte-identical copies. It fails with this branch alone. The copies are therefore replaced in the same merge, by the main session: skill 3 takes the three schema files and the module, skill 9 the `outliers` schema and the module, skill 6 the module. Skill 6 carries none of the five contracts; its copy changes in the tooling lines only, and it becomes 0.1.1, merged and not released on its own (user, 13 December 2026).
+- Released skills 10 and 12 have no such test and pass the drift test with the warnings above. They are not reopened: they take the current schema files at their next release.
+- The unmerged skills 2 and 8 take the current copies on their branches before gate 1.
+- The branches of skills 4 (`literature-evidence`) and 7 (`phenotype-expression-matcher`), still being built, carry none of the five contracts; each has the same test on its module copy and takes the current module when it next takes the working branch.
+
+**Promotion criteria restated ("Provisional parts").** The criteria of the freeze waited for runs of nf-core/raredisease and nf-core/drop by the two wrappers, which will not happen. Restated: a contract is confirmed by the file its writer produces from real input on merged code, and by its reader reading that very file. "Real output" therefore now means a file the writer wrote and validated with its own schema copy, which shows that the writer conforms; it no longer means a pipeline's results folder made here. A part that no obtainable input shows may be frozen unseen only after a recorded search for a public example, and is then flagged. Per contract:
+
+- `outliers`: skill 8's expression rows from an OUTRIDER fit on a public whole-blood matrix of at least 50 samples; skill 9 reading them and writing a row that `check_file_sources` accepts; every row's call compared with OUTRIDER's own `aberrant` flag, a check that can fail. Splicing and allelic rows and `gene_split_reads` have no writer in the project; the call criteria of FRASER and MAE cannot be checked by any run of the project.
+- `must-review`: skill 2's file from the step 0.5 results folder; skill 10 reading it; for SMN1, an expanded or filtered repeat, a Stranger status other than `normal` and a MitoSAlt event, a recorded search for a public positive example.
+- `qc`: skill 2's file from real input with a sex check and a contamination estimate for every sample; skill 3 reading it; what a check holds when the writer estimates it itself. The sex check may be skill 2's own estimate from a caller's VCF, for which there is no upstream layout to compare.
+- `variant-calls`: skill 2's manifest from the step 0.5 results folder; skill 3 running Exomiser from it; what a reader may rely on in `callers` and `normalised`; a whole-genome manifest if a public aligned and annotated trio is available.
+
+**What the criteria mean for releases, said plainly.**
+
+- `qc`: criterion 1 has no input on disk. The step 0.5 results folder holds no sex check and no contamination table, and no aligned whole-genome trio is on the machine. By release rule 1, skills 2 and 3 cannot be released until `qc` is 1.0. The user decided on 13 December 2026 how the input is made (answer 2 below); until it exists and criterion 1 is met on it, skills 2 and 3 stay unreleased.
+- `must-review` and `outliers` can reach 1.0 only with unseen parts flagged, unless a search finds public examples. For `must-review` those are SMN1 copy number, whose columns have no source, and every positive finding (an expanded repeat, a filtered record, a MitoSAlt event). For `outliers` they are the splicing and allelic rows, `gene_split_reads` and the call criteria of FRASER and MAE.
+
+**The user's answers, 13 December 2026** (README, open questions 6, 10 and 12, and the criteria).
+
+1. The patch, the fingerprint definition and skill 6 as 0.1.1: agreed, as listed at the top.
+2. `qc` (review H1; questions 6 and 10). For validation only, a public aligned whole-genome trio is obtained and a contamination tool and a sex-check tool are run on it, and nothing else, to make the input skill 2 reads. This is not a pipeline in any skill. The requirement of a contamination estimate for `pass` is unchanged. Criterion 1 of `qc` names this input, which is not obtained yet; the data set and the tools are chosen from the provider's metadata and the tools' documentation, and none is chosen. Left open as question 14: skill 2 also needs a small-variant VCF of the trio and a coverage output, and the answer names two tools only.
+3. Unseen parts (review H2 and H3). A contract may be frozen with unseen parts listed, and only after a recorded search for a public positive example. Criterion 3 of `must-review` and criteria 3 to 5 of `outliers` are tightened: for each unseen part the record says where the search looked and what it found, a part without a record blocks the promotion, and an unseen part is flagged in the schema notes, the README and the report of every skill that reads the contract. Criterion 3 of `outliers` is now a check that can fail for expression calls (the comparison with OUTRIDER's own flag). For splicing and allelic calls it cannot be made, because the project runs neither FRASER nor MAE; the README says so, and the reading of their sources at the pinned versions is part of the recorded search (question 13, still open).
+4. Hand-written tables (review M4). A splicing or allelic table written by hand from DROP's results is out of scope: not an accepted input, and RNA evidence against a gene cannot come from one. The README and the note of `outliers.schema.json` say so. `user` is not added to `written_by` of `outliers`. Four points that skill 9's review had left for the promotion arose on that path alone and are closed as out of scope (criterion 5 of `outliers`). Not changed by this: no rule can tell who wrote a file, so such rows still validate; whether a rule or skill 9 refuses them is looked at in the promotion review.
+
+**Review of 13 December 2026, and what was done.**
+
+- H1 to H3 and M4: put to the user; the answers are above. README lines that still rested on a DROP run (`gene_split_reads`; the closed shape of `call_cutoffs` under "Known limits") now say what the scope change left and point to open questions 12 and 13.
+- H4: the copies of skills 3, 6 and 9 go into the same merge (above).
+- M1: the pins of the pre-patch bytes and the quoted drift run (above). The earlier test rebuilt "the file before" from the current file and is replaced.
+- M2: the four notes cut back (above). `outliers.schema.json` still describes a file filled from a DROP run, in its `description` and several `x-source` notes; rewording them is not a patch, so they wait for the promotion (README, open question 11).
+- M3: the rule narrowed to a rename (above).
+- L1, L2, L4: the test that pins the skill names says that it pins a list and does not read the plan; two stale messages in tests corrected; this entry no longer says that no note changed.
+- Not acted on, for the main session or the promotion: M5 (the confirming run of `variant-calls` on a cut reference with the QC gate set aside must be recorded as a contract check, never as a ranking), L5 (numbers quoted from unmerged branches, labelled as not counted), L6 (whether a planted outlier is allowed in criterion 1 of `outliers`) and L8 (stale text in `PLAN.md`, the board, skill folders and two scripts).
+
+**README.** "The files", "Rules and fingerprints" (who writes and who reads; what a patch is), the notes on `variant-calls` and on RNA evidence, "Provisional parts", open questions 3, 6 and 9 to 14, "Known limits" (one item), "Versioning" and rule 4 of "Provisional contracts and releases".
+
+**Tests.** The lists of writers and readers are outside the fingerprint, and a column of the same name is not; each patched schema has the fingerprint of its pre-patch bytes; `index.json` names only the twelve skill names pinned in the test; patch numbers are pinned; the provisional notes name the current writers, keep their unseen items and state no skill's behaviour.
+
+Nothing is promoted: both writers are unmerged, so no criterion is met on merged code, no reader has read a file its writer wrote from real input, the validation input of `qc` does not exist yet, and no search is recorded.
 
 ## 6 December 2026: skill 10's gate rules after its final review
 

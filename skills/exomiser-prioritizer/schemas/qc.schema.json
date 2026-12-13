@@ -8,13 +8,13 @@
   "x-format": "json",
   "x-file": "qc.json",
   "x-written-by": [
-    "nfcore-raredisease-wrapper",
+    "wgs-input-checker",
     "synthetic-case-builder"
   ],
   "x-read-by": [
     "exomiser-prioritizer"
   ],
-  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: relatedness is reported per pair of samples (peddy ped_check.csv), heterozygosity and depth per sample (peddy het_check.csv), coverage per sample and per contig (mosdepth summary, Picard CollectWgsMetrics); peddy's verdict columns hold True or False. Still unseen: any sex check (peddy wrote no sex_check file, and the test profile skips ngsbits); any contamination estimate (VerifyBamID2 and GATK CalculateContamination run only when their reference files are given, and the test profile gives none); a run on a whole genome; the wrapper that will turn these files into checks, and its rules for pass and fail. The case of the test profile can be 'incomplete' or 'fail' and never 'pass'.",
+  "x-provisional": "Compared on 6 December 2026 with the output of the nf-core/raredisease 4.0.0 test profile on this machine. Confirmed: relatedness is reported per pair of samples (peddy ped_check.csv), heterozygosity and depth per sample (peddy het_check.csv), coverage per sample and per contig (mosdepth summary, Picard CollectWgsMetrics); peddy's verdict columns hold True or False. Still unseen: any sex check (peddy wrote no sex_check file, and the test profile skips ngsbits); any contamination estimate (VerifyBamID2 and GATK CalculateContamination run only when their reference files are given, and the test profile gives none); a run on a whole genome; the writer that turns these files into checks, and its rules for pass and fail. The case of the test profile can be 'incomplete' or 'fail' and never 'pass'. Since the scope change of 6 December 2026 the skill named as the writer of this file is wgs-input-checker (recorded on 13 December 2026, patch 1). What has to be seen before 1.0 is in contracts/README.md, 'Provisional parts'.",
   "x-not-in-schema": [
     "Every sample_ids entry of a check is one of 'samples'.",
     "overall_status pass needs, for every sample, a passed check of each kind: sex, contamination, coverage; and, when the file has more than one sample, a passed relatedness check for every pair of samples.",

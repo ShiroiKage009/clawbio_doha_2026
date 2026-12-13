@@ -62,6 +62,29 @@ VERSIONS = {
     "truth": "1.0",
 }
 EXPECTED = set(VERSIONS)
+# Patches since the freeze (contracts/CHANGELOG.md). A patch changes neither what is valid nor
+# what a field means, and leaves the version string of files alone. 13 December 2026: the
+# writer of these five was renamed after the scope change of 6 December 2026.
+PATCHES = {"variant-calls": 1, "pedigree": 1, "qc": 1, "must-review": 1, "outliers": 1}
+# The twelve skill names index.json may use, typed here on 13 December 2026 from PLAN.md section 5
+# (the table of skills). The list is pinned, not read from the plan: a skill renamed in the plan
+# is a deliberate edit of index.json, of the schemas and of this list. NOT_SKILLS is who else
+# index.json may name as a writer or reader.
+PLAN_SKILLS = {
+    "hpo-extractor",
+    "wgs-input-checker",
+    "exomiser-prioritizer",
+    "literature-evidence",
+    "gene-knowledge-lookup",
+    "cellxgene-census-fetch",
+    "phenotype-expression-matcher",
+    "rna-expression-outliers",
+    "rna-evidence-linker",
+    "monogenic-evidence-integrator",
+    "monogenic-case-orchestrator",
+    "synthetic-case-builder",
+}
+NOT_SKILLS = {"user", "tests", "benchmark"}
 TSV_CONTRACTS = sorted(name for name, entry in ENTRIES.items() if entry["format"] in ("tsv", "ped"))
 
 
@@ -90,6 +113,7 @@ def test_each_contract_has_its_own_version_and_status():
         entry = ENTRIES[name]
         assert entry["version"] == version, name
         assert entry["status"] == ("provisional" if version == "0.9" else "frozen"), name
+        assert entry["patch"] == PATCHES.get(name, 0), f"{name}: a patch is recorded in index.json, in CHANGELOG.md and here"
         schema = _schema(name)
         assert schema["x-contract"] == f"{name}/{version}"
         assert schema["x-status"] == entry["status"]
@@ -111,6 +135,23 @@ def test_index_and_schemas_agree_on_writers_and_readers():
         assert entry["written_by"] == schema["x-written-by"], name
         assert entry["read_by"] == schema["x-read-by"], name
         assert entry["file"] == schema["x-file"], name
+
+
+def test_index_names_only_the_skills_pinned_here():
+    """Pins the names index.json uses against the list above. It does not read PLAN.md or the
+    `skills/` folder, so it does not show that the list follows the plan; it shows that a name
+    outside the list, such as a wrapper that was never merged, cannot stay in index.json
+    unnoticed. Since the scope change of 6 December 2026 skill 2 is `wgs-input-checker` and
+    skill 8 is `rna-expression-outliers`. The drift and chain tests find a skill's contracts
+    by its name in index.json, so a name no skill has leaves that skill's copies unchecked."""
+    named = {who for entry in ENTRIES.values() for who in (*entry["written_by"], *entry["read_by"])}
+    assert named <= PLAN_SKILLS | NOT_SKILLS, sorted(named - PLAN_SKILLS - NOT_SKILLS)
+    assert PLAN_SKILLS <= named, sorted(PLAN_SKILLS - named)
+    writes = {skill: sorted(name for name, entry in ENTRIES.items() if skill in entry["written_by"]) for skill in PLAN_SKILLS}
+    assert writes["wgs-input-checker"] == ["must-review", "pedigree", "qc", "variant-calls"]
+    assert writes["rna-expression-outliers"] == ["outliers"]
+    reads = {skill: sorted(name for name, entry in ENTRIES.items() if skill in entry["read_by"]) for skill in PLAN_SKILLS}
+    assert reads["wgs-input-checker"] == [] and reads["rna-expression-outliers"] == [], "neither reads a contract file of another skill"
 
 
 def test_index_pins_every_schema_and_every_rule():
@@ -228,6 +269,65 @@ def test_a_description_is_not_what_a_schema_accepts_and_everything_else_is():
     tags = copy.deepcopy(_schema("evidence-row"))
     tags["x-basis-tags"]["mouse_model"]["meaning"] = "Another meaning."
     assert cio.schema_fingerprint(tags) != cio.schema_fingerprint(_schema("evidence-row")), "the meaning of a tag is part of the contract"
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_who_writes_and_who_reads_is_not_what_a_schema_accepts(name):
+    """README, "What a patch is": a change that alters neither what is valid nor what a field
+    means is a patch, and the fingerprint does not move. Which skill writes a file and which
+    reads it decides neither: no rule reads the two lists, and index.json, not a skill's copy,
+    says which contracts a skill carries. Until 13 December 2026 the lists were inside the
+    fingerprint, so renaming a writer would have failed the drift test of every skill that
+    carries the schema, released ones included."""
+    schema = _schema(name)
+    base = cio.schema_fingerprint(schema)
+    assert base == ENTRIES[name]["schema_fingerprint"]
+    renamed = copy.deepcopy(schema)
+    renamed["x-written-by"] = ["another-writer", *schema["x-written-by"][1:]]
+    renamed["x-read-by"] = [*schema["x-read-by"], "another-reader"]
+    assert cio.schema_fingerprint(renamed) == base
+    for key in ("x-written-by", "x-read-by"):
+        dropped = copy.deepcopy(schema)
+        del dropped[key]
+        assert cio.schema_fingerprint(dropped) == base, key
+        as_column = copy.deepcopy(schema)
+        as_column.setdefault("properties", {})[key] = {"type": "string"}
+        assert cio.schema_fingerprint(as_column) != base, f"a column that happens to be called {key} is a column"
+
+
+# The five schema files as they stood before patch 1, at commit 6d0e7b3e of the working branch
+# `monogenic` (`git show 6d0e7b3e:contracts/schemas/<name>.schema.json`, taken on 13 December
+# 2026). Per contract: the version it had; the sha256 of those bytes, which is the
+# `schema_sha256` index.json pinned at that commit; and `schema_fingerprint` of those bytes
+# (parsed with json.loads) under the function as corrected on 13 December 2026. The values
+# were computed from the pre-patch files, never from the files of this folder.
+BEFORE_PATCH_1 = {
+    "variant-calls": ("0.9", "f193ae023519dba5325089cbc9969e59de7ff17fa48c94efff4544b5f4ed556b", "9acd22c5663447ba1a88c754d5ea711ff81575aeaaa73ef0f4f8aee4c97dc0c4"),
+    "pedigree": ("1.0", "38d6e1277a92cf078b7976aec2cbe51965a01d68c2972fefab59c9e69567aeca", "ae9808931313207deab2b1c4e33e10d08421a8538651d483d853d371bd1e8046"),
+    "qc": ("0.9", "f2ccc434e897437f52726ce7b343b2b53fe5e68a56c18d9938c8474bdc98eddd", "609e59e07559a6e0c9367b56dd66ddcfbe472b080f1812e2effbe9303107a669"),
+    "must-review": ("0.9", "381cf515c318f6c40c313b51563f8d950aff368ce530130334bf298bc7f4e6db", "e5ff59d45880eca1353909cbe5d218832aed1bcf8a6aeb19c23c62f5aff2e48f"),
+    "outliers": ("0.9", "4c6a08cd516dd3608efb9f438d8debab21e78f5ae3c05eef79ab26360d0cc4d6", "fce8f33c4b1fddf692c565c31e125dc55bfa76926103efe85e25e528c6db7c43"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(BEFORE_PATCH_1))
+def test_the_patched_schema_accepts_what_the_file_before_the_patch_accepted(name):
+    """Review of 13 December 2026, finding M1. The patch of that day renamed the writer of five
+    contracts and reworded four provisional notes. That it changed nothing a schema accepts is
+    shown against the files as they stood before it, whose fingerprints are pinned in
+    BEFORE_PATCH_1 with their source: the file of this folder, after the patch, has the
+    fingerprint the pre-patch bytes have under the same function. A test that rebuilds "the
+    earlier file" from the current one would pass whatever else the patch had changed.
+
+    The pin holds for every later patch of the same version too. A version bump moves the
+    fingerprint on purpose: remove the contract's entry with the bump."""
+    version, bytes_before, fingerprint_before = BEFORE_PATCH_1[name]
+    entry = ENTRIES[name]
+    assert entry["version"] == version == VERSIONS[name], f"{name} was bumped: remove its entry from BEFORE_PATCH_1 with the bump"
+    assert entry["patch"] >= 1 and entry["schema_sha256"] != bytes_before, "the file did change, so the comparison is not of a file with itself"
+    assert cio.schema_fingerprint(_schema(name)) == fingerprint_before, f"{name}: the patch changed what the schema accepts; that is a version bump"
+    assert entry["schema_fingerprint"] == fingerprint_before
+    assert _schema(name)["x-contract"] == f"{name}/{version}", "a patch leaves the version string alone"
 
 
 def test_a_frozen_schema_carries_no_provisional_mark():
@@ -2307,7 +2407,7 @@ def test_provisional_parts_say_what_is_still_open():
     schema = _schema("outliers")
     assert "default cut-offs" in schema["x-provisional"] and "OUTRIDER_results_all.Rds" in schema["x-provisional"]
     assert "had not been produced" not in json.dumps(schema), "nf-core/drop has run here"
-    assert "gene_split_reads" in schema["x-provisional"], "how the gene-level statistic is computed is still to be shown on real data"
+    assert "gene_split_reads" in schema["x-provisional"], "the gene-level statistic stays listed as open; no skill of the project computes it"
     must = _schema("must-review")
     assert "had been produced" not in must["x-provisional"] and "smncopynumbercaller" in must["x-provisional"]
     # Round 4 addendum: the nf-core/raredisease 4.0.0 test profile finished here (6 December 2026).
@@ -2320,12 +2420,29 @@ def test_provisional_parts_say_what_is_still_open():
     assert "MitoSAlt" in must["x-provisional"]
     for name in ("qc", "variant-calls", "must-review", "outliers"):
         assert _schema(name)["x-status"] == "provisional", f"{name}: a promotion is a reviewed step of its own"
+    # Patch 1 (13 December 2026) and its review, finding M2: a note names the skill that is the
+    # writer since the scope change of 6 December 2026 and points to the README. It says
+    # nothing of how that skill behaves, and it lists as unseen everything it listed before.
+    for text in (qc, calls, must["x-provisional"]):
+        assert "wrapper" not in text and "wgs-input-checker" in text and "'Provisional parts'" in text
+    assert "wrapper" not in schema["x-provisional"] and "rna-expression-outliers" in schema["x-provisional"]
+    assert "'Provisional parts'" in schema["x-provisional"]
+    assert "which INFO fields it declares" in calls, "unseen before the patch, unseen after it"
+    assert "its rules for pass and fail" in qc, "unseen before the patch, unseen after it"
+    for text in (qc, calls, must["x-provisional"], schema["x-provisional"]):
+        for claim in ("estimates", "names itself", "not_assessed", "expression rows only", "may fill"):
+            assert claim not in text, f"{claim!r}: what an unmerged skill does is not a fact of the contract"
+    # The user's answer of 13 December 2026: a splicing or allelic table written by hand is out
+    # of scope. That is a decision about the project's inputs, so the note states it.
+    assert "written by hand" in schema["x-provisional"] and "not an accepted input" in schema["x-provisional"]
+    assert "user" not in ENTRIES["outliers"]["written_by"] and ENTRIES["outliers"]["written_by"] == ["rna-expression-outliers"]
 
 
 def test_cut_offs_that_exclude_nothing_refuse_the_whole_file(tmp_path):
-    """Review 3, finding 5, the failure it names: nfcore-drop-wrapper run with the test
-    profile's own cut-offs would call every tested gene, and every fitting candidate would get
-    RNA support from a table the integrator never sees."""
+    """Review 3, finding 5, the failure it names: a writer run with the test profile's own
+    cut-offs would call every tested gene, and every fitting candidate would get RNA support
+    from a table the integrator never sees. (The writer was then to be a wrapper of
+    nf-core/drop; the rule holds for any writer.)"""
     rows = [{**r, "padj_cutoff": 1.0, "effect_cutoff": None, "is_outlier": True} for r in _tsv_rows("outliers")]
     path = tmp_path / "outliers.tsv"
     cio.write_tsv(rows, "outliers", path)

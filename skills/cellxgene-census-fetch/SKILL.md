@@ -7,7 +7,7 @@ description: >-
 license: MIT
 compatibility: "Needs network access to census.cellxgene.cziscience.com, cellxgene-census-public-us-west-2.s3.us-west-2.amazonaws.com; live mode only, --demo and --recorded are offline"
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: ClawBio monogenic project
   domain: transcriptomics
   tags:

@@ -18,8 +18,8 @@ reporting and reproducibility code, so they run inside a ClawBio tree that `setu
 | 1 | [`hpo-extractor`](skills/hpo-extractor/) | released 2026-12-06 | 0.3.0 |
 | 5 | [`gene-knowledge-lookup`](skills/gene-knowledge-lookup/) | released 2026-12-06 | 0.1.1 |
 | 4 | `literature-evidence` | in progress |  |
-| 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | released 2026-12-06 | 0.1.0 |
-| 7 | `phenotype-expression-matcher` | in progress |  |
+| 6 | [`cellxgene-census-fetch`](skills/cellxgene-census-fetch/) | released 2026-12-06 | 0.1.0 (0.1.1 merged) |
+| 7 | [`phenotype-expression-matcher`](skills/phenotype-expression-matcher/) | merged 2026-12-13 | 0.1.0 |
 | 3 | [`exomiser-prioritizer`](skills/exomiser-prioritizer/) | built 2026-12-07 | 0.1.1 |
 | 11 | `monogenic-case-orchestrator` | waits for the user's go-ahead |  |
 
@@ -67,4 +67,4 @@ repository. Reports are written by the skills and carry this disclaimer:
 
 ---
 
-Generated from branch `monogenic` at `6d0e7b3ed3eb2e4e346054df35a5722bf952387c` of the project's working fork by `tools/export_clean_repo.py`.
+Generated from branch `monogenic` at `c8d6ba107f9469d47374a9aa18f32d9bf416f84a` of the project's working fork by `tools/export_clean_repo.py`.

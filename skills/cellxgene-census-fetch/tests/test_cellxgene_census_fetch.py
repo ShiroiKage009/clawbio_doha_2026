@@ -398,7 +398,7 @@ def test_demo_output_matches_snapshot(tmp_path):
   ],
   "producer": {
     "skill": "cellxgene-census-fetch",
-    "version": "0.1.0"
+    "version": "0.1.1"
   }
 }
 """, 'report.md': """\
@@ -480,7 +480,7 @@ Census data are licensed under CC BY 4.0 (https://creativecommons.org/licenses/b
   "status": "slice",
   "ok": true,
   "skill": "cellxgene-census-fetch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:038d9efa755ece990d06482028d5ee3f18ca46e6d5910221c5eb5d4bd1c694dd",
   "datasets": [
