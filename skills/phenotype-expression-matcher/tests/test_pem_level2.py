@@ -260,7 +260,10 @@ def test_every_part_runs_offline_on_the_synthetic_bundle(tmp_path, small, monkey
     response.write_text(json.dumps({"data": [{"gencodeId": name, "median": value, "tissueSiteDetailId": "Whole_Blood", "unit": "TPM"} for name, value in blood.items()]}), encoding="utf-8")
     out = tmp_path / "out"
     argv = ["--refs", str(DEMO / "refs"), "--annotations", str(g2p), "--output", str(out), "--slice", str(DEMO / "atlas"), "--slice-plan", str(tmp_path / "plan" / "slice_plan.json"),
-            "--blood-response", str(response), "--release-counts", str(estimate), "--retrieved", "2026-12-06"]
+            "--blood-response", str(response), "--release-counts", str(estimate), "--retrieved", "2026-12-06", "--pool", "development", "--multi-slice", str(DEMO / "atlas")]
+    # five usable genes do not fill two pools: here every gene is of the development pool and none was a case of 0.1.1
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "development")
+    monkeypatch.setattr(l2, "prior_true_genes", lambda world: set())
     code = l2.main(argv)
     summary = json.loads((out / "level2_summary.json").read_text(encoding="utf-8"))
     assert sorted(summary["parts"]) == ["A_table", "B1_pairs_anatomy", "B2_pairs_celltype", "C_fallback", "D_blood", "E1_multi_anatomy", "E2_multi_celltype", "E3_multi_own_query"]
@@ -276,15 +279,29 @@ def test_every_part_runs_offline_on_the_synthetic_bundle(tmp_path, small, monkey
     assert a["found_by_direction"] == {"significant_rows_not_positive": 1, "phenotypes_with_such_a_row": 1, "links": 5}
     assert a["expected_by_direction"] == l2.DIRECTION and a["review_example_is_a_link"] is False
     # part E: cases of two or three phenotypes here (5 to 20 in the real run)
+    assert summary["pool"] == "development" and summary["criteria"]["multi_chance_tolerance"] == l2.MULTI_CHANCE_TOLERANCE
     for name in ("E1_multi_anatomy", "E2_multi_celltype", "E3_multi_own_query"):
         part = summary["parts"][name]
         assert part["cases"] > 0 and part["result"] in ("PASS", "FAIL")
-        assert set(part["criteria"]) == {"true_above_shuffled", "odds_at_least_claimed"}
+        assert set(part["criteria"]) == {"true_above_one_shuffled", "odds_at_least_claimed", "chance_near_one_phenotype"}
         assert sum(entry["cases"] for entry in part["by_number_of_phenotypes"].values()) == part["cases"]
-    assert summary["parts"]["E1_multi_anatomy"]["own_query"]["limit_cells"] is None            # the synthetic estimate names no limit
-    assert summary["parts"]["E1_multi_anatomy"]["own_query"]["cases"] == summary["parts"]["E1_multi_anatomy"]["cases"]
+        assert (part["pool"], part["seed"]) == ("development", l2.MULTI_SEEDS["development"])
+        # the reference arm: the same cases with one phenotype each; it reports and judges nothing
+        reference = part["one_phenotype_reference"]
+        assert "result" not in reference and "criteria" not in reference
+        assert part["chance"]["reference_shuffled_assessable"] == reference["shuffled_assessable"]
+        assert part["chance"]["reference_shuffled_above_zero"] == reference["shuffled_above_zero"]
+    e1 = summary["parts"]["E1_multi_anatomy"]
+    assert e1["one_phenotype_reference"]["cases"] == e1["cases"] and e1["one_phenotype_reference"]["shuffled_rows"] == e1["shuffled_rows"]
+    saved = json.loads((out / "multi_anatomy" / "cases.json").read_text(encoding="utf-8"))
+    cut = json.loads((out / "multi_anatomy_one" / "cases.json").read_text(encoding="utf-8"))
+    assert [(c["case"], c["gene"], c["shuffled"]) for c in cut] == [(c["case"], c["gene"], c["shuffled"]) for c in saved]
+    assert all(len(c["terms"]) == 1 and c["terms"][0] in s["terms"] for c, s in zip(cut, saved)) and any(len(s["terms"]) > 1 for s in saved)
+    assert e1["own_query"]["limit_cells"] is None            # the synthetic estimate names no limit
+    assert e1["own_query"]["cases"] == e1["cases"]
     assert summary["parts"]["E3_multi_own_query"]["subsets"] >= 1
-    assert not list(out.rglob("multi_own_query/*/atlas_slice.h5ad"))                           # the subsets are scored and removed
+    assert not list(out.rglob("multi_own_query*/*/atlas_slice.h5ad"))                          # the parts of the slice are scored and removed
+    assert list(out.rglob("multi_own_query/*/atlas_slice.json"))
     assert summary["anatomy_coverage_climb_50"]["phenotypic_abnormalities"] == summary["anatomy_coverage"]["phenotypic_abnormalities"]
     assert summary["parts"]["A_table"]["result"] == "FAIL"            # a synthetic table is not the published one
     assert summary["parts"]["D_blood"]["result"] == "PASS"
@@ -434,45 +451,91 @@ def _multi(values: dict) -> tuple[list, dict]:
 
 
 def test_summarise_multi_known_answer(small, monkeypatch):
-    """Worked by hand. Six cases; the true gene against the mean of its assessable shuffled
-    genes: c1 1 against (0 + 0) / 2: for; c2 0.5 against 0: for; c3 0 against (0.5 + 0) / 2:
-    against; c4 0 against 0: equal; c5 true not assessable: not counted; c6 no shuffled gene
-    assessable: not counted. Sign test of 2 against 1: (C(3,2) + C(3,3)) / 8 = 0.5.
-    Above zero: true 3 of 5 assessable (c1, c2 and c6, of c1, c2, c3, c4, c6); shuffled 1 of 7
-    assessable (c1 two, c2 one, c3 two, c4 one, c5 one). Ratio (3 / 5) / (1 / 7) = 4.2. The
-    rows above zero claim 2.08 to the power of their mean value, (1 + 0.5 + 0.25) / 3: PLAN.md
-    7.1 adds ln(tier odds) x value, with 2.08 for the supporting tier (Tavtigian 2018). That
-    is 2.08 ** 0.5833 = 1.53, below 4.2: the second criterion holds. The sign test fails, so
-    the arm fails."""
+    """Worked by hand from the criteria in the header of the script (part E for 0.2.0).
+    Seven cases; the disease gene against ONE shuffled gene, the first of the case's list:
+    c1 1 against 0: higher; c2 0.5 against 0: higher; c3 0 against 0.5: lower; c4 0 against
+    0: equal; c5 the disease gene not assessable: not compared; c6 its one shuffled gene not
+    assessable: not compared; c7 the first shuffled gene not assessable: not compared,
+    though the second is. Sign test of 2 against 1: (C(3,2) + C(3,3)) / 8 = 0.5: (i) fails.
+    Above zero: disease genes 3 of 6 assessable (c1, c2, c6 of c1, c2, c3, c4, c6, c7);
+    shuffled 2 of 8 assessable (c1 two, c2 one, c3 two, c4 one, c5 one, c7 one), of 11 rows.
+    Ratio (3 / 6) / (2 / 8) = 2. The rows above zero claim 2.08 to the power of their mean
+    value, (1 + 0.5 + 0.25) / 3: PLAN.md 7.1 adds ln(tier odds) x value, with 2.08 for the
+    supporting tier (Tavtigian 2018). That is 2.08 ** 0.5833 = 1.53, below 2: (ii) holds.
+    (iii) with a reference of 2 rows above zero in 10 assessable: 2 / 8 = 0.25 against
+    1.5 x 0.2 = 0.3: holds. With 1 in 10: 0.25 against 0.15: fails. With none in 10: only
+    an arm with no shuffled row above zero would hold."""
     monkeypatch.setattr(l2, "MULTI_SIZE_CLASSES", ((2, 2), (3, 3)))
-    cases, scored = _multi({"c1": (2, 1, [0, 0]), "c2": (2, 0.5, [0]), "c3": (3, 0, [0.5, 0]), "c4": (3, 0, [0, None]), "c5": (3, None, [0]), "c6": (2, 0.25, [None])})
-    result = l2.summarise_multi(cases, scored, "row")
-    assert (result["cases"], result["cases_compared"], result["true_higher"], result["shuffled_higher"], result["equal"]) == (6, 4, 2, 1, 1)
+    assert l2.MULTI_CHANCE_TOLERANCE == 1.5 and l2.SUPPORTING_ODDS == 2.08
+    cases, scored = _multi({"c1": (2, 1, [0, 0]), "c2": (2, 0.5, [0]), "c3": (3, 0, [0.5, 0]), "c4": (3, 0, [0, None]), "c5": (3, None, [0]), "c6": (2, 0.25, [None]),
+                            "c7": (3, 0, [None, 0.5])})
+    result = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 10, "shuffled_above_zero": 2})
+    assert (result["cases"], result["cases_compared"], result["true_higher"], result["shuffled_higher"], result["equal"]) == (7, 4, 2, 1, 1)
     assert result["sign_test_p_cases"] == 0.5
-    assert (result["true_assessable"], result["true_above_zero"], result["shuffled_rows"], result["shuffled_assessable"], result["shuffled_above_zero"]) == (5, 3, 9, 7, 1)
-    assert result["odds_ratio_of_a_value_above_zero"] == pytest.approx((3 / 5) / (1 / 7))
+    assert (result["true_assessable"], result["true_above_zero"], result["shuffled_rows"], result["shuffled_assessable"], result["shuffled_above_zero"]) == (6, 3, 11, 8, 2)
+    assert result["odds_ratio_of_a_value_above_zero"] == pytest.approx(2.0)
     assert result["claimed_odds"] == pytest.approx(1.533, abs=0.001)
-    assert result["by_value"]["0.5"] == {"true_rows": 1, "shuffled_rows": 1, "claimed_odds": pytest.approx(2.08 ** 0.5), "ratio": pytest.approx((1 / 5) / (1 / 7))}
+    assert result["by_value"]["0.5"] == {"true_rows": 1, "shuffled_rows": 2, "claimed_odds": pytest.approx(2.08 ** 0.5), "ratio": pytest.approx((1 / 6) / (2 / 8))}
     assert result["by_value"]["1"]["ratio"] is None and result["by_value"]["1"]["claimed_odds"] == 2.08
     assert result["by_number_of_phenotypes"]["2"] == {"cases": 3, "true_assessable": 3, "true_above_zero": 3, "shuffled_assessable": 3, "shuffled_above_zero": 0}
-    assert result["by_number_of_phenotypes"]["3"] == {"cases": 3, "true_assessable": 2, "true_above_zero": 0, "shuffled_assessable": 4, "shuffled_above_zero": 1}
-    assert result["criteria"] == {"true_above_shuffled": False, "odds_at_least_claimed": True} and result["result"] == "FAIL"
+    assert result["by_number_of_phenotypes"]["3"] == {"cases": 4, "true_assessable": 3, "true_above_zero": 0, "shuffled_assessable": 5, "shuffled_above_zero": 2}
+    assert result["criteria"] == {"true_above_one_shuffled": False, "odds_at_least_claimed": True, "chance_near_one_phenotype": True} and result["result"] == "FAIL"
+    assert result["chance"] == {"tolerance": 1.5, "share_shuffled_above_zero": 0.25, "reference_shuffled_assessable": 10, "reference_shuffled_above_zero": 2,
+                                "reference_share_shuffled_above_zero": 0.2, "ratio_to_the_reference": pytest.approx(1.25)}
+    assert l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 10, "shuffled_above_zero": 1})["criteria"]["chance_near_one_phenotype"] is False
+    none = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 10, "shuffled_above_zero": 0})
+    assert none["criteria"]["chance_near_one_phenotype"] is False and none["chance"]["ratio_to_the_reference"] is None
+    # without a reference, (iii) is not judged: that is the reference arm itself
+    alone = l2.summarise_multi(cases, scored, "row")
+    assert set(alone["criteria"]) == {"true_above_one_shuffled", "odds_at_least_claimed"} and alone["chance"] is None
 
 
-def test_summarise_multi_passes_only_on_both_criteria():
-    """Six cases all for (sign test 1/64) with no shuffled gene above zero: pass. The same
-    with every shuffled gene above zero too, lower than the true gene: the true gene is still
-    higher in every case, but a value above zero is then no likelier for a true gene than for
-    any other (ratio 1, below the 2.08 that rows of value 1 claim): fail."""
+def test_summarise_multi_passes_only_on_every_criterion():
+    """Six cases all for (sign test 1/64) with no shuffled gene above zero: (i) and (ii)
+    hold. The same with every shuffled gene above zero too, lower than the true gene: the
+    true gene is still higher in every case, but a value above zero is then no likelier for a
+    true gene than for any other (ratio 1, below the 2.08 that rows of value 1 claim): fail.
+    (iii): an arm with no shuffled row above zero holds against any reference that has
+    assessable rows, and fails against one that has none."""
     cases, scored = _multi({f"c{n}": (5, 1, [0, 0]) for n in range(6)})
-    passed = l2.summarise_multi(cases, scored, "row")
+    passed = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 12, "shuffled_above_zero": 0})
     assert passed["result"] == "PASS" and passed["odds_ratio_of_a_value_above_zero"] is None and passed["shuffled_above_zero"] == 0
+    assert l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 0, "shuffled_above_zero": 0})["result"] == "FAIL"
     cases, scored = _multi({f"c{n}": (5, 1, [0.5, 0.5]) for n in range(6)})
-    crowded = l2.summarise_multi(cases, scored, "row")
-    assert crowded["criteria"] == {"true_above_shuffled": True, "odds_at_least_claimed": False} and crowded["result"] == "FAIL"
+    crowded = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 12, "shuffled_above_zero": 12})
+    assert crowded["criteria"] == {"true_above_one_shuffled": True, "odds_at_least_claimed": False, "chance_near_one_phenotype": True} and crowded["result"] == "FAIL"
     assert crowded["odds_ratio_of_a_value_above_zero"] == 1.0
+    # chance three times the reference, with the other two criteria met: fail on (iii) alone
+    cases, scored = _multi({**{f"c{n}": (5, 1, [0, 0]) for n in range(12)}, "c12": (5, 1, [0, 0.5]), "c13": (5, 1, [0, 0.5]), "c14": (5, 1, [0, 0.5])})
+    many = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 30, "shuffled_above_zero": 1})
+    assert many["criteria"] == {"true_above_one_shuffled": True, "odds_at_least_claimed": True, "chance_near_one_phenotype": False} and many["result"] == "FAIL"
+    assert many["chance"]["ratio_to_the_reference"] == pytest.approx(3.0)
     cases, scored = _multi({f"c{n}": (5, 0, [0, 0]) for n in range(6)})
-    assert l2.summarise_multi(cases, scored, "row")["result"] == "FAIL"       # nothing above zero anywhere supports nothing
+    assert l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 12, "shuffled_above_zero": 0})["result"] == "FAIL"       # nothing above zero anywhere supports nothing
+
+
+@given(st.lists(st.sampled_from([0, 0.25, 0.5, 1.0]), min_size=1, max_size=40), st.randoms(use_true_random=False))
+def test_property_a_gene_no_better_than_a_shuffled_one_wins_and_loses_alike(values, rng):
+    """Criterion (i) is symmetric: when the disease gene and its one shuffled gene change
+    places in every case, 'higher' and 'lower' change places and 'equal' stays. A gene drawn
+    like a shuffled one is therefore as likely to be higher as lower, which the criterion of
+    2026-12-13 (one gene against the mean of five) was not."""
+    pairs = [(value, rng.choice([0, 0, 0, 0.25, 0.5, 1.0])) for value in values]
+    cases, scored = _multi({f"c{n}": (5, true, [other]) for n, (true, other) in enumerate(pairs)})
+    swapped_cases, swapped = _multi({f"c{n}": (5, other, [true]) for n, (true, other) in enumerate(pairs)})
+    first, second = l2.summarise_multi(cases, scored, "row"), l2.summarise_multi(swapped_cases, swapped, "row")
+    assert (first["true_higher"], first["shuffled_higher"], first["equal"]) == (second["shuffled_higher"], second["true_higher"], second["equal"])
+    assert not (first["criteria"]["true_above_one_shuffled"] and second["criteria"]["true_above_one_shuffled"])
+
+
+def test_one_phenotype_cases_keep_the_genes_and_one_term_drawn_by_the_seed():
+    cases = [{"case": f"M{n:04d}", "gene": f"G{n}", "disease": "OMIM:1", "terms": [{"hpo_id": f"HP:{k:07d}", "label": "x"} for k in range(1, 8)], "shuffled": ["A", "B"]} for n in range(30)]
+    cut = l2.one_phenotype_cases(cases, 7)
+    assert [(c["case"], c["gene"], c["disease"], c["shuffled"]) for c in cut] == [(c["case"], c["gene"], c["disease"], c["shuffled"]) for c in cases]
+    assert all(len(c["terms"]) == 1 and c["terms"][0] in s["terms"] for c, s in zip(cut, cases))
+    assert cut == l2.one_phenotype_cases(cases[::-1], 7)[::-1]            # by the seed and the case alone
+    assert len({c["terms"][0]["hpo_id"] for c in cut}) > 1 and cut != l2.one_phenotype_cases(cases, 8)
+    assert len(cases[0]["terms"]) == 7                                    # the cases given are not changed
 
 
 multi_values = st.sampled_from([None, 0, 0.25, 0.5, 1.0])
@@ -486,23 +549,87 @@ def test_property_summarise_multi_never_counts_a_row_that_was_not_assessable(row
     assert result["shuffled_assessable"] == sum(1 for _, _, shuffled in rows for value in shuffled if value is not None)
     assert result["true_above_zero"] == sum(1 for _, true, _ in rows if true)
     assert result["shuffled_above_zero"] == sum(1 for _, _, shuffled in rows for value in shuffled if value)
-    assert result["cases_compared"] == sum(1 for _, true, shuffled in rows if true is not None and any(value is not None for value in shuffled))
+    assert result["cases_compared"] == sum(1 for _, true, shuffled in rows if true is not None and shuffled[0] is not None)
     assert result["true_higher"] + result["shuffled_higher"] + result["equal"] == result["cases_compared"]
     assert sum(entry["cases"] for entry in result["by_number_of_phenotypes"].values()) == len(rows)
     if result["result"] == "PASS":
         assert result["true_above_zero"] > 0 and result["true_higher"] > result["shuffled_higher"]
+    # (iii) never holds for an arm with a larger share above zero than 1.5 times its reference's
+    judged = l2.summarise_multi(cases, scored, "row", {"shuffled_assessable": 20, "shuffled_above_zero": 2})
+    if judged["criteria"]["chance_near_one_phenotype"]:
+        assert judged["shuffled_assessable"] > 0 and judged["shuffled_above_zero"] / judged["shuffled_assessable"] <= 1.5 * 0.1 + 1e-12
 
 
-def test_own_query_types_are_the_linked_ones_and_the_first_others_by_identifier(tmp_path, small):
-    """pem.atlas_query names the linked cell types and then the first
-    query_background_celltypes others in identifier order. Within the cell types a slice
-    holds: syndactyly is linked to CL:9999999; of the other four the first two by identifier
-    are CL:9999995 and CL:9999996."""
+def test_own_query_types_are_the_scored_ones_and_a_background_that_grows_with_them(tmp_path, small):
+    """pem.atlas_query names the cell types the most phenotypes are linked to and then the
+    first others in identifier order that none is linked to: at least
+    query_background_celltypes, and as many as keep the scored ones within max_focus_share.
+    The query is made over the cell types of the table (here CL:9999996 to CL:9999999), as
+    the skill makes it, and E3 keeps what the slice holds of it. Syndactyly is linked to
+    CL:9999999. One scored cell type at a share of 0.3 needs ceil(1 x 0.7 / 0.3) = 3 others,
+    more than the 2 asked for: CL:9999996, CL:9999997 and CL:9999998. At a share of 0.5 one
+    other would do, and the 2 asked for are named. Seizure is linked to CL:9999998: with
+    syndactyly, two scored cell types (a tie) need ceil(2 x 0.7 / 0.3) = 5 others, and the
+    table has two. CL:9999995 is in the slice and not in the table: no query names it. A
+    slice without the scored cell type gives the case nothing to be scored on."""
     world = _world(tmp_path)
     world.cfg = {**world.cfg, "query_background_celltypes": 2}
     universe = {"CL:9999995": "e", "CL:9999996": "d", "CL:9999997": "c", "CL:9999998": "b", "CL:9999999": "a"}
-    assert l2.own_query_types([{"hpo_id": "HP:0001159"}, {"hpo_id": "HP:0000486"}], universe, world) == ["CL:9999995", "CL:9999996", "CL:9999999"]
+    assert world.cfg["max_focus_share"] == 0.3 and sorted(world.references.cl_names) == ["CL:9999996", "CL:9999997", "CL:9999998", "CL:9999999"]
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}, {"hpo_id": "HP:0000486"}], universe, world) == ["CL:9999996", "CL:9999997", "CL:9999998", "CL:9999999"]
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}, {"hpo_id": "HP:0001250"}], universe, world) == ["CL:9999996", "CL:9999997", "CL:9999998", "CL:9999999"]
     assert l2.own_query_types([{"hpo_id": "HP:0000486"}], universe, world) == []          # nothing linked: the skill writes no query
+    without_a = {cl: label for cl, label in universe.items() if cl != "CL:9999999"}
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}, {"hpo_id": "HP:0000486"}], without_a, world) == []
+    # of a tie, the part the slice holds is scored, as the skill scores the measured part of a focus
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}, {"hpo_id": "HP:0001250"}], without_a, world) == ["CL:9999996", "CL:9999997", "CL:9999998"]
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}], {"CL:9999997": "c", "CL:9999999": "a"}, world) == ["CL:9999997", "CL:9999999"]
+    world.cfg = {**world.cfg, "max_focus_share": 0.5}
+    assert l2.own_query_types([{"hpo_id": "HP:0001159"}], universe, world) == ["CL:9999996", "CL:9999997", "CL:9999999"]
+
+
+def test_cases_that_name_the_same_cell_types_share_one_part_of_the_slice(tmp_path, small, monkeypatch):
+    """E3 scores each case on the part of the slice its own query names. Two cases whose
+    phenotypes name the same cell types are scored on one part, written once; a case whose
+    query names no scored cell type that the slice holds is left out and counted."""
+    world = _world(tmp_path)
+    manifest = DEMO / "atlas" / "atlas_slice.json"
+    universe = {entry["cell_type_id"]: "" for entry in json.loads(manifest.read_text(encoding="utf-8"))["cell_counts"]}
+    term = lambda identifier: {"hpo_id": identifier, "label": world.references.hpo[identifier]["name"]}
+    cases = [{"case": "M0000", "gene": "FAKE1", "disease": "OMIM:1", "terms": [term("HP:0001159"), term("HP:0000486")], "shuffled": ["FAKE5"]},
+             {"case": "M0001", "gene": "FAKE2", "disease": "OMIM:2", "terms": [term("HP:0001159")], "shuffled": ["FAKE6"]},
+             {"case": "M0002", "gene": "FAKE5", "disease": "OMIM:3", "terms": [term("HP:0000486")], "shuffled": ["FAKE1"]}]
+    written = []
+    real = l2.subset_slice
+    monkeypatch.setattr(l2, "subset_slice", lambda path, keep, folder: written.append(sorted(keep)) or real(path, keep, folder))
+    own_cases, scored, sizes = l2.score_own_queries(tmp_path / "own", cases, universe, manifest, world, "2026-12-06")
+    assert [case["case"] for case in own_cases] == ["M0000", "M0001"] and len(written) == 1
+    assert sizes["cases_drawn"] == 3 and sizes["cases_without_a_scored_cell_type_in_the_slice"] == 1 and sizes["subsets"] == 1
+    assert written == [["CL:9999996", "CL:9999997", "CL:9999998", "CL:9999999"]]
+    assert set(scored) == {("M0000", "FAKE1"), ("M0000", "FAKE5"), ("M0001", "FAKE2"), ("M0001", "FAKE6")}
+    assert scored[("M0000", "FAKE1")]["celltype_state"] == "enriched" and scored[("M0001", "FAKE2")]["celltype_state"] == "enhanced"
+    assert not list((tmp_path / "own").rglob("*.h5ad")) and len(list((tmp_path / "own").rglob("atlas_slice.json"))) == 1
+
+
+def test_the_parts_of_e3_score_the_same_with_one_worker_and_with_several(tmp_path, small):
+    """--workers only spreads the parts of the slice over processes: the cases kept, every
+    scored record and the sizes are those of one process. With a share of 0.5 and two cell
+    types asked for as background, syndactyly names CL:9999999 with CL:9999996 and
+    CL:9999997, and seizure CL:9999998 with the same two: two parts."""
+    world = _world(tmp_path)
+    world.cfg = {**world.cfg, "query_background_celltypes": 2, "max_focus_share": 0.5, "min_background": 2}
+    manifest = DEMO / "atlas" / "atlas_slice.json"
+    universe = {entry["cell_type_id"]: "" for entry in json.loads(manifest.read_text(encoding="utf-8"))["cell_counts"]}
+    term = lambda identifier: {"hpo_id": identifier, "label": world.references.hpo[identifier]["name"]}
+    cases = [{"case": "M0000", "gene": "FAKE1", "disease": "OMIM:1", "terms": [term("HP:0001159"), term("HP:0000486")], "shuffled": ["FAKE5"]},
+             {"case": "M0001", "gene": "FAKE5", "disease": "OMIM:2", "terms": [term("HP:0001250")], "shuffled": ["FAKE1"]},
+             {"case": "M0002", "gene": "FAKE2", "disease": "OMIM:3", "terms": [term("HP:0001159")], "shuffled": ["FAKE6"]}]
+    one = l2.score_own_queries(tmp_path / "one", cases, universe, manifest, world, "2026-12-06")
+    several = l2.score_own_queries(tmp_path / "several", cases, universe, manifest, world, "2026-12-06", workers=3)
+    assert one[2]["subsets"] == 2 and one == several
+    assert one[1][("M0000", "FAKE1")]["celltype_state"] == "enriched" and one[1][("M0001", "FAKE5")]["celltype_state"] == "enriched"
+    assert sorted(p.name for p in (tmp_path / "one").iterdir()) == sorted(p.name for p in (tmp_path / "several").iterdir())
+    assert not list((tmp_path / "several").rglob("*.h5ad"))
 
 
 def test_subset_slice_is_a_valid_slice_of_the_kept_cell_types(tmp_path):
@@ -521,10 +648,150 @@ def test_subset_slice_is_a_valid_slice_of_the_kept_cell_types(tmp_path):
     assert part["genes"]["g6"]["units"] == {} and part["presence_known"] is True       # no dataset measured FAKE6: still known, not zero
 
 
-def test_part_e_without_a_slice_runs_the_anatomy_arm_only(tmp_path, small):
+def test_part_e_without_a_slice_runs_the_anatomy_arm_only(tmp_path, small, monkeypatch):
     g2p = annotations(tmp_path / "g2p.txt", G2P + G2P_DISEASES)
-    code = l2.main(["--refs", str(DEMO / "refs"), "--annotations", str(g2p), "--output", str(tmp_path / "out"), "--parts", "multi", "--retrieved", "2026-12-06"])
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "heldout")
+    monkeypatch.setattr(l2, "prior_true_genes", lambda world: set())
+    argv = ["--refs", str(DEMO / "refs"), "--annotations", str(g2p), "--output", str(tmp_path / "out"), "--parts", "multi", "--retrieved", "2026-12-06"]
+    code = l2.main([*argv, "--pool", "heldout"])
     summary = json.loads((tmp_path / "out" / "level2_summary.json").read_text(encoding="utf-8"))
     assert sorted(summary["parts"]) == ["E1_multi_anatomy"] and code in (0, 1)
     assert "own_query" not in summary["parts"]["E1_multi_anatomy"]                         # no release counts were given
     assert summary["parts"]["E1_multi_anatomy"]["route"].startswith("anatomy fallback")
+    assert (summary["pool"], summary["parts"]["E1_multi_anatomy"]["seed"]) == ("heldout", l2.MULTI_SEEDS["heldout"])
+    # part E draws from a pool: without one it does not run
+    with pytest.raises(SystemExit):
+        l2.main(argv)
+
+
+def test_the_cases_of_a_pool_hold_no_gene_of_the_other_pool_nor_a_prior_one(tmp_path, small, monkeypatch):
+    """Header, part E for 0.2.0: the disease gene and the shuffled genes of a case are of the
+    case's pool, and no disease gene of a 0.1.1 case is a gene of any case."""
+    g2p = annotations(tmp_path / "g2p.txt", G2P + G2P_DISEASES)
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "development" if symbol in ("FAKE1", "FAKE5", "FAKE6") else "heldout")
+    monkeypatch.setattr(l2, "prior_true_genes", lambda world: {"FAKE6"})
+    l2.main(["--refs", str(DEMO / "refs"), "--annotations", str(g2p), "--output", str(tmp_path / "out"), "--parts", "multi", "--retrieved", "2026-12-06", "--pool", "development"])
+    cases = json.loads((tmp_path / "out" / "multi_anatomy" / "cases.json").read_text(encoding="utf-8"))
+    assert cases and {symbol for case in cases for symbol in (case["gene"], *case["shuffled"])} <= {"FAKE1", "FAKE5"}
+
+
+def test_a_slice_of_another_pool_is_refused_for_part_e(tmp_path, small, monkeypatch):
+    g2p = annotations(tmp_path / "g2p.txt", G2P + G2P_DISEASES)
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "development" if symbol == "FAKE1" else "heldout")
+    monkeypatch.setattr(l2, "prior_true_genes", lambda world: set())
+    with pytest.raises(SystemExit, match="not of the heldout pool"):
+        l2.main(["--refs", str(DEMO / "refs"), "--annotations", str(g2p), "--output", str(tmp_path / "out"), "--parts", "multi", "--retrieved", "2026-12-06", "--pool", "heldout",
+                 "--multi-slice", str(DEMO / "atlas")])
+
+
+# ---------------------- part E of 0.2.0: the two pools and the slice of the cell-type arms
+
+
+def test_pool_of_splits_by_the_symbol_alone():
+    """Worked outside the code: the pool is the parity of the first byte of
+    SHA-256('pem-level2-0.2.0:' + symbol), even for development. Computed with
+    `printf 'pem-level2-0.2.0:FAKE1' | sha256sum` (coreutils) on 2026-12-14: FAKE1 0b...,
+    FAKE2 8b..., FAKE5 85..., FAKE6 3b..., FAKE8 a6...: four odd bytes and one even."""
+    assert l2.MULTI_POOL_SALT == "pem-level2-0.2.0"
+    assert [l2.pool_of(symbol) for symbol in ("FAKE1", "FAKE2", "FAKE5", "FAKE6", "FAKE8")] == ["heldout", "heldout", "heldout", "heldout", "development"]
+
+
+@given(st.lists(st.text(alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", min_size=1, max_size=8), min_size=1, max_size=30, unique=True), st.randoms(use_true_random=False))
+def test_property_the_pools_are_disjoint_and_do_not_depend_on_order(symbols, rng):
+    first = {symbol: l2.pool_of(symbol) for symbol in symbols}
+    shuffled = list(symbols)
+    rng.shuffle(shuffled)
+    assert {symbol: l2.pool_of(symbol) for symbol in shuffled} == first
+    assert set(first.values()) <= set(l2.MULTI_SEEDS) == {"development", "heldout"}
+
+
+def test_the_seeds_of_part_e_are_new():
+    """A fresh run on new cases under another seed (decision of 2026-12-14): neither pool is
+    drawn with the seed of the 0.1.1 run, and the two differ."""
+    seeds = set(l2.MULTI_SEEDS.values())
+    assert len(seeds) == 2 and l2.PRIOR_SEED == 20261213 and l2.PRIOR_SEED not in seeds and l2.SEED == l2.PRIOR_SEED
+
+
+def test_multi_pool_leaves_out_the_other_pool_and_the_prior_true_genes(tmp_path, small, monkeypatch):
+    world = _world(tmp_path)
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "heldout" if symbol in ("FAKE5", "FAKE6") else "development")
+    assert l2.multi_pool(world, "development", set()) == {"FAKE1", "FAKE2", "FAKE8"}
+    assert l2.multi_pool(world, "heldout", {"FAKE6"}) == {"FAKE5"}
+    with pytest.raises(SystemExit, match="pool"):
+        l2.multi_pool(world, "other", set())
+
+
+def test_prior_true_genes_are_the_cases_of_the_prior_seed(tmp_path, small):
+    """The 0.1.1 run drew its part E1 cases with make_cases(world, Random(20261213),
+    MULTI_CASES, MULTI_SHUFFLED) and no pool: the same call gives the same genes."""
+    import random
+
+    world = _world(tmp_path)
+    assert l2.prior_true_genes(world) == {case["gene"] for case in l2.make_cases(world, random.Random(20261213), l2.MULTI_CASES, l2.MULTI_SHUFFLED)}
+    assert l2.prior_true_genes(world)
+
+
+def test_choose_slice_celltypes_known_answer(monkeypatch):
+    """Worked by hand from the rule in the header ('Slices of the cell-type arms'). Focus:
+    cases per cell are c 1/10, b 4/100, a 10/500; d is not in the release. Within 550 cells:
+    c (10), b (110), and a would make 610: left out. Within 610: all three. Background: of 10
+    cases, e is named by 6 and f by 5, both at least half; g by 4; f has no cell in the
+    release."""
+    focus_cases, cells = {"a": 10, "b": 4, "c": 1, "d": 3, "z": 0}, {"a": 500, "b": 100, "c": 10, "d": 0, "e": 7, "f": 0, "g": 9, "z": 5}
+    background_cases = {"e": 6, "f": 5, "g": 4}
+    monkeypatch.setattr(l2, "MULTI_SLICE_FOCUS_CELLS", 550)
+    assert l2.choose_slice_celltypes(focus_cases, background_cases, 10, cells) == (["b", "c"], ["e"])
+    monkeypatch.setattr(l2, "MULTI_SLICE_FOCUS_CELLS", 610)
+    assert l2.choose_slice_celltypes(focus_cases, background_cases, 10, cells) == (["a", "b", "c"], ["e"])
+    assert l2.choose_slice_celltypes(focus_cases, {"e": 5, "g": 4}, 10, {**cells, "f": 3}) == (["a", "b", "c"], ["e"])
+    assert l2.choose_slice_celltypes({}, {}, 0, cells) == ([], [])
+
+
+@given(st.dictionaries(st.sampled_from("abcdefgh"), st.integers(0, 20), max_size=8), st.dictionaries(st.sampled_from("abcdefgh"), st.integers(0, 2000), max_size=8), st.randoms(use_true_random=False))
+def test_property_the_focus_cell_types_of_a_slice_fit_the_budget_whatever_the_order(focus_cases, cells, rng):
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(l2, "MULTI_SLICE_FOCUS_CELLS", 1000)
+        focus, background = l2.choose_slice_celltypes(focus_cases, focus_cases, 20, cells)
+        items, sizes = list(focus_cases.items()), list(cells.items())
+        rng.shuffle(items)
+        rng.shuffle(sizes)
+        assert l2.choose_slice_celltypes(dict(items), dict(items), 20, dict(sizes)) == (focus, background)
+    assert sum(cells[cl] for cl in focus) <= 1000 and all(focus_cases[cl] > 0 and cells[cl] > 0 for cl in focus)
+    assert all(focus_cases[cl] >= 10 and cells[cl] > 0 for cl in background)
+
+
+def test_plan_multi_slice_takes_its_cell_types_from_the_development_cases_and_its_genes_from_the_pool(tmp_path, small, monkeypatch):
+    """The slice of the cell-type arms. Cell types: from the development cases' own queries,
+    the same for both pools, so that no held-out case is drawn to plan a slice. Genes: drawn
+    from one pool, without the genes of the B2 pairs and without the prior true genes."""
+    world = _world(tmp_path)
+    monkeypatch.setattr(l2, "pool_of", lambda symbol: "development" if symbol in ("FAKE1", "FAKE5", "FAKE6") else "heldout")
+    monkeypatch.setattr(l2, "prior_true_genes", lambda world: {"FAKE8"})
+    b2_plan = tmp_path / "slice_plan.json"
+    b2_plan.write_text(json.dumps({"release": "synthetic-release", "release_primary_cells": {"CL:9999998": 21}, "expected_cells": 21, "pairs": [{"gene": "FAKE6", "true": {}, "shuffled": {}}]}),
+                       encoding="utf-8")
+    estimate = tmp_path / "estimate.json"
+    estimate.write_text(json.dumps(estimate_result({"CL:9999999": 25, "CL:9999998": 21, "CL:9999997": 40, "CL:9999996": 10})), encoding="utf-8")
+    query_path = l2.plan_multi_slice(world, tmp_path / "plan", b2_plan, estimate, "development")
+    query = json.loads(query_path.read_text(encoding="utf-8"))
+    assert query_path.name == "multi_slice_query.json" and sorted(query) == ["cell_types", "genes", "organism", "primary_only", "tissues"]
+    plan = json.loads((tmp_path / "plan" / "multi_slice_plan.json").read_text(encoding="utf-8"))
+    # the development cases here are those of FAKE1 and FAKE5 (FAKE6 has no unrelated gene in its pool): syndactyly points to cell type A, seizure to B
+    assert plan["development_cases"]["drawn"] >= 1 and plan["development_cases"]["with_a_query"] >= 1
+    assert plan["focus_cell_types"] and set(plan["focus_cell_types"]) <= {"CL:9999998", "CL:9999999"}
+    assert [entry["id"] for entry in query["cell_types"]] == plan["cell_types"] == sorted(set(plan["focus_cell_types"]) | set(plan["background_cell_types"]))
+    assert plan["expected_cells"] == sum(plan["cell_types_of_the_development_queries"][cl]["primary_cells"] for cl in plan["cell_types"])
+    assert plan["focus_cells"] <= l2.MULTI_SLICE_FOCUS_CELLS == plan["focus_cells_limit"]
+    assert plan["development_cases"]["part_of_the_focus_in_the_slice"] == plan["development_cases"]["with_a_query"]
+    for cl in plan["focus_cell_types"]:
+        assert plan["cell_types_of_the_development_queries"][cl]["development_cases_with_it_in_the_focus"] > 0
+    # development genes with a disease of two or more terms: FAKE1, FAKE5, FAKE6; FAKE6 is a B2 gene
+    assert sorted(world.symbol_of[gene] for gene in query["genes"]) == ["FAKE1", "FAKE5"] and query["genes"] == sorted(query["genes"])
+    assert plan["pool"] == "development" and plan["seed"] == l2.MULTI_SEEDS["development"] and plan["genes"] == ["FAKE1", "FAKE5"]
+    assert plan["left_out"] == {"genes_of_the_b2_pairs": 1, "prior_true_genes": 1} and plan["release"] == "synthetic-release"
+    # the held-out slice: the same cell types, the genes of the other pool (FAKE2; FAKE8 was a prior true gene)
+    held = json.loads(l2.plan_multi_slice(world, tmp_path / "held", b2_plan, estimate, "heldout").read_text(encoding="utf-8"))
+    assert held["cell_types"] == query["cell_types"] and [world.symbol_of[gene] for gene in held["genes"]] == ["FAKE2"]
+    monkeypatch.setattr(l2, "MULTI_SLICE_GENES", 1)
+    again = json.loads(l2.plan_multi_slice(world, tmp_path / "plan2", b2_plan, estimate, "development").read_text(encoding="utf-8"))
+    assert len(again["genes"]) == 1 and set(world.symbol_of[gene] for gene in again["genes"]) <= {"FAKE1", "FAKE5"}

@@ -483,7 +483,7 @@ skills/phenotype-expression-matcher/docs/sample-report/demo_output/result.json	s
 skills/phenotype-expression-matcher/docs/sample-report/demo_output/tables/expression_matches.tsv	skills/phenotype-expression-matcher/docs/sample-report/demo_output/tables/expression_matches.tsv
 skills/phenotype-expression-matcher/docs/sample-report/demo_output/tables/phenotype_links.tsv	skills/phenotype-expression-matcher/docs/sample-report/demo_output/tables/phenotype_links.tsv
 skills/phenotype-expression-matcher/docs/sample-report/make_sample_report.py	skills/phenotype-expression-matcher/docs/sample-report/make_sample_report.py
-skills/phenotype-expression-matcher/docs/sample-report/sample-report-v0.1.1.pdf	skills/phenotype-expression-matcher/docs/sample-report/sample-report-v0.1.1.pdf
+skills/phenotype-expression-matcher/docs/sample-report/sample-report-v0.2.0.pdf	skills/phenotype-expression-matcher/docs/sample-report/sample-report-v0.2.0.pdf
 skills/phenotype-expression-matcher/pem_atlas.py	skills/phenotype-expression-matcher/pem_atlas.py
 skills/phenotype-expression-matcher/pem_contract_io.py	skills/phenotype-expression-matcher/pem_contract_io.py
 skills/phenotype-expression-matcher/pem_defaults.json	skills/phenotype-expression-matcher/pem_defaults.json
@@ -499,12 +499,14 @@ skills/phenotype-expression-matcher/schemas/hpo-terms.schema.json	skills/phenoty
 skills/phenotype-expression-matcher/schemas/phenopacket.schema.json	skills/phenotype-expression-matcher/schemas/phenopacket.schema.json
 skills/phenotype-expression-matcher/tests/test_catalog_consistency.py	skills/phenotype-expression-matcher/tests/test_catalog_consistency.py
 skills/phenotype-expression-matcher/tests/test_make_sample_report.py	skills/phenotype-expression-matcher/tests/test_make_sample_report.py
+skills/phenotype-expression-matcher/tests/test_pem_design_dev.py	skills/phenotype-expression-matcher/tests/test_pem_design_dev.py
 skills/phenotype-expression-matcher/tests/test_pem_level2.py	skills/phenotype-expression-matcher/tests/test_pem_level2.py
 skills/phenotype-expression-matcher/tests/test_pem_level2_posthoc.py	skills/phenotype-expression-matcher/tests/test_pem_level2_posthoc.py
 skills/phenotype-expression-matcher/tests/test_pem_prepare_refs.py	skills/phenotype-expression-matcher/tests/test_pem_prepare_refs.py
 skills/phenotype-expression-matcher/tests/test_pem_refs.py	skills/phenotype-expression-matcher/tests/test_pem_refs.py
 skills/phenotype-expression-matcher/tests/test_pem_rules.py	skills/phenotype-expression-matcher/tests/test_pem_rules.py
 skills/phenotype-expression-matcher/tests/test_phenotype_expression_matcher.py	skills/phenotype-expression-matcher/tests/test_phenotype_expression_matcher.py
+skills/phenotype-expression-matcher/validation/pem_design_dev.py	skills/phenotype-expression-matcher/validation/pem_design_dev.py
 skills/phenotype-expression-matcher/validation/pem_level2.py	skills/phenotype-expression-matcher/validation/pem_level2.py
 skills/phenotype-expression-matcher/validation/pem_level2_posthoc.py	skills/phenotype-expression-matcher/validation/pem_level2_posthoc.py
 skills/rna-evidence-linker/SKILL.md	skills/rna-evidence-linker/SKILL.md
@@ -651,7 +653,7 @@ skills/wgs-input-checker/docs/sample-report/demo_output/report.md	skills/wgs-inp
 skills/wgs-input-checker/docs/sample-report/demo_output/result.json	skills/wgs-input-checker/docs/sample-report/demo_output/result.json
 skills/wgs-input-checker/docs/sample-report/demo_output/variant_calls.json	skills/wgs-input-checker/docs/sample-report/demo_output/variant_calls.json
 skills/wgs-input-checker/docs/sample-report/make_sample_report.py	skills/wgs-input-checker/docs/sample-report/make_sample_report.py
-skills/wgs-input-checker/docs/sample-report/sample-report-v0.1.0.pdf	skills/wgs-input-checker/docs/sample-report/sample-report-v0.1.0.pdf
+skills/wgs-input-checker/docs/sample-report/sample-report-v0.1.1.pdf	skills/wgs-input-checker/docs/sample-report/sample-report-v0.1.1.pdf
 skills/wgs-input-checker/schemas/must-review.schema.json	skills/wgs-input-checker/schemas/must-review.schema.json
 skills/wgs-input-checker/schemas/pedigree.schema.json	skills/wgs-input-checker/schemas/pedigree.schema.json
 skills/wgs-input-checker/schemas/qc.schema.json	skills/wgs-input-checker/schemas/qc.schema.json
@@ -672,7 +674,9 @@ skills/wgs-input-checker/tests/test_wic_must_review.py	skills/wgs-input-checker/
 skills/wgs-input-checker/tests/test_wic_outputs.py	skills/wgs-input-checker/tests/test_wic_outputs.py
 skills/wgs-input-checker/tests/test_wic_pedigree.py	skills/wgs-input-checker/tests/test_wic_pedigree.py
 skills/wgs-input-checker/tests/test_wic_qc.py	skills/wgs-input-checker/tests/test_wic_qc.py
+skills/wgs-input-checker/tests/test_wic_reference.py	skills/wgs-input-checker/tests/test_wic_reference.py
 skills/wgs-input-checker/tests/test_wic_vcf.py	skills/wgs-input-checker/tests/test_wic_vcf.py
+skills/wgs-input-checker/tests/test_wic_versions.py	skills/wgs-input-checker/tests/test_wic_versions.py
 skills/wgs-input-checker/tests/wic_test_helpers.py	skills/wgs-input-checker/tests/wic_test_helpers.py
 skills/wgs-input-checker/validation/wic_level2.py	skills/wgs-input-checker/validation/wic_level2.py
 skills/wgs-input-checker/wgs_input_checker.py	skills/wgs-input-checker/wgs_input_checker.py
@@ -687,7 +691,9 @@ skills/wgs-input-checker/wic_must_review.py	skills/wgs-input-checker/wic_must_re
 skills/wgs-input-checker/wic_outputs.py	skills/wgs-input-checker/wic_outputs.py
 skills/wgs-input-checker/wic_pedigree.py	skills/wgs-input-checker/wic_pedigree.py
 skills/wgs-input-checker/wic_qc.py	skills/wgs-input-checker/wic_qc.py
+skills/wgs-input-checker/wic_reference.py	skills/wgs-input-checker/wic_reference.py
 skills/wgs-input-checker/wic_vcf.py	skills/wgs-input-checker/wic_vcf.py
+skills/wgs-input-checker/wic_versions.py	skills/wgs-input-checker/wic_versions.py
 tests/test_contract_chain.py	tests/test_contract_chain.py
 tests/test_contract_drift.py	tests/test_contract_drift.py
 tests/test_contracts.py	tests/test_contracts.py

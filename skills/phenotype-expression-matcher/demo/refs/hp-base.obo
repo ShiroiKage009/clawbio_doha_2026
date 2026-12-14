@@ -15,6 +15,13 @@ intersection_of: PATO:0000001
 intersection_of: RO:0000052 UBERON:9999990
 
 [Term]
+id: HP:0000248
+name: Brachycephaly
+is_a: HP:0000118 ! Phenotypic abnormality
+intersection_of: PATO:0000001
+intersection_of: RO:0000052 UBERON:9999991
+
+[Term]
 id: HP:0000478
 name: Abnormality of the eye
 is_a: HP:0000118 ! Phenotypic abnormality

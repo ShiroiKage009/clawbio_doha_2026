@@ -15,10 +15,10 @@ index 89bb7d6f..471e9b09 100644
  brief.md
  
 diff --git a/clawbio/cli.py b/clawbio/cli.py
-index 2d9d5aec..b61aa9f9 100644
+index 2d9d5aec..ca5a2821 100644
 --- a/clawbio/cli.py
 +++ b/clawbio/cli.py
-@@ -1350,6 +1350,113 @@ SKILLS = {
+@@ -1350,6 +1350,117 @@ SKILLS = {
          "extra_path_flags": {"--reference", "--columns"},
          "accepts_genotypes": False,
      },
@@ -78,10 +78,14 @@ index 2d9d5aec..b61aa9f9 100644
 +        "description": "Checks an aligned and annotated trio (annotated VCFs, PED, BAM/CRAM, QC outputs) and writes variant_calls.json, qc.json and must_review.tsv",
 +        "allowed_extra_flags": {
 +            "--ped", "--snv-vcf", "--sv-vcf", "--mt-vcf", "--me-vcf", "--repeat-vcf", "--alignment", "--tool-output",
-+            "--proband", "--case-id", "--cut-reference", "--config",
++            "--proband", "--case-id", "--cut-reference", "--config", "--versions", "--reference-name", "--reference-fasta",
 +        },
 +        "allowed_extra_flags_without_values": {"--cut-reference"},
-+        "extra_path_flags": {"--ped", "--snv-vcf", "--sv-vcf", "--mt-vcf", "--me-vcf", "--repeat-vcf", "--alignment", "--tool-output", "--config"},
++        "extra_path_flags": {"--ped", "--snv-vcf", "--sv-vcf", "--mt-vcf", "--me-vcf", "--repeat-vcf", "--alignment", "--tool-output", "--config",
++                             "--versions", "--reference-fasta"},
++        # A 30x whole-genome trio took 8 min 41 s with 0.1.0 (1000 Genomes CEU trio, 2026-12-14),
++        # past the runner's 300 s default; one hour leaves room for larger VCFs and slower disks.
++        "default_timeout_seconds": 3600,
 +        "no_input_required": True,
 +        "accepts_genotypes": False,  # needs VCF, PED and BAM/CRAM files, not a genotype dict
 +    },

@@ -27,8 +27,8 @@
     },
     "hpo": {
       "path": "hp-base.obo",
-      "sha256": "9818c21eae981440f64a01b62018864163d546f59a9ff71d3a47dce772cca53f",
-      "bytes": 1280,
+      "sha256": "47b86b23f17e9f2c4dbcb9d78b82868560e1fb8be0f2ffdf4ca6eaa04df3e4b5",
+      "bytes": 1438,
       "database": "synthetic HPO anatomy links",
       "release": "2026-09-01",
       "url": null,
@@ -49,8 +49,8 @@
     },
     "tissue_expression": {
       "path": "gene_median_tpm.gct",
-      "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71",
-      "bytes": 581,
+      "sha256": "2bdefc326cb2f1295ec682555a5ce9648fb5e6167427f68bdf97e947790bf6a3",
+      "bytes": 580,
       "database": "synthetic tissue expression table",
       "release": "synthetic-1",
       "url": null,

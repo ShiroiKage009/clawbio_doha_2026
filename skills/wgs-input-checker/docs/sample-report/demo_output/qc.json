@@ -110,7 +110,7 @@
       "expected": "male",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 68 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
     },
@@ -125,7 +125,7 @@
       "expected": "female",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted female. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 58 het and 45 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 0 non-reference calls on chrY"
     },
@@ -140,7 +140,7 @@
       "expected": "male",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 75 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
     },
@@ -156,7 +156,7 @@
       "expected": false,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 245, ibs0 20, ibs2 78 (ibs2/n 0.318); predicted parent and child: False (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: False"
     },
@@ -172,7 +172,7 @@
       "expected": true,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 231, ibs0 0, ibs2 103 (ibs2/n 0.446); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
     },
@@ -188,7 +188,7 @@
       "expected": true,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 227, ibs0 0, ibs2 102 (ibs2/n 0.449); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
     },
@@ -205,13 +205,13 @@
       "expected": null,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: 2 Mendelian errors in 247 autosomal SNV sites for child PROBAND, father FATHER, mother MOTHER; passes at or below 0.05 (project prior)"
     }
   ],
   "producer": {
     "skill": "wgs-input-checker",
-    "version": "0.1.0"
+    "version": "0.1.1"
   }
 }

@@ -107,7 +107,7 @@ def test_the_report_content_holds_every_row_of_every_table():
     assert len(content["rows"]) - 1 == len(evidence) == 6
     assert len(content["evidence"]) == len(evidence)
     assert len(content["blood"]) - 1 == len(_rows(out / "blood_expression.tsv")) == 6
-    assert len(content["links"]) - 1 == len(_rows(out / "tables" / "phenotype_links.tsv")) == 3
+    assert len(content["links"]) - 1 == len(_rows(out / "tables" / "phenotype_links.tsv")) == 4       # four observed phenotypes since 0.2.0
     assert len(content["references"]) - 1 == 6
     header = content["rows"][0]
     assert [row[header.index("Gene")] for row in content["rows"][1:]] == [row["gene_symbol"] for row in evidence]
@@ -159,12 +159,12 @@ def test_the_report_content_has_the_cut_offs_the_limits_and_the_disclaimer():
     content = msr.report_content(out)
     md = (out / "report.md").read_text(encoding="utf-8")
     assert content["disclaimer"] == DISCLAIMER
-    assert len(content["cut_offs"]) == 5 and all(f"- {line}" in md for line in content["cut_offs"])
+    assert len(content["cut_offs"]) == 6 and all(f"- {line}" in md for line in content["cut_offs"])
     assert len(content["limits"]) == 8 and all(f"- {line}" in md for line in content["limits"])
     # the limits the final review of 0.1.0 asked for: the overlap with a phenotype-based
     # score for known disease genes, the lost developmental stage, and what part E of the
     # level-2 run measured on cases of many phenotypes
-    assert any("union over every observed phenotype" in line and "part E" in line for line in content["limits"])
+    assert any("only where the most of them point" in line and "part E" in line for line in content["limits"])
     assert any("not independent of a phenotype-based score" in line for line in content["limits"])
     assert any("stage prefix" in line for line in content["limits"])
     outcomes = {row[0]: row[1] for row in content["outcomes"][1:]}

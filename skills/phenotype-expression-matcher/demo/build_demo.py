@@ -24,13 +24,16 @@ Run it only to change the demo; the tests read the committed files. The ``.h5ad`
 byte-identical between runs of this script, so the manifest and every snapshot change
 with it.
 
-    uv run python skills/phenotype-expression-matcher/demo/build_demo.py
+    uv run python skills/phenotype-expression-matcher/demo/build_demo.py [--keep-atlas]
+
+``--keep-atlas`` rewrites the text files only and leaves ``atlas/`` as it is.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import anndata as ad
@@ -104,6 +107,10 @@ def hpo_terms() -> None:
         ("proband", "", "HP:0000486", "Strabismus", "observed", "Strabismus was noted at 2 years", 130, 161),
         ("proband", "", "HP:0001250", "Seizure", "excluded", "no history of seizures", 172, 194),
         ("relative", "mother", "HP:0001250", "Seizure", "observed", "her mother had seizures", 200, 223),
+        # Added for 0.2.0: a second phenotype that points to tissue A, so that the case has a
+        # focus (two of its phenotypes agree on A; strabismus alone points to C). Identifier
+        # and name read from hp-base.obo of the HPO release v2025-05-06 on 2026-12-14.
+        ("proband", "", "HP:0000248", "Brachycephaly", "observed", "brachycephaly", 229, 242),
     ]
     rows = [f"CASE001\t{s}\t{r}\t{i}\t{label}\t{status}\t{quote}\t{a}\t{b}\t{REPORT_SHA}\t2026-09-01\thpo-extractor\t0.3.0\t\t" for s, r, i, label, status, quote, a, b in terms]
     _write(DEMO / "hpo_terms.tsv", "#contract=hpo-terms/1.0\n" + header + "\n" + "\n".join(rows) + "\n")
@@ -157,6 +164,13 @@ name: Phenotypic abnormality
 is_a: HP:0000001 ! All
 intersection_of: PATO:0000001
 intersection_of: RO:0000052 UBERON:9999990
+
+[Term]
+id: HP:0000248
+name: Brachycephaly
+is_a: HP:0000118 ! Phenotypic abnormality
+intersection_of: PATO:0000001
+intersection_of: RO:0000052 UBERON:9999991
 
 [Term]
 id: HP:0000478
@@ -244,7 +258,9 @@ TPM = [
     ("ENSG99999999902.11", "FAKE2", [0.6, 0.2, 0.9, 0.7, 0.4, 1.3, 0.8, 0.4, 0]),
     ("ENSG99999999903.2", "FAKE3", [40.2, 55, 2.1, 5.0, 4.4, 3.2, 1.7, 8.1, 60.3]),
     ("ENSG99999999903.2_PAR_Y", "FAKE3", [0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    ("ENSG99999999905.1", "FAKE5", [3.3, 3.0, 2.9, 3.4, 3.1, 2.8, 3.6, 3.0, 3.2]),
+    # FAKE5 is high in tissue C only (30 TPM since 0.2.0): one phenotype of the case points
+    # there, two point to tissue A, so it gets nothing; the pooled links of 0.1.1 scored it.
+    ("ENSG99999999905.1", "FAKE5", [3.3, 3.0, 2.9, 30, 3.1, 2.8, 3.6, 3.0, 3.2]),
     ("ENSG99999999906.5", "FAKE6", [12.4, 0, 0.8, 8.1, 4.0, 1.1, 0.9, 0, 15.5]),
     ("ENSG99999999908.1", "FAKE8", [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
 ]
@@ -334,5 +350,6 @@ if __name__ == "__main__":
     ontologies()
     tissue_tables()
     refs_manifest()
-    atlas()
+    if "--keep-atlas" not in sys.argv[1:]:   # the .h5ad is not byte-identical between runs: keep it when only the text files change
+        atlas()
     print(f"demo rebuilt in {DEMO}")

@@ -72,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--alignment", action="append", default=[], help="a BAM or CRAM file, one per sample (its index next to it)")
     p.add_argument("--tool-output", action="append", default=[], help="a QC or caller output recognised by its file name (peddy, mosdepth, GATK "
                    "contamination, VerifyBamID2, ngs-bits, ExpansionHunter per-sample VCF, mitochondrial deletion screen, pipeline versions)")
+    p.add_argument("--versions", help="tab-separated table with the columns 'tool' and 'version' (others ignored): the versions of the tools "
+                   "whose outputs are given, named as qc.json names them (e.g. 'VerifyBamID2', 'ngs-bits SampleGender', 'mosdepth')")
+    p.add_argument("--reference-name", help="file name of the reference FASTA the calls were made on")
+    p.add_argument("--reference-fasta", help="the reference FASTA the calls were made on: its name is recorded and its sha256 computed; "
+                   "a Picard .dict next to it is compared by MD5 with the BAM/CRAM and VCF headers")
     p.add_argument("--proband", help="the proband, when several individuals are affected")
     p.add_argument("--case-id", help="the expected case: must equal the PED family")
     p.add_argument("--cut-reference", action="store_true", help="accept contig lengths that differ from GRCh38 (test data cut from GRCh38)")
@@ -114,6 +119,9 @@ def render_report(summary: dict, mode: str, args_used: list[str]) -> str:
              f"- Mode: {mode}; options: {' '.join(args_used) or 'none'}",
              f"- Input checks: **{status}**" + (" (contract files not written)" if summary["blocked"] else ""),
              ]
+    if summary.get("reference"):
+        ref = summary["reference"]
+        lines.append(f"- Reference: {ref['name']} (source: {ref['source'] or 'none'}; sha256 {ref['sha256'] or 'not computed'})")
     if summary.get("qc"):
         lines.append(f"- QC overall status (qc/0.9): **{summary['qc']['overall_status']}**")
         lines.append(f"- Must-review rows: {summary['must_review_rows']}")
@@ -121,10 +129,14 @@ def render_report(summary: dict, mode: str, args_used: list[str]) -> str:
     lines += [f"| {i['check']} | {i['subject']} | {i['status']} | {i['detail']} |" for i in summary["input_checks"]]
     if summary["vcf_reports"]:
         lines += ["", "## Annotation fields per VCF", "", "Declared in each header; the count is of records that carry the field.", "",
-                  "| File | Class | Records | Multi-ALT | INFO fields declared | Records carrying expected INFO fields |", "|---|---|---|---|---|---|"]
+                  "Normalised: one ALT per record and no record that bcftools norm would realign or trim, judged from the alleles "
+                  "(REF is not compared with the reference).", "",
+                  "| File | Class | Records | Multi-ALT | To realign or trim | INFO fields declared | Records carrying expected INFO fields |",
+                  "|---|---|---|---|---|---|---|"]
         for f in summary["vcf_reports"]:
             carried = ", ".join(f"{k} {v}" for k, v in f["records_with_field"].items()) or "none expected"
-            lines.append(f"| {f['name']} | {f['variant_class']}/{f['selection']} | {f['records']} | {f['multi_alt_records']} | {', '.join(f['info_ids'])} | {carried} |")
+            lines.append(f"| {f['name']} | {f['variant_class']}/{f['selection']} | {f['records']} | {f['multi_alt_records']} | {f['realign_records']} | "
+                         f"{', '.join(f['info_ids'])} | {carried} |")
     if summary["alignment_reports"]:
         lines += ["", "## BAM/CRAM headers", "", "| File | Format | Read-group samples | Contigs | Read by |", "|---|---|---|---|---|"]
         lines += [f"| {a['name']} | {a['format']} | {', '.join(a['read_group_samples'])} | {a['contigs']} | {a['reader']} |" for a in summary["alignment_reports"]]
@@ -155,6 +167,13 @@ def main(argv: list[str] | None = None) -> int:
         explicit_vcfs = {cls: getattr(args, flag) for flag, cls in VCF_FLAGS.items() if getattr(args, flag)}
         if not (args.demo or args.input or args.ped or explicit_vcfs):
             raise UsageError("give --demo, --input <folder>, or --ped with --snv-vcf")
+        if args.reference_name is not None and args.reference_fasta is not None:
+            raise UsageError("give one of --reference-name and --reference-fasta")
+        if args.reference_name is not None and (not args.reference_name.strip() or any(c in args.reference_name for c in "/\\")):
+            raise UsageError("--reference-name takes a file name, without a folder (use --reference-fasta for the file itself)")
+        for flag, value in (("--versions", args.versions), ("--reference-fasta", args.reference_fasta)):
+            if value is not None and not Path(value).is_file():
+                raise UsageError(f"{flag} {Path(value).name}: not found")
         input_dir = DEMO_CASE if args.demo else (Path(args.input) if args.input else None)
         inv = inputs.collect(cfg, input_dir=input_dir, ped=args.ped, vcfs=explicit_vcfs, alignments=args.alignment, tool_outputs=args.tool_output)
     except (config.ConfigError, inputs.InputsError, UsageError) as error:
@@ -177,7 +196,11 @@ def main(argv: list[str] | None = None) -> int:
         for value in values:
             record += [flag, _rp(value)]
             used += [flag, _relative_name(value)]
-    for flag, value in (("--proband", args.proband), ("--case-id", args.case_id)):
+    for flag, value in (("--versions", args.versions), ("--reference-fasta", args.reference_fasta)):
+        if value:
+            record += [flag, _rp(value)]
+            used += [flag, _relative_name(value)]
+    for flag, value in (("--reference-name", args.reference_name), ("--proband", args.proband), ("--case-id", args.case_id)):
         if value:
             record += [flag, value]
             used += [flag, value]
@@ -190,7 +213,9 @@ def main(argv: list[str] | None = None) -> int:
     record += ["--output", ReproPath(out, anchor="output_dir")]
 
     out.mkdir(parents=True, exist_ok=True)
-    summary = outputs.check_case(inv, out, cfg, producer_version=VERSION, proband=args.proband, expected_case=args.case_id, cut_reference=args.cut_reference)
+    summary = outputs.check_case(inv, out, cfg, producer_version=VERSION, proband=args.proband, expected_case=args.case_id, cut_reference=args.cut_reference,
+                                 versions_table=Path(args.versions) if args.versions else None, reference_name=args.reference_name,
+                                 reference_fasta=Path(args.reference_fasta) if args.reference_fasta else None)
     mode = "demo" if args.demo else "check"
     write_input_checks(out / "input_checks.tsv", summary["input_checks"])
     (out / "report.md").write_text(render_report(summary, mode, used), encoding="utf-8")
@@ -201,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
                       "contract_errors": len(summary["contract_errors"])}
     data = {"mode": mode, "options": used, "input_checks": summary["input_checks"], "vcfs": summary["vcf_reports"],
             "alignments": summary["alignment_reports"], "absent_classes": summary["absent_classes"], "contract_errors": summary["contract_errors"],
-            "estimates": summary.get("estimates"), "settings": cfg}
+            "estimates": summary.get("estimates"), "reference": summary.get("reference"), "tool_versions": summary.get("versions"), "settings": cfg}
     datasets = [Dataset("clawbio", f"skills/{SKILL_NAME}/demo/democase", VERSION)] if args.demo else []
     snv = next((v["path"] for v in inv["vcfs"] if v["variant_class"] == "snv_indel"), None)
     checksum = outputs.cio.sha256_of(snv) if snv else ""

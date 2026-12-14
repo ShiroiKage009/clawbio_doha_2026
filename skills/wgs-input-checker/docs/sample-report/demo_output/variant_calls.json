@@ -275,6 +275,6 @@
   ],
   "producer": {
     "skill": "wgs-input-checker",
-    "version": "0.1.0"
+    "version": "0.1.1"
   }
 }

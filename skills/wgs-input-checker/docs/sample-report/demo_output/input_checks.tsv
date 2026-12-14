@@ -57,3 +57,14 @@ required fields	democase_sv_ranked_clinical.vcf.gz	pass	declared: FORMAT GT
 annotation fields	democase_sv_ranked_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
 required fields	democase_sv_ranked_research.vcf.gz	pass	declared: FORMAT GT
 annotation fields	democase_sv_ranked_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+normalisation	democase_me_pli_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_me_pli_research.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_mt_ranked_clinical.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_mt_ranked_research.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_repeat_expansion_stranger.vcf.gz	pass	4 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_snv_ranked_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_snv_ranked_research.vcf.gz	pass	374 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_sv_ranked_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_sv_ranked_research.vcf.gz	pass	2 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+reference	case	pass	synthetic_reference.fasta, from pipeline params (fasta)
+tool versions	qc.json	pass	every tool output read has a stated version

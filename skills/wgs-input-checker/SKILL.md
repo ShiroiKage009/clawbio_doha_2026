@@ -8,7 +8,7 @@ description: >-
   frozen contracts. Runs no pipeline.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -46,6 +46,18 @@ metadata:
       format:
         - ped
       description: Six-column PED of one family (--ped; required from the folder or the flag)
+      required: false
+    - name: versions_table
+      type: file
+      format:
+        - tsv
+      description: Tab-separated table with the columns tool and version (others ignored), the versions of the QC tools whose outputs are given, named as qc.json names them (--versions)
+      required: false
+    - name: reference_fasta
+      type: file
+      format:
+        - fasta
+      description: The reference FASTA the calls were made on (--reference-fasta; its name and sha256 are recorded) or its name alone (--reference-name)
       required: false
   outputs:
     - name: variant_calls
@@ -131,7 +143,8 @@ You are **WGS Input Checker**, a specialised ClawBio agent for checking a sequen
 
 1. **Input checks**: contig names and lengths across every VCF and BAM/CRAM header (GRCh38), VCF samples against the PED, one `@RG SM` per alignment file, and the annotation fields each VCF declares.
 2. **QC**: reads peddy, mosdepth, GATK CalculateContamination, VerifyBamID2 and ngs-bits outputs; where none covers a check, estimates sex, parent-child relatedness and the Mendelian error rate from the small-variant VCF and labels them as estimates. Contamination is never estimated.
-3. **Must-review rows**: ExpansionHunter loci with Stranger's catalogue facts, the mitochondrial deletion screen and MitoSAlt, SMN1; anything not given is `not_assessed`.
+3. **Manifest facts from the inputs**: the reference FASTA and where its name came from (`--reference-fasta`, `--reference-name`, pipeline params, VCF `##reference`, BAM/CRAM `@SQ UR`), with an MD5 comparison of the sequences the files state; tool versions from the pipeline's versions file or a `--versions` table; `normalised` from every record.
+4. **Must-review rows**: ExpansionHunter loci with Stranger's catalogue facts, the mitochondrial deletion screen and MitoSAlt, SMN1; anything not given is `not_assessed`.
 
 ## Scope
 
@@ -146,6 +159,8 @@ You are **WGS Input Checker**, a specialised ClawBio agent for checking a sequen
 | SV, mitochondrial, mobile-element VCFs | `<case>_sv_ranked_*`, `<case>_mt_ranked_*`, `<case>_me_pli_*` | `--sv-vcf`, `--mt-vcf`, `--me-vcf` | no |
 | Stranger repeat VCF | `<case>_repeat_expansion_stranger.vcf.gz` | `--repeat-vcf` | no |
 | BAM/CRAM + index | `<sample>_sorted_md.{bam,cram}` | `--alignment` | no |
+| Tool versions table | any name; columns `tool` and `version` | `--versions` | no |
+| Reference FASTA, or its name | any name; a Picard `.dict` next to the FASTA is read | `--reference-fasta` or `--reference-name` (one of them) | no |
 | QC and caller outputs | peddy `*.ped_check.csv`, `*.het_check.csv`, `*.sex_check.csv`; `*_mosdepth.mosdepth.summary.txt`; `*_contamination.contamination.table`; `*.selfSM`; ngs-bits sex; `<sample>_repeat_expansion.vcf`; `<sample>_mitochondria_deletions.txt`; `pipeline_info` versions and params | `--tool-output` | no |
 
 The exact patterns are in `wic_defaults.json` (`variant_vcf_patterns`, `tool_output_patterns`).
@@ -154,7 +169,7 @@ The exact patterns are in `wic_defaults.json` (`variant_vcf_patterns`, `tool_out
 
 1. **Collect** (prescriptive): scan `--input` with the patterns in `wic_defaults.json`, add explicit files; an explicit `--ped` replaces the folder's. Two pedigrees, an unknown `--tool-output` name or a missing file stop with exit 2.
 2. **Read the PED** (prescriptive): one family, six columns, parents present, father not female, mother not male.
-3. **Input checks** (prescriptive): contigs (chr style, equal lengths across files, GRCh38 lengths unless `--cut-reference`), samples, read groups, required and expected annotation fields. Any `fail` stops here: `report.md`, `result.json` and `input_checks.tsv` are written, no contract file, exit 1.
+3. **Input checks** (prescriptive): contigs (chr style, equal lengths across files, GRCh38 lengths unless `--cut-reference`), samples, read groups, required and expected annotation fields; normalisation of every record; the reference and its source, and the MD5 of each contig across the BAM/CRAM `@SQ M5`, the VCF `##contig` md5 and the FASTA's `.dict`; tool versions (a `--versions` row that disagrees with the pipeline's file, or two versions for one tool, fail). Any `fail` stops here: `report.md`, `result.json` and `input_checks.tsv` are written, no contract file, exit 1.
 4. **QC** (prescriptive): read each tool output against the given PED and `wic_defaults.json`; add VCF estimates only for checks no tool covered; fill every other sample and pair check with `not_assessed`. The overall status follows qc/0.9.
 5. **Must-review** (prescriptive): one row set per individual; facts only, no score.
 6. **Write** (prescriptive): copy the VCFs under `calls/`, write `family.ped`, `variant_calls.json`, `qc.json`, `must_review.tsv`, validate each against `schemas/`, then the report and the reproducibility bundle.
@@ -174,10 +189,29 @@ python skills/wgs-input-checker/wgs_input_checker.py --ped fam.ped --snv-vcf fam
 # Test data cut from GRCh38 (contig lengths differ)
 python skills/wgs-input-checker/wgs_input_checker.py --input results/ --cut-reference --output out/
 
+# QC files from tools run by hand, no pipeline: state the versions and the reference
+python skills/wgs-input-checker/wgs_input_checker.py --ped fam.ped --snv-vcf fam.vcf.gz \
+  --alignment A.cram --tool-output A.selfSM --tool-output A_ngsbits_sex.tsv \
+  --tool-output A_mosdepth.mosdepth.summary.txt --versions tool_versions.tsv \
+  --reference-name GRCh38_full_analysis_set_plus_decoy_hla.fa --output out/
+
 # Demo, and through the runner
 python skills/wgs-input-checker/wgs_input_checker.py --demo --output /tmp/wic_demo
 python clawbio.py run wgs-check --demo
 ```
+
+A whole-genome trio takes minutes (30x CEU trio, 6,013,535-record VCF: 0.1.1 319 s through `clawbio run`; 0.1.0 8 min 41 s). The `wgs-check` registration gives `clawbio run` a 3600 s timeout; pass `--timeout <seconds>` for a larger case, or run the script directly.
+
+`--versions` table, for example:
+
+```
+tool	version
+VerifyBamID2	2.0.1
+ngs-bits SampleGender	2025_12
+mosdepth	0.3.10
+```
+
+The names are the `tool` values qc.json writes: `peddy`, `ngs-bits SampleGender`, `GATK CalculateContamination`, `VerifyBamID2`, `mosdepth`, and for must-review rows `ExpansionHunter` and `Stranger`. Other rows are listed as not used.
 
 Other flags: `--proband` (when several are affected), `--case-id` (must equal the PED family), `--config <json>` (overrides `wic_defaults.json`; unknown names are refused).
 
@@ -197,7 +231,10 @@ Expected: input checks pass, QC `pass` (sex and relatedness as VCF estimates, co
 4. **Mendelian error rate**: same sites with the trio called; an error is a child genotype no parental alleles make; pass at ≤ 0.05 (project prior). Matches bcftools +mendelian2 on the step 0.5 data (4 errors in 337 sites).
 5. **Thresholds from tools**: peddy, GATK and VerifyBamID2 verdicts are taken as written; coverage minimum 20 and contamination maximum 0.02 are project priors.
 
-Every value above is in `wic_defaults.json` with its source.
+6. **Normalised** (variant-calls/0.9 `normalised`): true when every record has one ALT and no biallelic record has alleles that end in the same base, or that are both longer than one base and start with the same one. Those are exactly the records `bcftools norm -f` realigns or trims, provided REF matches the reference (known answer: bcftools 1.19 on 591 synthetic records, 279 changed, all predicted; and a brute-force property). REF is not compared with the reference. Symbolic alleles and breakends are not judged; for them only the split is stated.
+7. **Reference**: `reference.name` is the first of `--reference-fasta` (with its sha256), `--reference-name`, the pipeline's params `fasta`, the small-variant VCF's `##reference`, and a single `@SQ UR` shared by the BAM/CRAM headers; `result.json` (`data.reference.source`) and `input_checks.tsv` say which. Names from other inputs that differ are a warning; a contig whose MD5 differs between files is a fail.
+
+Every threshold above is in `wic_defaults.json` with its source.
 
 ## Example Queries
 
@@ -208,10 +245,11 @@ Every value above is in `wic_defaults.json` with its source.
 ## Example Output
 
 ```markdown
-# WGS input check (wgs-input-checker 0.1.0)
+# WGS input check (wgs-input-checker 0.1.1)
 
 - Case: democase; proband: PROBAND; individuals: FATHER, MOTHER, PROBAND
 - Input checks: **pass**
+- Reference: synthetic_reference.fasta (source: pipeline params (fasta); sha256 not computed)
 - QC overall status (qc/0.9): **pass**
 - Must-review rows: 24
 
@@ -255,6 +293,10 @@ output_dir/
 
 ## Gotchas
 
+- **You will want to write the CRAM's `@SQ UR` as the reference the calls were made on. Say what it is.** On the 1000 Genomes CEU trio the CRAMs name `GRCh38_full_analysis_set_plus_decoy_hla.fa` and the VCF names no reference. That is the alignment reference; the skill uses it only when nothing else states one, and the `reference` input check is a warning that says so. Give `--reference-name` or `--reference-fasta` when you know the calls' reference.
+- **You will want to fill `tool_version` from your own knowledge of the tools. Never.** VerifyBamID2's `.selfSM`, ngs-bits' sex TSV and mosdepth's summary carry no version; on the trio every `tool_version` came out `unknown` (0.1.0). Only a pipeline versions file or a `--versions` table fills them, and a table row counts only when its `tool` is spelled as qc.json writes it (`ngs-bits SampleGender`, not `ngs-bits`).
+- **You will want to read `normalised: true` as "checked against the genome". It is not.** It says no record has more than one ALT and none would be moved or trimmed by `bcftools norm`, judged from the alleles. A REF that disagrees with the reference is not found here; `bcftools norm -c` on the reference does that.
+- **You will want to run a whole genome through `clawbio run` with its default timeout. It was too short.** 0.1.0 timed out at 300 s on the 30x trio while the script needed 8 min 41 s; it also read each 15 GB CRAM whole to take its header (fixed in 0.1.1). The registration now allows 3600 s.
 - **You will want to call the step 0.5 test results "another build". Do not.** nf-core/raredisease's test reference is cut from GRCh38 (chr1 is 34001 bases), so the genome build check fails. Give `--cut-reference` for such data; it turns that check into a warning and nothing else.
 - **You will want to read peddy's verdicts as truth on small test data. Do not.** On the step 0.5 data (nine small regions) peddy calls the real child and father not parent and child, and the child and mother a duplicate, while the VCF estimate (IBS0/n 0.0032) and bcftools +mendelian2 (4 errors in 337 sites) agree with the PED. The skill reports peddy's verdicts as written, so that case is QC `fail`; that is peddy on too few sites, not a sample swap.
 - **You will want an estimate of sex on any VCF. It is not always possible.** The step 0.5 chrX lies inside peddy's PAR coordinates, so no site counts and the sex check is `not_assessed`. peddy itself would call such a sample male (no sites gives het_ratio 0); the skill refuses below `estimate_min_sites`.
@@ -280,6 +322,7 @@ Files only; no skill imports or calls another (PLAN.md 5.1, 6.4).
 | File | Contract | Comes from / goes to |
 |---|---|---|
 | Annotated VCFs, PED, BAM/CRAM, QC outputs (in) | none (nf-core/raredisease 4.0.0 layout) | from the sequencing provider or the user |
+| Tool versions table, reference FASTA and its `.dict` (in) | none (columns `tool`, `version`; Picard `.dict`) | from the user, beside QC files made without a pipeline |
 | `variant_calls.json` + `calls/` (out) | variant-calls/0.9 | to `exomiser-prioritizer` |
 | `family.ped` (out) | pedigree/1.0 | to `exomiser-prioritizer` |
 | `qc.json` (out) | qc/0.9 | to `exomiser-prioritizer` (it stops a case whose QC failed; PLAN.md 8) |
@@ -294,7 +337,7 @@ Files only; no skill imports or calls another (PLAN.md 5.1, 6.4).
 ## Maintenance
 
 - **Review cadence**: at each nf-core/raredisease release and each contract revision.
-- **Staleness signals**: a renamed results file; a new INFO field in the ranked VCFs; a first real Somalier, SMNCopyNumberCaller or MitoSAlt event output (their layouts are not read yet); contracts/index.json still naming `nfcore-raredisease-wrapper` as writer.
+- **Staleness signals**: a QC tool whose name in qc.json changes (the `--versions` table is matched on it, `wic_versions.STATED_TOOLS`); a renamed results file; a new INFO field in the ranked VCFs; a first real Somalier, SMNCopyNumberCaller or MitoSAlt event output (their layouts are not read yet); contracts/index.json still naming `nfcore-raredisease-wrapper` as writer.
 - **Deprecation**: archive to `skills/_deprecated/` if inputs arrive already checked by another tool with contract output.
 - **Sample report** (every release; PLAN.md 11.3 gate 2 item 10): `docs/sample-report/` holds the masked `--demo` output (`demo_output/`) and its PDF, `sample-report-v<version>.pdf`. After a version bump or any change that moves a demo output, regenerate both, delete the old version's PDF and commit (`result.json` needs `git add -f`, the repository ignores it):
 
@@ -309,6 +352,8 @@ Files only; no skill imports or calls another (PLAN.md 5.1, 6.4).
 
 - nf-core/raredisease 4.0.0, the step 0.5 test run (`/data/runs/smoke-raredisease/results`, 6 December 2026): every file layout and expected field
 - peddy 0.4.8 source in container `community.wave.seqera.io/library/peddy_numpy:a2456db0b53651ad`: sex_check PARs, cutoffs and genotype classes; ped_check parent and duplicate rules
-- bcftools 1.19 `+mendelian2`: the Mendelian known answer
+- bcftools 1.19 `+mendelian2`: the Mendelian known answer; bcftools 1.19 `norm -f`: the normalisation known answer (synthetic reference, 14 December 2026)
+- SAM format specification (`SAMv1.tex`, hts-specs commit b5341fbb, 2025-08-12): `@SQ` `M5` and `UR`, reference MD5 calculation
+- VCF 4.3 specification (`VCFv4.3.tex`): `##reference`, the `##contig` `md5` attribute, case-insensitive bases
 - GRCh38 no-alt analysis set index (`GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.fai`): primary contig lengths
 - `contracts/README.md` and the schemas under `schemas/`: variant-calls/0.9, pedigree/1.0, qc/0.9, must-review/0.9

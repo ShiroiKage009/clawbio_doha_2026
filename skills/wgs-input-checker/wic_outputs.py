@@ -32,6 +32,8 @@ checksmod = _load_sibling("wic_checks")
 est = _load_sibling("wic_estimates")
 qc = _load_sibling("wic_qc")
 mr = _load_sibling("wic_must_review")
+verm = _load_sibling("wic_versions")
+refm = _load_sibling("wic_reference")
 
 PRODUCER = "wgs-input-checker"
 
@@ -112,12 +114,41 @@ def _estimate_source(vcfs: list[dict]) -> dict | None:
     return None
 
 
+def _normalisation_item(info: dict) -> dict:
+    """variant-calls/0.9 'normalised': true only when every record has one ALT and none would be
+    realigned or trimmed by bcftools norm (wic_vcf.needs_realign, from the alleles)."""
+    how = ("checked over every record from the alleles, as bcftools norm -f would judge them; "
+           "that REF matches the reference is not checked")
+    if info["records"] == 0:
+        return _item("normalisation", info["name"], "pass", "no record: 'normalised' true holds vacuously")
+    if info["multi_alt_records"] == 0 and info["realign_records"] == 0:
+        n = info["records"]
+        return _item("normalisation", info["name"], "pass", f"{n} record{'s' if n != 1 else ''}: one ALT each, none to realign or trim ({how})")
+    parts = []
+    if info["multi_alt_records"]:
+        parts.append(f"{info['multi_alt_records']} record{'s' if info['multi_alt_records'] != 1 else ''} with more than one ALT")
+    if info["realign_records"]:
+        parts.append(f"{info['realign_records']} record{'s' if info['realign_records'] != 1 else ''} that bcftools norm would realign or trim")
+    return _item("normalisation", info["name"], "warn", f"{' and '.join(parts)} of {info['records']}: 'normalised' is false ({how})")
+
+
+def _unknown_versions_item(qc_doc: dict, rows: list[dict]) -> dict:
+    tools = sorted({c["tool"] for c in qc_doc["checks"] if c["tool_version"] == "unknown"}
+                   | {r["tool"] for r in rows if r.get("tool_version") == "unknown" and r.get("status") != "not_assessed"})
+    if tools:
+        return _item("tool versions", "qc.json", "warn", f"no version stated for {', '.join(tools)}: tool_version is 'unknown'. "
+                     "Give a --versions table (columns tool and version) or the pipeline's software-versions file")
+    return _item("tool versions", "qc.json", "pass", "every tool output read has a stated version")
+
+
 def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: str, proband: str | None = None,
-               expected_case: str | None = None, cut_reference: bool = False) -> dict:
+               expected_case: str | None = None, cut_reference: bool = False, versions_table: Path | None = None,
+               reference_name: str | None = None, reference_fasta: Path | None = None) -> dict:
     out = Path(out_dir)
     found: list[dict] = []
     summary = {"blocked": True, "input_checks": found, "vcf_reports": [], "alignment_reports": [], "contract_errors": [],
-               "case_id": None, "proband": None, "samples": [], "qc": None, "must_review_rows": 0, "files": [], "absent_classes": []}
+               "case_id": None, "proband": None, "samples": [], "qc": None, "must_review_rows": 0, "files": [], "absent_classes": [],
+               "reference": None, "versions": {}}
 
     if inv["pedigree"] is None:
         found.append(_item("pedigree", "case", "fail", "no PED file given (--ped, or pedigree/<case>.ped in the folder)"))
@@ -174,7 +205,7 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
         info.update(name=entry["path"].name, variant_class="expansionhunter_vcf")
         headers[entry["path"].name] = info["contigs"]
         eh_infos.append(info)
-    alignment_infos = {}
+    alignment_infos, alignment_sq = {}, {}
     for path in inv["alignments"]:
         try:
             header = aln.read_header(path)
@@ -182,6 +213,7 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
             found.append(_item("alignment readable", path.name, "fail", str(error)))
             continue
         headers[path.name] = header["contigs"]
+        alignment_sq[path.name] = header.get("sq", {})
         alignment_infos[path.name] = {"read_group_samples": header["read_group_samples"], "index": aln.index_of(path) is not None}
         summary["alignment_reports"].append({"name": path.name, "format": header["format"], "reader": header["reader"],
                                              "read_group_samples": header["read_group_samples"], "contigs": len(header["contigs"])})
@@ -190,6 +222,26 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
     found += checksmod.sample_checks(vcf_infos + [dict(i, variant_class="expansionhunter_vcf") for i in eh_infos], ped)
     found += checksmod.alignment_checks(alignment_infos, ped)
     found += checksmod.field_checks(vcf_infos + eh_infos, defaults)
+    found += [_normalisation_item(info) for info in sorted(vcf_infos, key=lambda i: i["name"])]
+
+    nfcore = read_versions(next((e["path"] for e in inv["tool_outputs"].get("software_versions", [])), None))
+    table = None
+    if versions_table is not None:
+        try:
+            table = verm.read_versions_table(versions_table)
+        except (verm.VersionsError, OSError, UnicodeDecodeError) as error:
+            found.append(_item("tool versions", Path(versions_table).name, "fail", str(error)))
+    versions, version_items = verm.merge(nfcore, table, source_name=Path(versions_table).name if versions_table else None)
+    found += version_items
+    summary["versions"] = versions
+    params = read_params([e["path"] for e in inv["tool_outputs"].get("pipeline_params", [])])
+    source_info = next((i for i in vcf_infos if source is not None and i["path"] == source["path"]), None)
+    resolved = refm.resolve(fasta=reference_fasta, name=reference_name, params_fasta=params.get("fasta"),
+                            vcf_reference=vcf.reference_line(source_info["meta"]) if source_info else None, alignment_sq=alignment_sq,
+                            vcf_md5=vcf.contig_md5(source_info["meta"]) if source_info else {}, vcf_name=source_info["name"] if source_info else None)
+    found += resolved["items"]
+    summary["reference"] = {"name": resolved["reference"]["name"], "sha256": resolved["reference"]["sha256"], "source": resolved["source"],
+                            "statements": resolved["statements"]}
     individuals = set(pedmod.samples(ped))
     for kind, entries in sorted(inv["tool_outputs"].items()):
         for entry in entries:
@@ -197,7 +249,7 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
                 found.append(_item("tool outputs", entry["path"].name, "warn", f"names sample {entry['sample']}, not an individual of the pedigree: not read"))
     for info in vcf_infos:
         summary["vcf_reports"].append({k: info[k] for k in ("name", "variant_class", "selection", "fileformat", "samples", "records", "multi_alt_records",
-                                                            "info_ids", "format_ids", "records_with_field")})
+                                                            "realign_records", "info_ids", "format_ids", "records_with_field")})
     if any(c["status"] == "fail" for c in found):
         return summary
 
@@ -205,8 +257,6 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
     out.mkdir(parents=True, exist_ok=True)
     ped_path = out / "family.ped"
     pedmod.write_ped(ped, ped_path)
-    versions = read_versions(next((e["path"] for e in inv["tool_outputs"].get("software_versions", [])), None))
-    params = read_params([e["path"] for e in inv["tool_outputs"].get("pipeline_params", [])])
     files = []
     for info in sorted(vcf_infos, key=lambda i: (i["variant_class"], i["selection"] or "")):
         cls = info["variant_class"]
@@ -215,16 +265,15 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
         files.append({
             "path": rel, "sha256": cio.sha256_of(out / rel), "variant_class": cls, "selection": info["selection"],
             "samples": info["samples"], "callers": _callers(cls, info, defaults),
-            # Checked over every record: no record has more than one ALT. Left alignment needs the
-            # reference sequence and is not checked (variant-calls/0.9 x-not-checked).
-            "normalised": info["multi_alt_records"] == 0,
+            # Checked over every record: one ALT each, and no record that bcftools norm would realign
+            # or trim (judged from the alleles; REF against the reference is not checked).
+            "normalised": info["multi_alt_records"] == 0 and info["realign_records"] == 0,
             "info_fields": [f for f in defaults["expected_info_fields"].get(cls, []) if f in info["info_ids"]],
             "format_fields": [f for f in defaults["expected_format_fields"].get(cls, []) if f in info["format_ids"] and f != "GT"],
         })
         summary["files"].append({"path": rel, "placed": how})
-    reference_name = Path(str(params["fasta"])).name if params.get("fasta") else "not stated in the inputs"
     manifest = {"contract": "variant-calls/0.9", "case_id": case_id, "genome_build": defaults["genome_build"], "contig_style": "chr",
-                "reference": {"name": reference_name, "sha256": None}, "proband_id": chosen,
+                "reference": dict(resolved["reference"]), "proband_id": chosen,
                 "pedigree": {"path": "family.ped", "sha256": cio.sha256_of(ped_path)}, "files": files,
                 "producer": {"skill": PRODUCER, "version": producer_version}}
     (out / "variant_calls.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -250,7 +299,7 @@ def check_case(inv: dict, out_dir: Path, defaults: dict, *, producer_version: st
     cio.write_tsv(rows, schema, out / "must_review.tsv")
     summary["must_review_rows"] = len(rows)
     summary["must_review"] = rows
-    summary["versions"] = versions
+    found.append(_unknown_versions_item(qc_doc, rows))
 
     errors = [f"variant_calls.json: {e}" for e in cio.check_variant_calls(out / "variant_calls.json")]
     errors += [f"qc.json: {e}" for e in cio.check_qc(out / "qc.json", ped_path)]

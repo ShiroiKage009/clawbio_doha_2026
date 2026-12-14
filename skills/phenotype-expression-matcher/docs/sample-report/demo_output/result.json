@@ -1,6 +1,6 @@
 {
   "skill": "phenotype-expression-matcher",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191",
   "datasets": [
@@ -112,6 +112,7 @@
       "blood_tissue_id": "Whole_Blood",
       "enrichment_fold": 4,
       "min_background": 3,
+      "max_focus_share": 0.3,
       "values": {
         "celltype_expression": {
           "enriched": 1.0,
@@ -154,6 +155,10 @@
         "celltype_mean_unlinked": null,
         "celltype_n_linked": null,
         "celltype_n_unlinked": null,
+        "celltype_focus": [],
+        "celltype_support": null,
+        "celltype_n_phenotypes": null,
+        "celltype_n_set_aside": null,
         "celltype_tau": null,
         "celltype_terms": [],
         "anatomy_state": "not_assessable: the gene is not in the tissue table",
@@ -163,9 +168,14 @@
         "anatomy_mean_unlinked": null,
         "anatomy_n_linked": null,
         "anatomy_n_unlinked": null,
+        "anatomy_focus": [],
+        "anatomy_support": null,
+        "anatomy_n_phenotypes": null,
+        "anatomy_n_set_aside": null,
         "anatomy_set_aside": [],
         "anatomy_tau": null,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001159",
           "HP:0001363"
@@ -190,20 +200,33 @@
         "celltype_mean_unlinked": 0.05333333333333334,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.9333333333333332,
         "celltype_terms": [
           "HP:0001159"
         ],
         "anatomy_state": "none: not the fold over the unlinked tissues",
-        "anatomy_best": "Synthetic_Tissue_C",
-        "anatomy_tpm": 4.8,
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 3.1,
         "anatomy_max_unlinked": 12.5,
         "anatomy_mean_unlinked": 6.025,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.7106666666666667,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
@@ -227,27 +250,40 @@
         "celltype_mean_unlinked": 0.17333333333333334,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.7833333333333333,
         "celltype_terms": [
           "HP:0001159"
         ],
-        "anatomy_state": "none: below the detection level in every linked tissue",
-        "anatomy_best": "Synthetic_Tissue_B",
-        "anatomy_tpm": 0.9,
+        "anatomy_state": "none: below the detection level in every scored tissue",
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 0.6,
         "anatomy_max_unlinked": 1.3,
         "anatomy_mean_unlinked": 0.7250000000000001,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.5128205128205129,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
         "blood_status": "not_expressed"
       },
       {
-        "evidence_id": "CASE001.phenotype-expression-matcher.9725271ddeef5e5b",
+        "evidence_id": "CASE001.phenotype-expression-matcher.71b9421d02793314",
         "case_id": "CASE001",
         "gene_id": "HGNC:99999903",
         "gene_symbol": "FAKE3",
@@ -264,6 +300,12 @@
         "celltype_mean_unlinked": 0.49333333333333335,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.07692307692307698,
         "celltype_terms": [
           "HP:0001159"
@@ -273,11 +315,18 @@
         "anatomy_tpm": 40.2,
         "anatomy_max_unlinked": 8.1,
         "anatomy_mean_unlinked": 4.35,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.8984245439469319,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
@@ -292,7 +341,7 @@
         "outcome": "assessed_nothing",
         "value": 0,
         "tier": "",
-        "celltype_state": "none: below the detection level in every linked cell type",
+        "celltype_state": "none: below the detection level in every scored cell type",
         "celltype_slice": "b7367bcddab5",
         "celltype_best": "CL:9999999",
         "celltype_best_label": "synthetic cell type A",
@@ -301,27 +350,40 @@
         "celltype_mean_unlinked": 0.29333333333333333,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.9499999999999998,
         "celltype_terms": [
           "HP:0001159"
         ],
         "anatomy_state": "none: not the fold over the unlinked tissues",
-        "anatomy_best": "Synthetic_Tissue_C",
-        "anatomy_tpm": 3.4,
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 3.3,
         "anatomy_max_unlinked": 3.6,
         "anatomy_mean_unlinked": 3.125,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
-        "anatomy_tau": 0.14351851851851857,
+        "anatomy_tau": 0.8961111111111112,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
         "blood_status": "expressed"
       },
       {
-        "evidence_id": "CASE001.phenotype-expression-matcher.f2f7d70abd9fbfc5",
+        "evidence_id": "CASE001.phenotype-expression-matcher.1ddb3d31770bb5fc",
         "case_id": "CASE001",
         "gene_id": "HGNC:99999906",
         "gene_symbol": "FAKE6",
@@ -329,7 +391,7 @@
         "outcome": "anatomy_enhanced",
         "value": 0.25,
         "tier": "supporting",
-        "celltype_state": "not_assessable: no linked cell type of the slice is a unit for the gene (no dataset of these cells measured the gene)",
+        "celltype_state": "not_assessable: the slice has no unit for the gene among the cell types the most phenotypes are linked to (CL:9999999: no dataset of these cells measured the gene)",
         "celltype_slice": "",
         "celltype_best": "",
         "celltype_best_label": "",
@@ -338,6 +400,10 @@
         "celltype_mean_unlinked": null,
         "celltype_n_linked": null,
         "celltype_n_unlinked": null,
+        "celltype_focus": [],
+        "celltype_support": null,
+        "celltype_n_phenotypes": null,
+        "celltype_n_set_aside": null,
         "celltype_tau": null,
         "celltype_terms": [],
         "anatomy_state": "enhanced",
@@ -345,11 +411,18 @@
         "anatomy_tpm": 12.4,
         "anatomy_max_unlinked": 4.0,
         "anatomy_mean_unlinked": 1.5,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.799731182795699,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001159",
           "HP:0001363"
@@ -358,6 +431,22 @@
       }
     ],
     "phenotype_links": [
+      {
+        "case_id": "CASE001",
+        "hpo_id": "HP:0000248",
+        "hpo_label": "Brachycephaly",
+        "table_state": "not_in_table",
+        "cell_types": [],
+        "cell_types_in_slices": [],
+        "anatomy_status": "linked",
+        "anatomy_level": 0,
+        "anatomy_via": [
+          "HP:0000248|UBERON:9999991"
+        ],
+        "tissues": [
+          "Synthetic_Tissue_A"
+        ]
+      },
       {
         "case_id": "CASE001",
         "hpo_id": "HP:0000486",
@@ -433,7 +522,7 @@
         "database": "synthetic HPO anatomy links",
         "release": "2026-09-01",
         "retrieved": "2026-12-06",
-        "sha256": "9818c21eae981440f64a01b62018864163d546f59a9ff71d3a47dce772cca53f",
+        "sha256": "47b86b23f17e9f2c4dbcb9d78b82868560e1fb8be0f2ffdf4ca6eaa04df3e4b5",
         "url": null
       },
       {
@@ -451,7 +540,7 @@
         "database": "synthetic tissue expression table",
         "release": "synthetic-1",
         "retrieved": "2026-12-06",
-        "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71",
+        "sha256": "2bdefc326cb2f1295ec682555a5ce9648fb5e6167427f68bdf97e947790bf6a3",
         "url": null
       },
       {

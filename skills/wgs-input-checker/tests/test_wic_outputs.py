@@ -112,3 +112,109 @@ def test_known_answer_smoke_run_is_accepted_with_a_cut_reference(outputs, inputs
     assert json.loads((tmp_path / "qc.json").read_text())["overall_status"] == "fail"
     strict = outputs.check_case(inv, tmp_path / "strict", defaults, producer_version="0.1.0", cut_reference=False)
     assert strict["blocked"] is True
+
+
+# ----------------------------------------------------- 0.1.1: versions, reference, normalisation
+
+
+def _without_pipeline_info(tmp_path):
+    case = copy_demo(tmp_path)
+    for p in (case / "pipeline_info").iterdir():
+        p.unlink()
+    return case
+
+
+def test_versions_table_fills_tool_versions_without_a_pipeline(outputs, inputs, defaults, cio, tmp_path):
+    """The trio run's gap: QC files from tools run by hand, no software-versions file; 0.1.0 wrote
+    'unknown' for every tool_version. Versions in the table are synthetic."""
+    case = _without_pipeline_info(tmp_path)
+    table = tmp_path / "tool_versions.tsv"
+    table.write_text("tool\tversion\tsource\nGATK CalculateContamination\t9.9.9.9\tsynthetic\nmosdepth\t8.8.8\tsynthetic\nbcftools\t1.0\tx\n")
+    inv = inputs.collect(defaults, input_dir=case)
+    summary = outputs.check_case(inv, tmp_path / "out", defaults, producer_version="0.1.1", versions_table=table)
+    assert summary["contract_errors"] == []
+    doc = json.loads((tmp_path / "out" / "qc.json").read_text())
+    got = {c["tool"]: c["tool_version"] for c in doc["checks"]}
+    assert got["GATK CalculateContamination"] == "9.9.9.9" and got["mosdepth"] == "8.8.8"
+    row = next(i for i in summary["input_checks"] if i["check"] == "tool versions" and i["status"] == "pass")
+    assert "bcftools" in row["detail"]
+
+
+def test_without_any_version_source_the_unknown_versions_are_reported(outputs, inputs, defaults, tmp_path):
+    case = _without_pipeline_info(tmp_path)
+    summary = outputs.check_case(inputs.collect(defaults, input_dir=case), tmp_path / "out", defaults, producer_version="0.1.1")
+    doc = json.loads((tmp_path / "out" / "qc.json").read_text())
+    assert {c["tool_version"] for c in doc["checks"] if c["tool"] == "mosdepth"} == {"unknown"}
+    row = next(i for i in summary["input_checks"] if i["check"] == "tool versions")
+    assert row["status"] == "warn" and "mosdepth" in row["detail"] and "--versions" in row["detail"]
+
+
+def test_a_versions_table_disagreeing_with_the_pipeline_blocks(outputs, inputs, defaults, demo_dir, tmp_path):
+    """The demo's software-versions file gives mosdepth 0.3.11."""
+    table = tmp_path / "v.tsv"
+    table.write_text("tool\tversion\nmosdepth\t0.3.10\n")
+    summary = outputs.check_case(inputs.collect(defaults, input_dir=demo_dir), tmp_path / "out", defaults, producer_version="0.1.1",
+                                 versions_table=table)
+    assert summary["blocked"] is True
+    assert any(i["check"] == "tool versions" and i["status"] == "fail" for i in summary["input_checks"])
+
+
+def test_a_versions_table_without_its_columns_blocks(outputs, inputs, defaults, demo_dir, tmp_path):
+    table = tmp_path / "v.tsv"
+    table.write_text("name\trelease\nmosdepth\t0.3.10\n")
+    summary = outputs.check_case(inputs.collect(defaults, input_dir=demo_dir), tmp_path / "out", defaults, producer_version="0.1.1",
+                                 versions_table=table)
+    assert summary["blocked"] is True
+
+
+def test_reference_name_and_its_source(outputs, inputs, defaults, demo_dir, tmp_path):
+    """The demo's params file names synthetic_reference.fasta; a stated name comes first."""
+    inv = inputs.collect(defaults, input_dir=demo_dir)
+    summary = outputs.check_case(inv, tmp_path / "a", defaults, producer_version="0.1.1")
+    assert json.loads((tmp_path / "a" / "variant_calls.json").read_text())["reference"] == {"name": "synthetic_reference.fasta", "sha256": None}
+    assert summary["reference"]["source"] == "pipeline params (fasta)"
+    summary = outputs.check_case(inv, tmp_path / "b", defaults, producer_version="0.1.1", reference_name="stated.fa")
+    assert json.loads((tmp_path / "b" / "variant_calls.json").read_text())["reference"]["name"] == "stated.fa"
+    assert summary["reference"]["source"] == "--reference-name"
+    assert any(i["check"] == "reference" and i["status"] == "warn" and "synthetic_reference.fasta" in i["detail"] for i in summary["input_checks"])
+
+
+def test_reference_fasta_gives_its_sha256(outputs, inputs, defaults, cio, demo_dir, tmp_path):
+    fasta = tmp_path / "synthetic.fasta"
+    fasta.write_bytes(b">chr1\nACGTN\n")
+    summary = outputs.check_case(inputs.collect(defaults, input_dir=demo_dir), tmp_path / "out", defaults, producer_version="0.1.1",
+                                 reference_fasta=fasta)
+    assert summary["contract_errors"] == []
+    reference = json.loads((tmp_path / "out" / "variant_calls.json").read_text())["reference"]
+    assert reference == {"name": "synthetic.fasta", "sha256": cio.sha256_of(fasta)}
+
+
+def test_a_record_that_needs_realigning_makes_normalised_false(outputs, inputs, defaults, cio, tmp_path):
+    """variant-calls/0.9: 'normalised' is the writer's statement that records are left-aligned and
+    split; 0.1.1 states it only when no record has more than one ALT and none would be realigned or
+    trimmed by bcftools norm."""
+    case = copy_demo(tmp_path)
+    path = case / "rank_and_filter" / "democase_snv_ranked_research.vcf.gz"
+    lines = gzip.decompress(path.read_bytes()).decode().splitlines(keepends=True)
+    first = next(i for i, line in enumerate(lines) if not line.startswith("#"))
+    cols = lines[first].split("\t")
+    cols[3], cols[4] = "AA", "A"  # a deletion in an A run: left-alignable
+    lines[first] = "\t".join(cols)
+    path.write_bytes(gzip.compress("".join(lines).encode()))
+    summary = _run(outputs, inputs, defaults, case, tmp_path / "out")
+    assert summary["contract_errors"] == []
+    manifest = json.loads((tmp_path / "out" / "variant_calls.json").read_text())
+    snv = next(f for f in manifest["files"] if (f["variant_class"], f["selection"]) == ("snv_indel", "research"))
+    assert snv["normalised"] is False
+    row = next(i for i in summary["input_checks"] if i["check"] == "normalisation" and i["subject"] == path.name)
+    assert row["status"] == "warn" and "1 record" in row["detail"]
+    report = next(f for f in summary["vcf_reports"] if f["name"] == path.name)
+    assert report["realign_records"] == 1
+
+
+def test_demo_files_are_normalised_and_say_how_it_was_checked(outputs, inputs, defaults, demo_dir, tmp_path):
+    summary = _run(outputs, inputs, defaults, demo_dir, tmp_path)
+    rows = [i for i in summary["input_checks"] if i["check"] == "normalisation"]
+    assert rows and all(i["status"] == "pass" for i in rows)
+    snv = next(i for i in rows if i["subject"] == "democase_snv_ranked_research.vcf.gz")
+    assert "bcftools norm" in snv["detail"] and "REF" in snv["detail"] and snv["detail"].startswith("374 records")

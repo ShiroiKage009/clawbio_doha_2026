@@ -70,15 +70,22 @@ def read_ltf8(data: bytes, offset: int) -> tuple[int, int]:
     return value, extra + 1
 
 
-def _parse_text(text: str) -> tuple[list[tuple[str, int]], list[str]]:
-    contigs, samples = [], set()
+SQ_TAGS = ("M5", "UR")
+
+
+def _parse_text(text: str) -> tuple[list[tuple[str, int]], list[str], dict]:
+    """(contigs, read-group samples, {contig: {M5, UR}}) from the SAM header text. M5 is the MD5
+    of the sequence and UR its URI (SAM specification, @SQ); each is kept only where present."""
+    contigs, samples, sq = [], set(), {}
     for line in text.splitlines():
         fields = dict(f.split(":", 1) for f in line.split("\t")[1:] if ":" in f)
-        if line.startswith("@SQ") and "SN" in fields and fields.get("LN", "").isdigit():
-            contigs.append((fields["SN"], int(fields["LN"])))
+        if line.startswith("@SQ") and "SN" in fields:
+            if fields.get("LN", "").isdigit():
+                contigs.append((fields["SN"], int(fields["LN"])))
+            sq[fields["SN"]] = {t: fields[t] for t in SQ_TAGS if fields.get(t)}
         elif line.startswith("@RG") and fields.get("SM"):
             samples.add(fields["SM"])
-    return contigs, sorted(samples)
+    return contigs, sorted(samples), sq
 
 
 def _read_bam(path: Path) -> dict:
@@ -97,15 +104,16 @@ def _read_bam(path: Path) -> dict:
                 refs.append((name, l_ref))
     except (OSError, EOFError, struct.error, zlib.error) as error:
         raise AlignmentError(f"{path.name}: unreadable BAM header ({error})") from error
-    _, samples = _parse_text(text)
-    return {"format": "BAM", "contigs": refs, "read_group_samples": samples, "reader": "python"}
+    _, samples, sq = _parse_text(text)
+    return {"format": "BAM", "contigs": refs, "read_group_samples": samples, "sq": sq, "reader": "python"}
 
 
 _CODECS = {0: lambda b: b, 1: gzip.decompress, 2: bz2.decompress, 3: lzma.decompress}
 
 
 def _read_cram(path: Path) -> dict:
-    data = path.read_bytes()[: 1 << 22]
+    with open(path, "rb") as handle:  # the head only: a whole-genome CRAM is many gigabytes
+        data = handle.read(1 << 22)
     if data[:4] != b"CRAM":
         raise AlignmentError(f"{path.name}: not a CRAM file (no CRAM magic)")
     major = data[4]
@@ -153,8 +161,8 @@ def _read_cram(path: Path) -> dict:
         raise AlignmentError(f"{path.name}: unreadable CRAM header ({error})") from error
     if not text.startswith("@"):
         raise AlignmentError(f"{path.name}: the CRAM header block holds no SAM header")
-    contigs, samples = _parse_text(text)
-    return {"format": "CRAM", "contigs": contigs, "read_group_samples": samples, "reader": "python"}
+    contigs, samples, sq = _parse_text(text)
+    return {"format": "CRAM", "contigs": contigs, "read_group_samples": samples, "sq": sq, "reader": "python"}
 
 
 def _samtools(path: Path, kind: str) -> dict:
@@ -164,12 +172,13 @@ def _samtools(path: Path, kind: str) -> dict:
     proc = subprocess.run([exe, "view", "--no-PG", "-H", str(path)], capture_output=True, text=True)
     if proc.returncode != 0:
         raise AlignmentError(f"{path.name}: samtools view -H failed: {proc.stderr.strip()[-300:]}")
-    contigs, samples = _parse_text(proc.stdout)
-    return {"format": kind, "contigs": contigs, "read_group_samples": samples, "reader": "samtools"}
+    contigs, samples, sq = _parse_text(proc.stdout)
+    return {"format": kind, "contigs": contigs, "read_group_samples": samples, "sq": sq, "reader": "samtools"}
 
 
 def read_header(path: Path, *, use_samtools: bool = True) -> dict:
-    """{format, contigs [(name, length)], read_group_samples (sorted, unique), reader}. A CRAM
+    """{format, contigs [(name, length)], read_group_samples (sorted, unique), sq {contig: {M5,
+    UR}}, reader}. A CRAM
     whose header this module cannot read is handed to samtools when ``use_samtools``."""
     path = Path(path)
     suffix = path.suffix.lower()

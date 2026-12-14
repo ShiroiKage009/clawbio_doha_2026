@@ -119,10 +119,14 @@ def test_demo_rows_are_the_expected_ones(demo_out):
     detection in a tenth of the cells, 1 TPM): FAKE1 is detected in 20 of 25 cells of the type
     linked to syndactyly and in at most 2 of 25 elsewhere (0.8 >= 4 x 0.08: enriched); FAKE2 in
     20 of 25 against 8, 2 and 3 of 25 (0.8 < 4 x 0.32, but 0.8 >= 4 x 0.173: enhanced); FAKE3
-    is flat in the slice, and through the anatomy route has 40.2 TPM in a linked tissue against
-    at most 8.1 outside (enriched there); FAKE6 was measured by no dataset of the slice and has
-    12.4 TPM against a highest 4.0 and an average 1.5 outside (enhanced); FAKE5 is high only in
-    the cell type of an excluded phenotype; FAKE-CLONE.4 is in neither source."""
+    is flat in the slice, and through the anatomy route has 40.2 TPM in tissue A against at
+    most 8.1 outside (enriched there); FAKE6 was measured by no dataset of the slice and has
+    12.4 TPM in A against a highest 4.0 and an average 1.5 outside (enhanced). Tissue A is the
+    focus of the anatomy route: craniosynostosis and brachycephaly both point to it, and only
+    one phenotype points to B (craniosynostosis) or C (strabismus), so A alone is scored and
+    B and C are set aside (1 of 1 + 4 compared tissues, within the cap of 0.3). FAKE5 is high
+    only in the cell type of an excluded phenotype and in tissue C (30 TPM), where one
+    phenotype of three points: nothing; FAKE-CLONE.4 is in neither source."""
     assert brief(demo_out) == DEMO_EXPECTED
     assert len(cio.read_jsonl(demo_out / "evidence.jsonl")) == 6
 
@@ -158,12 +162,12 @@ def test_demo_sources_say_where_each_number_came_from(demo_out):
     assert cell[0]["database"] == "synthetic HPO-to-cell-type table" and cell[0]["release"] == "synthetic-1"
     tissue = rows["FAKE3"]["sources"]
     assert [(s["type"], s["id"]) for s in tissue] == [
-        ("database", "HP:0001363|UBERON:9999999"),
+        ("database", "HP:0000248|UBERON:9999991"),
         ("database", "Synthetic_Tissue_A|UBERON:9999991"),
         ("public_table", "gene_median_tpm.gct"),
         ("file", "candidates.tsv"),
     ]
-    assert tissue[0]["quote"] == "intersection_of: RO:0002314 UBERON:9999999"
+    assert tissue[0]["quote"] == "intersection_of: RO:0000052 UBERON:9999991"
     assert tissue[2]["quote"].split("\t")[:3] == ["ENSG99999999903.2", "FAKE3", "40.2"] and tissue[2]["header"].startswith("Name\tDescription\t")
     assert tissue[2]["sha256"] == hashlib.sha256((DEMO / "refs" / "gene_median_tpm.gct").read_bytes()).hexdigest()
     assert rows["FAKE-CLONE.4"]["not_assessable_reason"]
@@ -247,18 +251,18 @@ CASE001	HGNC:99999903	FAKE3	ENSG99999999903	expressed	8.1	synthetic tissue expre
 CASE001	HGNC:99999905	FAKE5		expressed	3.0	synthetic tissue expression table, column Whole_Blood of gene_median_tpm.gct	synthetic-1	2026-12-06
 CASE001	HGNC:99999906	FAKE6	ENSG99999999906	not_expressed	0.0	synthetic tissue expression table, column Whole_Blood of gene_median_tpm.gct	synthetic-1	2026-12-06
 """, 'evidence.jsonl': """\
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.9b83b29abf711908", "case_id": "CASE001", "gene_id": "ENSG99999999904", "gene_symbol": "FAKE-CLONE.4", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The expression of FAKE-CLONE.4 in cell types or tissues linked to the observed phenotypes could not be evaluated.", "sources": [], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}, "not_assessable_reason": "Cell-type route: the gene is not in the slice. Anatomy route: the gene is not in the tissue table."}
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.731cc5a202611abc", "case_id": "CASE001", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["celltype_expression"], "value": 1.0, "tier": "supporting", "assessable": true, "rationale": "FAKE1 has counts in 20 of 25 cells (80.0%) of synthetic cell type A (CL:9999999), a cell type the HPO-to-cell-type table links to Syndactyly (HP:0001159): at least 4-fold the share in every one of the 3 cell types of the slice that no observed phenotype is linked to (highest 8.0%).", "sources": [{"type": "database", "id": "HP:0001159|CL:9999999", "database": "synthetic HPO-to-cell-type table", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne,1,HP:0001159,Synthetic_cells_A,x,0.01,0.01,1.5,8e-06,8e-06,0.0004,0.01,1.5,0.0004,2,1.1", "locator": "row of HP:0001159 and Synthetic_cells_A (SyntheticAtlasOne), q 0.0004, estimate 0.01", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "SyntheticAtlasOne|Synthetic_cells_A|CL:9999999", "database": "synthetic cell-type name map", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne\\tSynthetic_cells_A\\tCL:9999999\\tsynthetic cell type A", "locator": "row of the cell-type name map: Synthetic_cells_A is synthetic cell type A", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"bytes\\":86304,\\"format\\":\\"h5ad\\",\\"path\\":\\"atlas_slice.h5ad\\",\\"sha256\\":\\"3860dafbe6a0d218a0afb724adffb8b1caf1884853bbc9e2fe16941035eb3ea1\\"}", "locator": "the slice the expression was measured in, by checksum", "retrieved": "2026-12-06", "verified": true, "pointer": "/file"}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"cell_type_id\\":\\"CL:9999999\\",\\"n_cells\\":25}", "locator": "cells of synthetic cell type A in the slice", "retrieved": "2026-12-06", "verified": true, "pointer": "/cell_counts/0"}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-12345-A-G\\t0/1\\tmissense_variant\\tENST99999999901.1\\tc.100A>G\\tp.(Lys34Glu)\\t\\t\\t", "locator": "FAKE1, ENSG99999999901", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}}
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.1f9f347e12fc763d", "case_id": "CASE001", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["celltype_expression"], "value": 0.5, "tier": "supporting", "assessable": true, "rationale": "FAKE2 has counts in 20 of 25 cells (80.0%) of synthetic cell type A (CL:9999999), a cell type the HPO-to-cell-type table links to Syndactyly (HP:0001159): at least 4-fold the average share (17.3%) in the 3 cell types of the slice that no observed phenotype is linked to, though not every one of them (highest 32.0%).", "sources": [{"type": "database", "id": "HP:0001159|CL:9999999", "database": "synthetic HPO-to-cell-type table", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne,1,HP:0001159,Synthetic_cells_A,x,0.01,0.01,1.5,8e-06,8e-06,0.0004,0.01,1.5,0.0004,2,1.1", "locator": "row of HP:0001159 and Synthetic_cells_A (SyntheticAtlasOne), q 0.0004, estimate 0.01", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "SyntheticAtlasOne|Synthetic_cells_A|CL:9999999", "database": "synthetic cell-type name map", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne\\tSynthetic_cells_A\\tCL:9999999\\tsynthetic cell type A", "locator": "row of the cell-type name map: Synthetic_cells_A is synthetic cell type A", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"bytes\\":86304,\\"format\\":\\"h5ad\\",\\"path\\":\\"atlas_slice.h5ad\\",\\"sha256\\":\\"3860dafbe6a0d218a0afb724adffb8b1caf1884853bbc9e2fe16941035eb3ea1\\"}", "locator": "the slice the expression was measured in, by checksum", "retrieved": "2026-12-06", "verified": true, "pointer": "/file"}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"cell_type_id\\":\\"CL:9999999\\",\\"n_cells\\":25}", "locator": "cells of synthetic cell type A in the slice", "retrieved": "2026-12-06", "verified": true, "pointer": "/cell_counts/0"}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-20000-C-T\\t0/1\\tmissense_variant\\tENST99999999902.1\\tc.200C>T\\tp.(Pro67Leu)\\t\\t\\t", "locator": "FAKE2, ENSG99999999902", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}}
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.9725271ddeef5e5b", "case_id": "CASE001", "gene_id": "HGNC:99999903", "gene_symbol": "FAKE3", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["anatomy_expression"], "value": 0.5, "tier": "supporting", "assessable": true, "rationale": "Through the anatomy fallback: FAKE3 has a median of 40.2 TPM in Synthetic - Tissue A (Synthetic_Tissue_A), a tissue the ontologies link to Craniosynostosis (HP:0001363): at least 4-fold every one of the 4 tissues the ontologies do not link to the phenotypes (highest 8.1).", "sources": [{"type": "database", "id": "HP:0001363|UBERON:9999999", "database": "synthetic HPO anatomy links", "release": "2026-09-01", "published": null, "quote": "intersection_of: RO:0002314 UBERON:9999999", "locator": "logical definition of HP:0001363 (Craniosynostosis)", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "Synthetic_Tissue_A|UBERON:9999991", "database": "synthetic tissue list", "release": "synthetic-1", "published": null, "quote": "UBERON:9999991", "locator": "data[tissueSiteDetailId=Synthetic_Tissue_A].ontologyId", "retrieved": "2026-12-06", "verified": true}, {"type": "public_table", "id": "gene_median_tpm.gct", "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71", "database": "synthetic tissue expression table", "release": "synthetic-1", "header": "Name\\tDescription\\tSynthetic_Tissue_A\\tSynthetic_Tissue_A_Subsite\\tSynthetic_Tissue_B\\tSynthetic_Tissue_C\\tSynthetic_Tissue_D\\tSynthetic_Tissue_E\\tSynthetic_Tissue_F\\tWhole_Blood\\tCells_Synthetic_line", "published": null, "quote": "ENSG99999999903.2\\tFAKE3\\t40.2\\t55\\t2.1\\t5\\t4.4\\t3.2\\t1.7\\t8.1\\t60.3", "locator": "value of FAKE3 in Synthetic_Tissue_A: 40.2", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-30000-G-A\\t0/1\\tmissense_variant\\tENST99999999903.1\\tc.300G>A\\tp.(Arg100His)\\t\\t\\t", "locator": "FAKE3, ENSG99999999903", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}}
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.0dff8a9419209359", "case_id": "CASE001", "gene_id": "HGNC:99999905", "gene_symbol": "FAKE5", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": [], "value": 0, "tier": null, "assessable": true, "rationale": "Assessed, nothing found: FAKE5 is not enriched in the cell types or tissues linked to the observed phenotypes (cell-type route none: below the detection level in every linked cell type; anatomy route none: not the fold over the unlinked tissues).", "sources": [], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}}
-{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.f2f7d70abd9fbfc5", "case_id": "CASE001", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["anatomy_expression"], "value": 0.25, "tier": "supporting", "assessable": true, "rationale": "Through the anatomy fallback: FAKE6 has a median of 12.4 TPM in Synthetic - Tissue A (Synthetic_Tissue_A), a tissue the ontologies link to Craniosynostosis (HP:0001363): at least 4-fold the average (1.5) of the 4 tissues the ontologies do not link to the phenotypes, though not every one of them (highest 4).", "sources": [{"type": "database", "id": "HP:0001363|UBERON:9999999", "database": "synthetic HPO anatomy links", "release": "2026-09-01", "published": null, "quote": "intersection_of: RO:0002314 UBERON:9999999", "locator": "logical definition of HP:0001363 (Craniosynostosis)", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "Synthetic_Tissue_A|UBERON:9999991", "database": "synthetic tissue list", "release": "synthetic-1", "published": null, "quote": "UBERON:9999991", "locator": "data[tissueSiteDetailId=Synthetic_Tissue_A].ontologyId", "retrieved": "2026-12-06", "verified": true}, {"type": "public_table", "id": "gene_median_tpm.gct", "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71", "database": "synthetic tissue expression table", "release": "synthetic-1", "header": "Name\\tDescription\\tSynthetic_Tissue_A\\tSynthetic_Tissue_A_Subsite\\tSynthetic_Tissue_B\\tSynthetic_Tissue_C\\tSynthetic_Tissue_D\\tSynthetic_Tissue_E\\tSynthetic_Tissue_F\\tWhole_Blood\\tCells_Synthetic_line", "published": null, "quote": "ENSG99999999906.5\\tFAKE6\\t12.4\\t0\\t0.8\\t8.1\\t4\\t1.1\\t0.9\\t0\\t15.5", "locator": "value of FAKE6 in Synthetic_Tissue_A: 12.4", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-60000-A-T\\t0/1\\tmissense_variant\\tENST99999999902.2\\tc.600A>T\\tp.(Lys200Asn)\\t\\t\\t", "locator": "FAKE6, ENSG99999999906", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.1.1", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.9b83b29abf711908", "case_id": "CASE001", "gene_id": "ENSG99999999904", "gene_symbol": "FAKE-CLONE.4", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": [], "value": 0, "tier": null, "assessable": false, "rationale": "The expression of FAKE-CLONE.4 in cell types or tissues linked to the observed phenotypes could not be evaluated.", "sources": [], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}, "not_assessable_reason": "Cell-type route: the gene is not in the slice. Anatomy route: the gene is not in the tissue table."}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.731cc5a202611abc", "case_id": "CASE001", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["celltype_expression"], "value": 1.0, "tier": "supporting", "assessable": true, "rationale": "FAKE1 has counts in 20 of 25 cells (80.0%) of synthetic cell type A (CL:9999999), a cell type the HPO-to-cell-type table links to Syndactyly (HP:0001159): at least 4-fold the share in every one of the 3 cell types of the slice that no observed phenotype is linked to (highest 8.0%).", "sources": [{"type": "database", "id": "HP:0001159|CL:9999999", "database": "synthetic HPO-to-cell-type table", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne,1,HP:0001159,Synthetic_cells_A,x,0.01,0.01,1.5,8e-06,8e-06,0.0004,0.01,1.5,0.0004,2,1.1", "locator": "row of HP:0001159 and Synthetic_cells_A (SyntheticAtlasOne), q 0.0004, estimate 0.01", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "SyntheticAtlasOne|Synthetic_cells_A|CL:9999999", "database": "synthetic cell-type name map", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne\\tSynthetic_cells_A\\tCL:9999999\\tsynthetic cell type A", "locator": "row of the cell-type name map: Synthetic_cells_A is synthetic cell type A", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"bytes\\":86304,\\"format\\":\\"h5ad\\",\\"path\\":\\"atlas_slice.h5ad\\",\\"sha256\\":\\"3860dafbe6a0d218a0afb724adffb8b1caf1884853bbc9e2fe16941035eb3ea1\\"}", "locator": "the slice the expression was measured in, by checksum", "retrieved": "2026-12-06", "verified": true, "pointer": "/file"}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"cell_type_id\\":\\"CL:9999999\\",\\"n_cells\\":25}", "locator": "cells of synthetic cell type A in the slice", "retrieved": "2026-12-06", "verified": true, "pointer": "/cell_counts/0"}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999901\\tFAKE1\\tENSG99999999901\\tAD\\tGRCh38\\t1-12345-A-G\\t0/1\\tmissense_variant\\tENST99999999901.1\\tc.100A>G\\tp.(Lys34Glu)\\t\\t\\t", "locator": "FAKE1, ENSG99999999901", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.1f9f347e12fc763d", "case_id": "CASE001", "gene_id": "HGNC:99999902", "gene_symbol": "FAKE2", "moi": "AR", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["celltype_expression"], "value": 0.5, "tier": "supporting", "assessable": true, "rationale": "FAKE2 has counts in 20 of 25 cells (80.0%) of synthetic cell type A (CL:9999999), a cell type the HPO-to-cell-type table links to Syndactyly (HP:0001159): at least 4-fold the average share (17.3%) in the 3 cell types of the slice that no observed phenotype is linked to, though not every one of them (highest 32.0%).", "sources": [{"type": "database", "id": "HP:0001159|CL:9999999", "database": "synthetic HPO-to-cell-type table", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne,1,HP:0001159,Synthetic_cells_A,x,0.01,0.01,1.5,8e-06,8e-06,0.0004,0.01,1.5,0.0004,2,1.1", "locator": "row of HP:0001159 and Synthetic_cells_A (SyntheticAtlasOne), q 0.0004, estimate 0.01", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "SyntheticAtlasOne|Synthetic_cells_A|CL:9999999", "database": "synthetic cell-type name map", "release": "synthetic-1", "published": null, "quote": "SyntheticAtlasOne\\tSynthetic_cells_A\\tCL:9999999\\tsynthetic cell type A", "locator": "row of the cell-type name map: Synthetic_cells_A is synthetic cell type A", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"bytes\\":86304,\\"format\\":\\"h5ad\\",\\"path\\":\\"atlas_slice.h5ad\\",\\"sha256\\":\\"3860dafbe6a0d218a0afb724adffb8b1caf1884853bbc9e2fe16941035eb3ea1\\"}", "locator": "the slice the expression was measured in, by checksum", "retrieved": "2026-12-06", "verified": true, "pointer": "/file"}, {"type": "file", "id": "atlas_slice.json", "sha256": "b7367bcddab57b3270a170388945e3097e02568162a90f17830aff08849e1e2e", "contract": "atlas-slice/1.0", "published": null, "quote": "{\\"cell_type_id\\":\\"CL:9999999\\",\\"n_cells\\":25}", "locator": "cells of synthetic cell type A in the slice", "retrieved": "2026-12-06", "verified": true, "pointer": "/cell_counts/0"}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999902\\tFAKE2\\tENSG99999999902\\tAR\\tGRCh38\\t2-20000-C-T\\t0/1\\tmissense_variant\\tENST99999999902.1\\tc.200C>T\\tp.(Pro67Leu)\\t\\t\\t", "locator": "FAKE2, ENSG99999999902", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.71b9421d02793314", "case_id": "CASE001", "gene_id": "HGNC:99999903", "gene_symbol": "FAKE3", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["anatomy_expression"], "value": 0.5, "tier": "supporting", "assessable": true, "rationale": "Through the anatomy fallback: FAKE3 has a median of 40.2 TPM in Synthetic - Tissue A (Synthetic_Tissue_A), a tissue the ontologies link to Brachycephaly (HP:0000248): at least 4-fold every one of the 4 tissues the ontologies do not link to the phenotypes (highest 8.1). The gene was scored in the tissue that the most observed phenotypes are linked to (2 of 3 with a linked tissue); 2 other tissues linked to an observed phenotype were neither scored nor compared with.", "sources": [{"type": "database", "id": "HP:0000248|UBERON:9999991", "database": "synthetic HPO anatomy links", "release": "2026-09-01", "published": null, "quote": "intersection_of: RO:0000052 UBERON:9999991", "locator": "logical definition of HP:0000248 (Brachycephaly)", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "Synthetic_Tissue_A|UBERON:9999991", "database": "synthetic tissue list", "release": "synthetic-1", "published": null, "quote": "UBERON:9999991", "locator": "data[tissueSiteDetailId=Synthetic_Tissue_A].ontologyId", "retrieved": "2026-12-06", "verified": true}, {"type": "public_table", "id": "gene_median_tpm.gct", "sha256": "2bdefc326cb2f1295ec682555a5ce9648fb5e6167427f68bdf97e947790bf6a3", "database": "synthetic tissue expression table", "release": "synthetic-1", "header": "Name\\tDescription\\tSynthetic_Tissue_A\\tSynthetic_Tissue_A_Subsite\\tSynthetic_Tissue_B\\tSynthetic_Tissue_C\\tSynthetic_Tissue_D\\tSynthetic_Tissue_E\\tSynthetic_Tissue_F\\tWhole_Blood\\tCells_Synthetic_line", "published": null, "quote": "ENSG99999999903.2\\tFAKE3\\t40.2\\t55\\t2.1\\t5\\t4.4\\t3.2\\t1.7\\t8.1\\t60.3", "locator": "value of FAKE3 in Synthetic_Tissue_A: 40.2", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999903\\tFAKE3\\tENSG99999999903\\tAD\\tGRCh38\\t3-30000-G-A\\t0/1\\tmissense_variant\\tENST99999999903.1\\tc.300G>A\\tp.(Arg100His)\\t\\t\\t", "locator": "FAKE3, ENSG99999999903", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.0dff8a9419209359", "case_id": "CASE001", "gene_id": "HGNC:99999905", "gene_symbol": "FAKE5", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": [], "value": 0, "tier": null, "assessable": true, "rationale": "Assessed, nothing found: FAKE5 is not enriched in the cell types or tissues the observed phenotypes point to most (cell-type route none: below the detection level in every scored cell type; anatomy route none: not the fold over the unlinked tissues).", "sources": [], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}}
+{"contract": "evidence-row/1.0", "evidence_id": "CASE001.phenotype-expression-matcher.1ddb3d31770bb5fc", "case_id": "CASE001", "gene_id": "HGNC:99999906", "gene_symbol": "FAKE6", "moi": "AD", "genome_build": "GRCh38", "variant_keys": [], "modality": "expression", "line": "celltype_match", "basis": ["anatomy_expression"], "value": 0.25, "tier": "supporting", "assessable": true, "rationale": "Through the anatomy fallback: FAKE6 has a median of 12.4 TPM in Synthetic - Tissue A (Synthetic_Tissue_A), a tissue the ontologies link to Brachycephaly (HP:0000248): at least 4-fold the average (1.5) of the 4 tissues the ontologies do not link to the phenotypes, though not every one of them (highest 4). The gene was scored in the tissue that the most observed phenotypes are linked to (2 of 3 with a linked tissue); 2 other tissues linked to an observed phenotype were neither scored nor compared with.", "sources": [{"type": "database", "id": "HP:0000248|UBERON:9999991", "database": "synthetic HPO anatomy links", "release": "2026-09-01", "published": null, "quote": "intersection_of: RO:0000052 UBERON:9999991", "locator": "logical definition of HP:0000248 (Brachycephaly)", "retrieved": "2026-12-06", "verified": true}, {"type": "database", "id": "Synthetic_Tissue_A|UBERON:9999991", "database": "synthetic tissue list", "release": "synthetic-1", "published": null, "quote": "UBERON:9999991", "locator": "data[tissueSiteDetailId=Synthetic_Tissue_A].ontologyId", "retrieved": "2026-12-06", "verified": true}, {"type": "public_table", "id": "gene_median_tpm.gct", "sha256": "2bdefc326cb2f1295ec682555a5ce9648fb5e6167427f68bdf97e947790bf6a3", "database": "synthetic tissue expression table", "release": "synthetic-1", "header": "Name\\tDescription\\tSynthetic_Tissue_A\\tSynthetic_Tissue_A_Subsite\\tSynthetic_Tissue_B\\tSynthetic_Tissue_C\\tSynthetic_Tissue_D\\tSynthetic_Tissue_E\\tSynthetic_Tissue_F\\tWhole_Blood\\tCells_Synthetic_line", "published": null, "quote": "ENSG99999999906.5\\tFAKE6\\t12.4\\t0\\t0.8\\t8.1\\t4\\t1.1\\t0.9\\t0\\t15.5", "locator": "value of FAKE6 in Synthetic_Tissue_A: 12.4", "retrieved": "2026-12-06", "verified": true}, {"type": "file", "id": "candidates.tsv", "sha256": "c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191", "contract": "candidates/1.0", "published": null, "quote": "CASE001\\tHGNC:99999906\\tFAKE6\\tENSG99999999906\\tAD\\tGRCh38\\t6-60000-A-T\\t0/1\\tmissense_variant\\tENST99999999902.2\\tc.600A>T\\tp.(Lys200Asn)\\t\\t\\t", "locator": "FAKE6, ENSG99999999906", "retrieved": "2026-12-06", "verified": true}], "producer": {"skill": "phenotype-expression-matcher", "version": "0.2.0", "model": null, "effort": null}}
 """, 'report.md': """\
 # Phenotype expression matcher report
 
 **Inputs**: `candidates.tsv` (candidates/1.0), `hpo_terms.tsv` (hpo-terms/1.0), atlas slice `atlas_slice.json` (b7367bcddab5, synthetic atlas in the layout of CZ CELLxGENE Census synthetic-release, 105 cells)  \n\
 **Reference bundle**: `refs` (synthetic)  \n\
-**Skill version**: 0.1.1  \n\
+**Skill version**: 0.2.0  \n\
 **Rows written**: 6 on the expression line (`evidence.jsonl`, evidence-row/1.0); 6 lines in `blood_expression.tsv` (blood-expression/1.0)
 
 | Outcome | Rows | Value | Meaning |
@@ -277,16 +281,17 @@ Every value above 0 has tier `supporting`; no value is negative. One gene and in
 | Gene | Mode | Outcome | Value | Cell-type route | Anatomy route | Blood |
 |---|---|---|---|---|---|---|
 | FAKE-CLONE.4 (ENSG99999999904) | AD | not assessable | 0 | not_assessable: the gene is not in the slice | not_assessable: the gene is not in the tissue table | unknown |
-| FAKE1 (HGNC:99999901) | AD | celltype enriched | 1 | enriched (synthetic cell type A, 80.0% of cells) | none: not the fold over the unlinked tissues (Synthetic_Tissue_C, 4.8 TPM) | expressed |
-| FAKE2 (HGNC:99999902) | AR | celltype enhanced | 0.5 | enhanced (synthetic cell type A, 80.0% of cells) | none: below the detection level in every linked tissue (Synthetic_Tissue_B, 0.9 TPM) | not expressed |
+| FAKE1 (HGNC:99999901) | AD | celltype enriched | 1 | enriched (synthetic cell type A, 80.0% of cells) | none: not the fold over the unlinked tissues (Synthetic_Tissue_A, 3.1 TPM) | expressed |
+| FAKE2 (HGNC:99999902) | AR | celltype enhanced | 0.5 | enhanced (synthetic cell type A, 80.0% of cells) | none: below the detection level in every scored tissue (Synthetic_Tissue_A, 0.6 TPM) | not expressed |
 | FAKE3 (HGNC:99999903) | AD | anatomy enriched | 0.5 | none: not the fold over the unlinked cell types (synthetic cell type A, 48.0% of cells) | enriched (Synthetic_Tissue_A, 40.2 TPM) | expressed |
-| FAKE5 (HGNC:99999905) | AD | assessed nothing | 0 | none: below the detection level in every linked cell type (synthetic cell type A, 4.0% of cells) | none: not the fold over the unlinked tissues (Synthetic_Tissue_C, 3.4 TPM) | expressed |
-| FAKE6 (HGNC:99999906) | AD | anatomy enhanced | 0.25 | not_assessable: no linked cell type of the slice is a unit for the gene (no dataset of these cells measured the gene) | enhanced (Synthetic_Tissue_A, 12.4 TPM) | not expressed |
+| FAKE5 (HGNC:99999905) | AD | assessed nothing | 0 | none: below the detection level in every scored cell type (synthetic cell type A, 4.0% of cells) | none: not the fold over the unlinked tissues (Synthetic_Tissue_A, 3.3 TPM) | expressed |
+| FAKE6 (HGNC:99999906) | AD | anatomy enhanced | 0.25 | not_assessable: the slice has no unit for the gene among the cell types the most phenotypes are linked to (CL:9999999: no dataset of these cells measured the gene) | enhanced (Synthetic_Tissue_A, 12.4 TPM) | not expressed |
 
 ## Phenotypes and what they are linked to
 
 | Case | Phenotype | In the cell-type table | Linked cell types (in a slice) | Anatomy link | Tissues |
 |---|---|---|---|---|---|
+| CASE001 | Brachycephaly (HP:0000248) | not in table | - | linked by its own anatomy term (HP:0000248|UBERON:9999991) | Synthetic_Tissue_A |
 | CASE001 | Strabismus (HP:0000486) | not in table | - | linked by a parent 1 level up (HP:0000478|UBERON:9999993) | Synthetic_Tissue_C |
 | CASE001 | Syndactyly (HP:0001159) | linked | CL:9999999 * | too general | - |
 | CASE001 | Craniosynostosis (HP:0001363) | tested no link | - | linked by its own anatomy term (HP:0001363|UBERON:9999999) | Synthetic_Tissue_A, Synthetic_Tissue_B |
@@ -300,7 +305,8 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
 ## Cut-offs applied
 
 - A phenotype is linked to a cell type by a row of the table with `q` below 0.05 and `estimate` above 0 (Schilder 2026, FDR < 0.05; a coefficient that is not positive says the phenotype's genes are not more specific to the cell type, and is no link). 6 rows of the table have `q` below 0.05; 5 of them are links, 1 has a coefficient that is not positive.
-- Enriched: the best linked unit is at least 4-fold the highest unlinked unit; enhanced: 4-fold their average (Human Protein Atlas definitions, applied to the phenotype-linked group; the transfer is a project prior).
+- Enriched: the best scored unit is at least 4-fold the highest unlinked unit; enhanced: 4-fold their average (Human Protein Atlas definitions, applied to the phenotype-linked group; the transfer is a project prior).
+- Scored units: with one phenotype, every unit linked to it. With several, only the units the most observed phenotypes are linked to (every unit of a tie), counted over every linked unit, in a slice or not; the other linked units are neither scored nor compared with. The unlinked units are those no observed phenotype is linked to. A route is not assessable when none of the units to score was measured (for cell types: fetch the slice of `atlas_query.json`), or when they are more than 0.3 of the units compared, scored and unlinked together (project prior).
 - Cell-type route: share of cells with a count above zero, among cells whose dataset measured the gene; a cell type needs 20 such cells, the best linked one a share of at least 0.1, and at least 3 unlinked cell types must be measured (project priors).
 - Anatomy route: median TPM per tissue; the best linked tissue needs at least 1 TPM (HPA detection level), and at least 3 unlinked tissues. A phenotype reaches tissues through its own anatomy term or that of a parent at most 4 levels up; an anatomy term covering more than 0.3 of the 7 tissues is passed over (project priors).
 - Sources and the reasoning for every number: `pem_defaults.json` and SKILL.md of the skill.
@@ -311,9 +317,9 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
 |---|---|---|---|---|---|
 | phenotype celltype | `phenomix_results.csv` | synthetic HPO-to-cell-type table | synthetic-1 | 2026-12-06 | `6efcbcc26fb202e5` |
 | celltype map | `celltype_maps.tsv` | synthetic cell-type name map | synthetic-1 | 2026-12-06 | `444ddbbec399ae9a` |
-| hpo | `hp-base.obo` | synthetic HPO anatomy links | 2026-09-01 | 2026-12-06 | `9818c21eae981440` |
+| hpo | `hp-base.obo` | synthetic HPO anatomy links | 2026-09-01 | 2026-12-06 | `47b86b23f17e9f2c` |
 | anatomy | `uberon-basic.obo` | synthetic anatomy ontology | synthetic-1 | 2026-12-06 | `8e717300dd098cdd` |
-| tissue expression | `gene_median_tpm.gct` | synthetic tissue expression table | synthetic-1 | 2026-12-06 | `cfda223378d586fe` |
+| tissue expression | `gene_median_tpm.gct` | synthetic tissue expression table | synthetic-1 | 2026-12-06 | `2bdefc326cb2f129` |
 | tissue map | `tissueSiteDetail.json` | synthetic tissue list | synthetic-1 | 2026-12-06 | `b6021acaef94216f` |
 
 ## Limits
@@ -321,7 +327,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
 - The cell-type table was built to find therapy targets, not to diagnose, and about 39% of its associations replicated between its two atlases (Schilder 2026): this line has the smallest weight of all.
 - A source pins the slice and quotes the phenotype link and the tissue value; the share of cells with a count is in `tables/expression_matches.tsv`, which is not a contract file.
 - For a gene already annotated to the observed phenotypes, this line is not independent of a phenotype-based score of the gene (for example Exomiser's human phenotype score): the table's links were fitted on HPO's gene annotations weighted by GenCC evidence (Schilder 2026, Methods), so such a gene helped to define the cell types it is then found in. An integrator has to decide how the two count together; this skill does not know the base.
-- The linked tissues and cell types are the union over every observed phenotype, so the more phenotypes a case has, the more genes get a value above 0 with no tie to the disease. On cases of 5 to 20 phenotypes, a gene annotated to none of them got one in about 20% of rows on the anatomy route and in 8 to 10% on the cell-type route (with one phenotype: about 9% and 2.5%), and the criterion set for such cases was not met (VALIDATION.md of the skill, part E).
+- With several phenotypes a gene is scored only where the most of them point. A gene that explains a minority of the phenotypes gets nothing from this line, and a case whose phenotypes point too widely, or to cell types the slice does not hold, is not assessable. On held-out annotation cases of 5 to 20 phenotypes (level 2 of version 0.2.0, 2026-12-14) a gene annotated to none of the phenotypes scored above 0 in 5.3% of its assessable rows through the tissues and in 2.0% through the cell types, the disease gene in 19.3% and 11.9% (VALIDATION.md of the skill, part E).
 - Cell types are matched by identical Cell Ontology identifier: a slice of a narrower or broader cell type than the table's is not used.
 - The table's cell-type names lose their stage prefix (Adult, Fetus, HESC) before they are mapped, as in the source's own map: a link found in fetal cells is matched against cells of whatever stage the slice holds.
 - Shares of cells with a count ignore how much is expressed and differ between assays; tissue medians hide a cell type that is rare in the tissue.
@@ -331,7 +337,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
 """, 'result.json': """\
 {
   "skill": "phenotype-expression-matcher",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191",
   "datasets": [
@@ -443,6 +449,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
       "blood_tissue_id": "Whole_Blood",
       "enrichment_fold": 4,
       "min_background": 3,
+      "max_focus_share": 0.3,
       "values": {
         "celltype_expression": {
           "enriched": 1.0,
@@ -485,6 +492,10 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": null,
         "celltype_n_linked": null,
         "celltype_n_unlinked": null,
+        "celltype_focus": [],
+        "celltype_support": null,
+        "celltype_n_phenotypes": null,
+        "celltype_n_set_aside": null,
         "celltype_tau": null,
         "celltype_terms": [],
         "anatomy_state": "not_assessable: the gene is not in the tissue table",
@@ -494,9 +505,14 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "anatomy_mean_unlinked": null,
         "anatomy_n_linked": null,
         "anatomy_n_unlinked": null,
+        "anatomy_focus": [],
+        "anatomy_support": null,
+        "anatomy_n_phenotypes": null,
+        "anatomy_n_set_aside": null,
         "anatomy_set_aside": [],
         "anatomy_tau": null,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001159",
           "HP:0001363"
@@ -521,20 +537,33 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": 0.05333333333333334,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.9333333333333332,
         "celltype_terms": [
           "HP:0001159"
         ],
         "anatomy_state": "none: not the fold over the unlinked tissues",
-        "anatomy_best": "Synthetic_Tissue_C",
-        "anatomy_tpm": 4.8,
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 3.1,
         "anatomy_max_unlinked": 12.5,
         "anatomy_mean_unlinked": 6.025,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.7106666666666667,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
@@ -558,27 +587,40 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": 0.17333333333333334,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.7833333333333333,
         "celltype_terms": [
           "HP:0001159"
         ],
-        "anatomy_state": "none: below the detection level in every linked tissue",
-        "anatomy_best": "Synthetic_Tissue_B",
-        "anatomy_tpm": 0.9,
+        "anatomy_state": "none: below the detection level in every scored tissue",
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 0.6,
         "anatomy_max_unlinked": 1.3,
         "anatomy_mean_unlinked": 0.7250000000000001,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.5128205128205129,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
         "blood_status": "not_expressed"
       },
       {
-        "evidence_id": "CASE001.phenotype-expression-matcher.9725271ddeef5e5b",
+        "evidence_id": "CASE001.phenotype-expression-matcher.71b9421d02793314",
         "case_id": "CASE001",
         "gene_id": "HGNC:99999903",
         "gene_symbol": "FAKE3",
@@ -595,6 +637,12 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": 0.49333333333333335,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.07692307692307698,
         "celltype_terms": [
           "HP:0001159"
@@ -604,11 +652,18 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "anatomy_tpm": 40.2,
         "anatomy_max_unlinked": 8.1,
         "anatomy_mean_unlinked": 4.35,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.8984245439469319,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
@@ -623,7 +678,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "outcome": "assessed_nothing",
         "value": 0,
         "tier": "",
-        "celltype_state": "none: below the detection level in every linked cell type",
+        "celltype_state": "none: below the detection level in every scored cell type",
         "celltype_slice": "b7367bcddab5",
         "celltype_best": "CL:9999999",
         "celltype_best_label": "synthetic cell type A",
@@ -632,27 +687,40 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": 0.29333333333333333,
         "celltype_n_linked": 1,
         "celltype_n_unlinked": 3,
+        "celltype_focus": [
+          "CL:9999999"
+        ],
+        "celltype_support": 1,
+        "celltype_n_phenotypes": 1,
+        "celltype_n_set_aside": 0,
         "celltype_tau": 0.9499999999999998,
         "celltype_terms": [
           "HP:0001159"
         ],
         "anatomy_state": "none: not the fold over the unlinked tissues",
-        "anatomy_best": "Synthetic_Tissue_C",
-        "anatomy_tpm": 3.4,
+        "anatomy_best": "Synthetic_Tissue_A",
+        "anatomy_tpm": 3.3,
         "anatomy_max_unlinked": 3.6,
         "anatomy_mean_unlinked": 3.125,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
-        "anatomy_tau": 0.14351851851851857,
+        "anatomy_tau": 0.8961111111111112,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001363"
         ],
         "blood_status": "expressed"
       },
       {
-        "evidence_id": "CASE001.phenotype-expression-matcher.f2f7d70abd9fbfc5",
+        "evidence_id": "CASE001.phenotype-expression-matcher.1ddb3d31770bb5fc",
         "case_id": "CASE001",
         "gene_id": "HGNC:99999906",
         "gene_symbol": "FAKE6",
@@ -660,7 +728,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "outcome": "anatomy_enhanced",
         "value": 0.25,
         "tier": "supporting",
-        "celltype_state": "not_assessable: no linked cell type of the slice is a unit for the gene (no dataset of these cells measured the gene)",
+        "celltype_state": "not_assessable: the slice has no unit for the gene among the cell types the most phenotypes are linked to (CL:9999999: no dataset of these cells measured the gene)",
         "celltype_slice": "",
         "celltype_best": "",
         "celltype_best_label": "",
@@ -669,6 +737,10 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "celltype_mean_unlinked": null,
         "celltype_n_linked": null,
         "celltype_n_unlinked": null,
+        "celltype_focus": [],
+        "celltype_support": null,
+        "celltype_n_phenotypes": null,
+        "celltype_n_set_aside": null,
         "celltype_tau": null,
         "celltype_terms": [],
         "anatomy_state": "enhanced",
@@ -676,11 +748,18 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "anatomy_tpm": 12.4,
         "anatomy_max_unlinked": 4.0,
         "anatomy_mean_unlinked": 1.5,
-        "anatomy_n_linked": 3,
+        "anatomy_n_linked": 1,
         "anatomy_n_unlinked": 4,
+        "anatomy_focus": [
+          "Synthetic_Tissue_A"
+        ],
+        "anatomy_support": 2,
+        "anatomy_n_phenotypes": 3,
+        "anatomy_n_set_aside": 2,
         "anatomy_set_aside": [],
         "anatomy_tau": 0.799731182795699,
         "anatomy_terms": [
+          "HP:0000248",
           "HP:0000486",
           "HP:0001159",
           "HP:0001363"
@@ -689,6 +768,22 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
       }
     ],
     "phenotype_links": [
+      {
+        "case_id": "CASE001",
+        "hpo_id": "HP:0000248",
+        "hpo_label": "Brachycephaly",
+        "table_state": "not_in_table",
+        "cell_types": [],
+        "cell_types_in_slices": [],
+        "anatomy_status": "linked",
+        "anatomy_level": 0,
+        "anatomy_via": [
+          "HP:0000248|UBERON:9999991"
+        ],
+        "tissues": [
+          "Synthetic_Tissue_A"
+        ]
+      },
       {
         "case_id": "CASE001",
         "hpo_id": "HP:0000486",
@@ -764,7 +859,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "database": "synthetic HPO anatomy links",
         "release": "2026-09-01",
         "retrieved": "2026-12-06",
-        "sha256": "9818c21eae981440f64a01b62018864163d546f59a9ff71d3a47dce772cca53f",
+        "sha256": "47b86b23f17e9f2c4dbcb9d78b82868560e1fb8be0f2ffdf4ca6eaa04df3e4b5",
         "url": null
       },
       {
@@ -782,7 +877,7 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
         "database": "synthetic tissue expression table",
         "release": "synthetic-1",
         "retrieved": "2026-12-06",
-        "sha256": "cfda223378d586fe8a9f8856ffca9093aafd27f18827652dadd787eb0cb7fb71",
+        "sha256": "2bdefc326cb2f1295ec682555a5ce9648fb5e6167427f68bdf97e947790bf6a3",
         "url": null
       },
       {
@@ -823,15 +918,16 @@ A star marks a linked cell type that is a unit in a given slice. Excluded phenot
   }
 }\
 """, 'tables/expression_matches.tsv': """\
-evidence_id	case_id	gene_id	gene_symbol	moi	outcome	value	tier	celltype_state	celltype_slice	celltype_best	celltype_best_label	celltype_fraction	celltype_max_unlinked	celltype_mean_unlinked	celltype_n_linked	celltype_n_unlinked	celltype_tau	celltype_terms	anatomy_state	anatomy_best	anatomy_tpm	anatomy_max_unlinked	anatomy_mean_unlinked	anatomy_n_linked	anatomy_n_unlinked	anatomy_set_aside	anatomy_tau	anatomy_terms	blood_status
-CASE001.phenotype-expression-matcher.9b83b29abf711908	CASE001	ENSG99999999904	FAKE-CLONE.4	AD	not_assessable	0		not_assessable: the gene is not in the slice											not_assessable: the gene is not in the tissue table									HP:0000486;HP:0001159;HP:0001363	unknown
-CASE001.phenotype-expression-matcher.731cc5a202611abc	CASE001	HGNC:99999901	FAKE1	AD	celltype_enriched	1	supporting	enriched	b7367bcddab5	CL:9999999	synthetic cell type A	0.8	0.08	0.0533333	1	3	0.933333	HP:0001159	none: not the fold over the unlinked tissues	Synthetic_Tissue_C	4.8	12.5	6.025	3	4		0.710667	HP:0000486;HP:0001363	expressed
-CASE001.phenotype-expression-matcher.1f9f347e12fc763d	CASE001	HGNC:99999902	FAKE2	AR	celltype_enhanced	0.5	supporting	enhanced	b7367bcddab5	CL:9999999	synthetic cell type A	0.8	0.32	0.173333	1	3	0.783333	HP:0001159	none: below the detection level in every linked tissue	Synthetic_Tissue_B	0.9	1.3	0.725	3	4		0.512821	HP:0000486;HP:0001363	not_expressed
-CASE001.phenotype-expression-matcher.9725271ddeef5e5b	CASE001	HGNC:99999903	FAKE3	AD	anatomy_enriched	0.5	supporting	none: not the fold over the unlinked cell types	b7367bcddab5	CL:9999999	synthetic cell type A	0.48	0.52	0.493333	1	3	0.0769231	HP:0001159	enriched	Synthetic_Tissue_A	40.2	8.1	4.35	3	4		0.898425	HP:0000486;HP:0001363	expressed
-CASE001.phenotype-expression-matcher.0dff8a9419209359	CASE001	HGNC:99999905	FAKE5	AD	assessed_nothing	0		none: below the detection level in every linked cell type	b7367bcddab5	CL:9999999	synthetic cell type A	0.04	0.8	0.293333	1	3	0.95	HP:0001159	none: not the fold over the unlinked tissues	Synthetic_Tissue_C	3.4	3.6	3.125	3	4		0.143519	HP:0000486;HP:0001363	expressed
-CASE001.phenotype-expression-matcher.f2f7d70abd9fbfc5	CASE001	HGNC:99999906	FAKE6	AD	anatomy_enhanced	0.25	supporting	not_assessable: no linked cell type of the slice is a unit for the gene (no dataset of these cells measured the gene)											enhanced	Synthetic_Tissue_A	12.4	4	1.5	3	4		0.799731	HP:0000486;HP:0001159;HP:0001363	not_expressed
+evidence_id	case_id	gene_id	gene_symbol	moi	outcome	value	tier	celltype_state	celltype_slice	celltype_best	celltype_best_label	celltype_fraction	celltype_max_unlinked	celltype_mean_unlinked	celltype_n_linked	celltype_n_unlinked	celltype_focus	celltype_support	celltype_n_phenotypes	celltype_n_set_aside	celltype_tau	celltype_terms	anatomy_state	anatomy_best	anatomy_tpm	anatomy_max_unlinked	anatomy_mean_unlinked	anatomy_n_linked	anatomy_n_unlinked	anatomy_focus	anatomy_support	anatomy_n_phenotypes	anatomy_n_set_aside	anatomy_set_aside	anatomy_tau	anatomy_terms	blood_status
+CASE001.phenotype-expression-matcher.9b83b29abf711908	CASE001	ENSG99999999904	FAKE-CLONE.4	AD	not_assessable	0		not_assessable: the gene is not in the slice															not_assessable: the gene is not in the tissue table													HP:0000248;HP:0000486;HP:0001159;HP:0001363	unknown
+CASE001.phenotype-expression-matcher.731cc5a202611abc	CASE001	HGNC:99999901	FAKE1	AD	celltype_enriched	1	supporting	enriched	b7367bcddab5	CL:9999999	synthetic cell type A	0.8	0.08	0.0533333	1	3	CL:9999999	1	1	0	0.933333	HP:0001159	none: not the fold over the unlinked tissues	Synthetic_Tissue_A	3.1	12.5	6.025	1	4	Synthetic_Tissue_A	2	3	2		0.710667	HP:0000248;HP:0000486;HP:0001363	expressed
+CASE001.phenotype-expression-matcher.1f9f347e12fc763d	CASE001	HGNC:99999902	FAKE2	AR	celltype_enhanced	0.5	supporting	enhanced	b7367bcddab5	CL:9999999	synthetic cell type A	0.8	0.32	0.173333	1	3	CL:9999999	1	1	0	0.783333	HP:0001159	none: below the detection level in every scored tissue	Synthetic_Tissue_A	0.6	1.3	0.725	1	4	Synthetic_Tissue_A	2	3	2		0.512821	HP:0000248;HP:0000486;HP:0001363	not_expressed
+CASE001.phenotype-expression-matcher.71b9421d02793314	CASE001	HGNC:99999903	FAKE3	AD	anatomy_enriched	0.5	supporting	none: not the fold over the unlinked cell types	b7367bcddab5	CL:9999999	synthetic cell type A	0.48	0.52	0.493333	1	3	CL:9999999	1	1	0	0.0769231	HP:0001159	enriched	Synthetic_Tissue_A	40.2	8.1	4.35	1	4	Synthetic_Tissue_A	2	3	2		0.898425	HP:0000248;HP:0000486;HP:0001363	expressed
+CASE001.phenotype-expression-matcher.0dff8a9419209359	CASE001	HGNC:99999905	FAKE5	AD	assessed_nothing	0		none: below the detection level in every scored cell type	b7367bcddab5	CL:9999999	synthetic cell type A	0.04	0.8	0.293333	1	3	CL:9999999	1	1	0	0.95	HP:0001159	none: not the fold over the unlinked tissues	Synthetic_Tissue_A	3.3	3.6	3.125	1	4	Synthetic_Tissue_A	2	3	2		0.896111	HP:0000248;HP:0000486;HP:0001363	expressed
+CASE001.phenotype-expression-matcher.1ddb3d31770bb5fc	CASE001	HGNC:99999906	FAKE6	AD	anatomy_enhanced	0.25	supporting	not_assessable: the slice has no unit for the gene among the cell types the most phenotypes are linked to (CL:9999999: no dataset of these cells measured the gene)															enhanced	Synthetic_Tissue_A	12.4	4	1.5	1	4	Synthetic_Tissue_A	2	3	2		0.799731	HP:0000248;HP:0000486;HP:0001159;HP:0001363	not_expressed
 """, 'tables/phenotype_links.tsv': """\
 case_id	hpo_id	hpo_label	table_state	cell_types	cell_types_in_slices	anatomy_status	anatomy_level	anatomy_via	tissues
+CASE001	HP:0000248	Brachycephaly	not_in_table			linked	0	HP:0000248|UBERON:9999991	Synthetic_Tissue_A
 CASE001	HP:0000486	Strabismus	not_in_table			linked	1	HP:0000478|UBERON:9999993	Synthetic_Tissue_C
 CASE001	HP:0001159	Syndactyly	linked	CL:9999999	CL:9999999	too_general	1		
 CASE001	HP:0001363	Craniosynostosis	tested_no_link			linked	0	HP:0001363|UBERON:9999999	Synthetic_Tissue_A;Synthetic_Tissue_B
@@ -916,7 +1012,8 @@ def test_a_phenopacket_gives_the_same_rows_as_the_table(demo_out, tmp_path):
     packet = {"id": "CASE001", "subject": {"id": "PROBAND"},
               "metaData": {"created": "2026-12-06T00:00:00Z", "createdBy": "synthetic", "resources": [resource], "phenopacketSchemaVersion": "2.0"},
               "phenotypicFeatures": [{"type": {"id": "HP:0001159", "label": "Syndactyly"}}, {"type": {"id": "HP:0001363", "label": "Craniosynostosis"}},
-                                     {"type": {"id": "HP:0000486", "label": "Strabismus"}}, {"type": {"id": "HP:0001250", "label": "Seizure"}, "excluded": True}]}
+                                     {"type": {"id": "HP:0000486", "label": "Strabismus"}}, {"type": {"id": "HP:0001250", "label": "Seizure"}, "excluded": True},
+                                     {"type": {"id": "HP:0000248", "label": "Brachycephaly"}}]}
     assert cio.validate(packet, cio.load_schema("phenopacket", SCHEMAS)) == []
     path = tmp_path / "phenopacket.json"
     path.write_text(json.dumps(packet))
@@ -1076,11 +1173,12 @@ def test_a_significant_row_with_a_negative_coefficient_links_nothing(tmp_path):
     the phenotype's genes are less specific to the cell type; it is no link (pem_defaults.json,
     link_estimate_above; the source's own filter keeps no such row, tests/test_pem_refs.py).
     The same file with the sign turned gives FAKE5 full support, so the sign is what decides.
-    min_background is 2 in both runs, because the demo slice has only four cell types with
-    enough cells and the turned row leaves two of them unlinked."""
+    min_background is 2 and max_focus_share 0.5 in both runs, because the demo slice has only
+    four cell types with enough cells: with the turned row, syndactyly points to A and
+    craniosynostosis to B, both are scored (a tie), and two are left unlinked."""
     assert NEGATIVE_ROW in (DEMO / "refs" / "phenomix_results.csv").read_text().split("\n")
     config = tmp_path / "config.json"
-    config.write_text(json.dumps({"min_background": 2}))
+    config.write_text(json.dumps({"min_background": 2, "max_focus_share": 0.5}))
     assert run(tmp_path / "negative", "--config", str(config)) == 0
     assert brief(tmp_path / "negative")["FAKE5"] == (0, None, [], True)
     links = (tmp_path / "negative" / "tables" / "phenotype_links.tsv").read_text()
@@ -1126,14 +1224,17 @@ def test_a_setting_that_would_take_negative_associations_for_links_is_refused(tm
 def test_tissues_of_a_phenotype_answered_through_cell_types_are_no_background(tmp_path):
     """SKILL.md, Algorithm: the background is 'the measured units no observed phenotype is
     linked to'. Seizure (observed here) is answered on the cell-type route for FAKE3 and is
-    linked by ontology to tissue D; craniosynostosis and strabismus go to the anatomy route
-    (tissues A, B and C). FAKE3 has 40.2 TPM in A and, in this variant of the table, 30 in D.
-    D is linked to an observed phenotype, so it is no background: the others are E 3.2, F 1.7
-    and whole blood 8.1, and 40.2 >= 4 x 8.1 = 32.4: enriched (0.5). Reading D as background,
-    as 0.1.0 did, 40.2 < 4 x 30 and 40.2 < 4 x (30 + 3.2 + 1.7 + 8.1) / 4 = 43: nothing."""
+    linked by ontology to tissue D; craniosynostosis, strabismus and brachycephaly go to the
+    anatomy route (tissues A and B, C, A: the focus is A). FAKE3 has 40.2 TPM in A and, in
+    this variant of the table, 30 in D. D is linked to an observed phenotype, so it is no
+    background: the others are E 3.2, F 1.7 and whole blood 8.1, and 40.2 >= 4 x 8.1 = 32.4:
+    enriched (0.5). Reading D as background, as 0.1.0 did, 40.2 < 4 x 30 and
+    40.2 < 4 x (30 + 3.2 + 1.7 + 8.1) / 4 = 43: nothing. The slice has seven cell types so
+    that the two scored on the cell-type route (A for syndactyly, B for seizure: a tie) are
+    2 of 7 compared, within the cap of 0.3."""
     hpo = _hpo_variant(tmp_path, lambda lines: [line.replace("\texcluded\t", "\tobserved\t") if "\tproband\t" in line else line for line in lines])
-    six = CELL_TYPES + [("CL:9999995", "synthetic cell type E"), ("CL:9999994", "synthetic cell type F")]
-    manifest = write_slice(tmp_path / "slice", {"ENSG99999999903": [12, 12, 13, 12, 12, 12]}, cell_types=six)
+    seven = CELL_TYPES + [("CL:9999995", "synthetic cell type E"), ("CL:9999994", "synthetic cell type F"), ("CL:9999993", "synthetic cell type G")]
+    manifest = write_slice(tmp_path / "slice", {"ENSG99999999903": [12, 12, 13, 12, 12, 12, 12]}, cell_types=seven)
     line = "ENSG99999999903.2\tFAKE3\t40.2\t55\t2.1\t5\t4.4\t3.2\t1.7\t8.1\t60.3"
     bundle = refs_variant(tmp_path / "refs", {"gene_median_tpm.gct": lambda text: text.replace(line, line.replace("\t4.4\t", "\t30\t"))})
     assert line.replace("\t4.4\t", "\t30\t") in (bundle / "gene_median_tpm.gct").read_text()
@@ -1143,8 +1244,155 @@ def test_tissues_of_a_phenotype_answered_through_cell_types_are_no_background(tm
     assert "every one of the 3 tissues" in row["rationale"]
     header, *lines = (tmp_path / "out" / "tables" / "expression_matches.tsv").read_text().split("\n")
     record = dict(zip(header.split("\t"), next(line for line in lines if "\tFAKE3\t" in line).split("\t")))
-    assert record["celltype_terms"] == "HP:0001159;HP:0001250" and record["anatomy_terms"] == "HP:0000486;HP:0001363"
-    assert (record["anatomy_n_linked"], record["anatomy_n_unlinked"], record["anatomy_max_unlinked"]) == ("3", "3", "8.1")
+    assert record["celltype_terms"] == "HP:0001159;HP:0001250" and record["anatomy_terms"] == "HP:0000248;HP:0000486;HP:0001363"
+    assert (record["anatomy_n_linked"], record["anatomy_n_unlinked"], record["anatomy_max_unlinked"]) == ("1", "3", "8.1")
+    assert (record["celltype_focus"], record["celltype_support"], record["celltype_n_phenotypes"], record["celltype_n_set_aside"]) == ("CL:9999998;CL:9999999", "1", "2", "0")
+    # set aside on the anatomy route: D by the cell-type route, B and C by the focus
+    assert (record["anatomy_focus"], record["anatomy_support"], record["anatomy_n_phenotypes"], record["anatomy_n_set_aside"], record["anatomy_set_aside"]) == (
+        "Synthetic_Tissue_A", "2", "3", "3", "Synthetic_Tissue_D")
+
+
+# ------------------------------------------------ many phenotypes: the focus
+
+
+def _record(out: Path, symbol: str) -> dict:
+    header, *lines = (out / "tables" / "expression_matches.tsv").read_text(encoding="utf-8").split("\n")
+    return dict(zip(header.split("\t"), next(line for line in lines if f"\t{symbol}\t" in line).split("\t")))
+
+
+def _without(*terms: str):
+    return lambda lines: [line for line in lines if line.split("\t")[3] not in terms or line.split("\t")[1] != "proband"]
+
+
+def test_a_gene_high_where_one_phenotype_of_three_points_gets_nothing(demo_out, tmp_path):
+    """SKILL.md, Algorithm, 'Many phenotypes'. On the anatomy route of the demo, tissue A is
+    linked to two phenotypes (craniosynostosis, brachycephaly) and tissues B and C to one
+    each. FAKE5 has 30 TPM in C and about 3 everywhere else. Scored in A only: 3.3 against
+    the unlinked D 3.1, E 2.8, F 3.6 and blood 3.0, nothing. With strabismus as the only
+    phenotype of that route (its tissue: C), the same gene is scored as in 0.1.1:
+    30 >= 4 x 3.6 over the six tissues linked to no phenotype, enriched, 0.5. Pooling the
+    tissues of every phenotype, as 0.1.1 did, would have scored the demo case too."""
+    record = _record(demo_out, "FAKE5")
+    assert record["outcome"] == "assessed_nothing" and record["anatomy_state"] == "none: not the fold over the unlinked tissues"
+    assert (record["anatomy_best"], record["anatomy_tpm"], record["anatomy_focus"], record["anatomy_support"], record["anatomy_n_phenotypes"]) == ("Synthetic_Tissue_A", "3.3", "Synthetic_Tissue_A", "2", "3")
+    assert (record["anatomy_n_linked"], record["anatomy_n_unlinked"], record["anatomy_n_set_aside"], record["anatomy_max_unlinked"]) == ("1", "4", "2", "3.6")
+    hpo = _hpo_variant(tmp_path, _without("HP:0001363", "HP:0000248"))
+    assert run(tmp_path / "one", hpo=hpo) == 0
+    assert brief(tmp_path / "one")["FAKE5"] == (0.5, "supporting", ["anatomy_expression"], True)
+    one = _record(tmp_path / "one", "FAKE5")
+    assert (one["anatomy_best"], one["anatomy_focus"], one["anatomy_support"], one["anatomy_n_phenotypes"], one["anatomy_n_unlinked"], one["anatomy_n_set_aside"]) == (
+        "Synthetic_Tissue_C", "Synthetic_Tissue_C", "1", "1", "6", "0")
+    assert "scored in" not in rows_of(tmp_path / "one")["FAKE5"]["rationale"]
+
+
+def test_the_rationale_says_what_the_gene_was_scored_in(demo_out):
+    rows = rows_of(demo_out)
+    assert rows["FAKE3"]["rationale"].endswith(
+        "The gene was scored in the tissue that the most observed phenotypes are linked to (2 of 3 with a linked tissue); "
+        "2 other tissues linked to an observed phenotype were neither scored nor compared with.")
+    # one phenotype of the case has a linked cell type in the slice: nothing to add
+    assert "scored in" not in rows["FAKE1"]["rationale"]
+
+
+def test_phenotypes_that_agree_on_no_tissue_are_not_assessable_beyond_the_cap(tmp_path):
+    """Without brachycephaly, craniosynostosis (A, B) and strabismus (C) agree on nothing:
+    the three tissues share the focus and are 3 of the 7 compared, above max_focus_share
+    (0.3). The anatomy route is then not assessable, which is not evidence against: FAKE3 and
+    FAKE6 lose their value, FAKE6 (in no slice) is not assessable at all, and no row is
+    negative. With the cap raised to 0.5 the three tissues are scored together, as in 0.1.1."""
+    hpo = _hpo_variant(tmp_path, _without("HP:0000248"))
+    assert run(tmp_path / "out", hpo=hpo) == 0
+    found = brief(tmp_path / "out")
+    assert found["FAKE3"] == (0, None, [], True) and found["FAKE6"] == (0, None, [], False) and found["FAKE1"] == DEMO_EXPECTED["FAKE1"]
+    assert all(row["value"] >= 0 for row in rows_of(tmp_path / "out").values())
+    record = _record(tmp_path / "out", "FAKE6")
+    assert record["anatomy_state"] == "not_assessable: the tissues the phenotypes point to most are more than 0.3 of the tissues compared"
+    assert "more than 0.3 of the tissues compared" in rows_of(tmp_path / "out")["FAKE6"]["not_assessable_reason"]
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"max_focus_share": 0.5}))
+    assert run(tmp_path / "wide", "--config", str(config), hpo=hpo) == 0
+    assert brief(tmp_path / "wide")["FAKE3"] == DEMO_EXPECTED["FAKE3"] and brief(tmp_path / "wide")["FAKE5"] == (0.5, "supporting", ["anatomy_expression"], True)
+    assert "more than 0.5 of the units compared" in (tmp_path / "wide" / "report.md").read_text()
+
+
+def test_the_query_names_the_scored_cell_types_and_none_a_minority_points_to(tmp_path):
+    """atlas_query.json asks for what a run can use: the cell types the most phenotypes are
+    linked to, and cell types no observed phenotype is linked to. Here two more rows of the
+    table link strabismus to cell types A and D: A has two phenotypes (with syndactyly), D
+    one. D is neither scored nor background, so it is not asked for; the demo's own query
+    (one phenotype with a link, to A) names A and the three others."""
+    more = ("SyntheticAtlasOne,10,HP:0000486,Synthetic_cells_A,x,0.1,0.01,10.5,2e-05,2e-05,0.001,0.1,10.5,0.001,2,1.9\n"
+            "SyntheticAtlasOne,11,HP:0000486,Synthetic_cells_D,x,0.11,0.01,11.5,2e-05,2e-05,0.001,0.11,11.5,0.001,2,1.9\n")
+    bundle = refs_variant(tmp_path / "refs", {"phenomix_results.csv": lambda text: text + more})
+    assert run(tmp_path / "out", refs=bundle) == 0
+    query = json.loads((tmp_path / "out" / "atlas_query.json").read_text())
+    assert [c["id"] for c in query["cell_types"]] == ["CL:9999999", "CL:9999997", "CL:9999998"]
+    record = _record(tmp_path / "out", "FAKE1")
+    # in the demo slice D is set aside, which leaves two cell types to compare with: too few
+    assert record["celltype_state"] == "not_assessable: fewer than 3 measured cell types outside the linked ones"
+    assert rows_of(tmp_path / "out")["FAKE1"]["value"] == 0
+
+
+def test_a_slice_without_the_cell_types_most_phenotypes_point_to_is_not_assessable(tmp_path):
+    """SKILL.md, Algorithm, 'Many phenotypes': the focus is counted over every cell type the
+    table links, in a slice or not. Here two more rows link strabismus and brachycephaly to
+    cell type D, so D has two phenotypes and A (syndactyly) one. A slice of A, B, C and two
+    more cell types, without D: the cell-type route is not assessable, and FAKE1, in 20 of 25
+    cells of A, gets nothing from it: A is where one phenotype of three points. This is not
+    evidence against the gene. The query names D. With D in the slice, the gene is scored in
+    D, where it has no count: assessed, nothing."""
+    more = ("SyntheticAtlasOne,10,HP:0000486,Synthetic_cells_D,x,0.1,0.01,10.5,2e-05,2e-05,0.001,0.1,10.5,0.001,2,1.9\n"
+            "SyntheticAtlasOne,11,HP:0000248,Synthetic_cells_D,x,0.11,0.01,11.5,2e-05,2e-05,0.001,0.11,11.5,0.001,2,1.9\n")
+    bundle = refs_variant(tmp_path / "refs", {"phenomix_results.csv": lambda text: text + more})
+    others = [("CL:9999995", "synthetic cell type E"), ("CL:9999994", "synthetic cell type F")]
+    counts = {"ENSG99999999901": [20, 1, 1, 0, 0]}
+    without = write_slice(tmp_path / "without", counts, cell_types=CELL_TYPES[:3] + others)
+    assert run(tmp_path / "out", atlas=without, refs=bundle) == 0
+    row = rows_of(tmp_path / "out")["FAKE1"]
+    assert (row["value"], row["assessable"]) == (0, True) and row["basis"] == []        # the anatomy route still assessed it
+    record = _record(tmp_path / "out", "FAKE1")
+    assert record["celltype_state"] == "not_assessable: the slice has no unit for the gene among the cell types the most phenotypes are linked to (CL:9999996)"
+    assert all(r["value"] >= 0 for r in rows_of(tmp_path / "out").values())
+    assert [c["id"] for c in json.loads((tmp_path / "out" / "atlas_query.json").read_text())["cell_types"]][0] == "CL:9999996"
+    with_d = write_slice(tmp_path / "with", {"ENSG99999999901": [20, 1, 1, 0, 0, 0]}, cell_types=CELL_TYPES + others)
+    assert run(tmp_path / "out2", atlas=with_d, refs=bundle) == 0
+    record = _record(tmp_path / "out2", "FAKE1")
+    assert record["celltype_state"] == "none: below the detection level in every scored cell type"
+    assert (record["celltype_focus"], record["celltype_support"], record["celltype_n_phenotypes"], record["celltype_n_linked"], record["celltype_n_unlinked"], record["celltype_n_set_aside"]) == (
+        "CL:9999996", "2", "3", "1", "4", "1")
+
+
+def test_the_cell_type_route_answers_every_phenotype_the_table_links_when_it_is_assessable(tmp_path):
+    """SKILL.md, 'Which route answers which phenotype'. The focus is counted over every
+    phenotype the table links, so when the cell-type route is assessable for a gene it has
+    answered all of them, also one whose cell types the slice does not hold. Here a further
+    row links strabismus to cell type D, and the slice has no D: syndactyly (A) and
+    strabismus (D) tie, A is scored. Strabismus is not handed to the fallback for a second
+    reading: its tissue C is set aside there, and the fallback answers for craniosynostosis
+    and brachycephaly, which the table does not link. FAKE5 (30 TPM in C) stays at nothing."""
+    more = "SyntheticAtlasOne,10,HP:0000486,Synthetic_cells_D,x,0.1,0.01,10.5,2e-05,2e-05,0.001,0.1,10.5,0.001,2,1.9\n"
+    bundle = refs_variant(tmp_path / "refs", {"phenomix_results.csv": lambda text: text + more})
+    five = CELL_TYPES[:3] + [("CL:9999995", "synthetic cell type E"), ("CL:9999994", "synthetic cell type F")]
+    manifest = write_slice(tmp_path / "slice", {"ENSG99999999901": [20, 1, 1, 0, 0], "ENSG99999999905": [1, 1, 1, 1, 1]}, cell_types=five, symbols={"ENSG99999999905": "FAKE5"})
+    assert run(tmp_path / "out", atlas=manifest, refs=bundle) == 0
+    record = _record(tmp_path / "out", "FAKE1")
+    assert (record["outcome"], record["celltype_focus"], record["celltype_n_linked"], record["celltype_support"], record["celltype_n_phenotypes"]) == (
+        "celltype_enriched", "CL:9999996;CL:9999999", "1", "1", "2")
+    assert record["celltype_terms"] == "HP:0000486;HP:0001159" and record["anatomy_terms"] == "HP:0000248;HP:0001363"
+    assert record["anatomy_set_aside"] == "Synthetic_Tissue_C"
+    assert brief(tmp_path / "out")["FAKE5"] == (0, None, [], True)
+    # a gene the cell-type route cannot assess (FAKE6 is in no slice) keeps every phenotype on the fallback
+    other = _record(tmp_path / "out", "FAKE6")
+    assert other["celltype_terms"] == "" and other["anatomy_terms"] == "HP:0000248;HP:0000486;HP:0001159;HP:0001363" and other["anatomy_set_aside"] == ""
+
+
+def test_a_share_that_is_no_share_is_refused(tmp_path, capsys):
+    for n, value in enumerate((0, 1.5, float("nan"), "0.3", True)):
+        config = tmp_path / f"config{n}.json"
+        config.write_text(json.dumps({"max_focus_share": value}))
+        assert run(tmp_path / f"out{n}", "--config", str(config)) == 2
+        assert "max_focus_share" in capsys.readouterr().err
+        assert not (tmp_path / f"out{n}" / "evidence.jsonl").exists()
 
 
 # ------------------------------------------------- the example in SKILL.md

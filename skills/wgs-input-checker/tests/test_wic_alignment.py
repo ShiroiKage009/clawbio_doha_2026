@@ -44,6 +44,20 @@ def test_bam_header_round_trip(alignment, tmp_path_factory, refs, sms):
     assert header["read_group_samples"] == sorted(set(sms))
 
 
+def test_sq_m5_and_ur_are_kept_per_contig(alignment, tmp_path):
+    """SAM spec (SAMv1.tex, @SQ): M5 'MD5 checksum of the sequence', UR 'URI of the sequence'. The
+    layout is that of the 1000 Genomes CEU trio CRAMs (@SQ SN LN M5 UR, read 2026-12-14); values
+    synthetic."""
+    m5 = "0123456789abcdef0123456789abcdef"
+    text = (f"@HD\tVN:1.5\n@SQ\tSN:chr1\tLN:100\tM5:{m5}\tUR:/refs/synthetic_full.fa\n@SQ\tSN:chr2\tLN:50\n"
+            "@RG\tID:rg1\tSM:S1\n")
+    path = tmp_path / "x.bam"
+    with gzip.open(path, "wb") as handle:
+        handle.write(_encode_bam_header(text, [("chr1", 100), ("chr2", 50)]))
+    header = alignment.read_header(path)
+    assert header["sq"] == {"chr1": {"M5": m5, "UR": "/refs/synthetic_full.fa"}, "chr2": {}}
+
+
 def test_not_an_alignment_file_is_an_error(alignment, tmp_path):
     path = tmp_path / "x.bam"
     path.write_bytes(b"not a bam at all")
@@ -81,6 +95,19 @@ def test_demo_headers_match_samtools(alignment, demo_dir, name):
     assert header["contigs"] == contigs
     assert header["read_group_samples"] == sms
     assert header["reader"] == "python"
+
+
+def test_cram_header_reads_only_the_head_of_the_file(alignment, demo_dir, monkeypatch):
+    """A whole-genome CRAM is 15 GB or more (1000 Genomes CEU trio, 2026-12-14): the header reader
+    must not read the whole file to take its first 4 MiB, as 0.1.0 did with Path.read_bytes()."""
+    from pathlib import Path
+
+    def refuse(self):
+        raise AssertionError("read the whole file")
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    header = alignment.read_header(demo_dir / "alignment" / "FATHER_sorted_md.cram", use_samtools=False)
+    assert header["read_group_samples"] == ["FATHER"]
 
 
 def test_index_is_found_next_to_the_file(alignment, demo_dir):

@@ -76,8 +76,10 @@ ROWS = [
 def write_single(path: Path, rows: list[str], sample: str = "SRC1", header: list[str] = HEADER) -> Path:
     text = "\n".join(header + ["#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + sample] + rows) + "\n"
     if str(path).endswith(".gz"):
-        with gzip.open(path, "wt", encoding="utf-8") as handle:
-            handle.write(text)
+        # mtime=0: the gzip header would otherwise carry the clock, the source checksum the
+        # background records would differ between two files written in different seconds,
+        # and the byte-identity test below failed when its two builds straddled a second.
+        path.write_bytes(gzip.compress(text.encode("utf-8"), mtime=0))
     else:
         path.write_text(text, encoding="utf-8")
     return path

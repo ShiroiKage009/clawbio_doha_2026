@@ -199,6 +199,236 @@ def test_property_a_unit_set_aside_never_moves_the_result(units, linked, set_asi
     assert result["n_unlinked"] == len([name for name in units if name not in linked and name not in set_aside])
 
 
+# ------------------------------------- many phenotypes: the focus (0.2.0)
+
+FKW = {**KW, "max_focus_share": 0.3}
+NINE = {"a": 40, "b": 100, "c": 10, "d": 1, "e": 1, "f": 1, "g": 1, "h": 1, "i": 1}
+
+
+def focus_outcome(units, links, **kw):
+    return rules.classify_focus(units, links, **{**FKW, **kw})["outcome"]
+
+
+def test_the_focus_is_the_units_most_phenotypes_are_linked_to():
+    """SKILL.md, Algorithm (0.2.0), worked by hand. Three phenotypes: p1 and p2 are linked to
+    a, p3 to b. Two phenotypes point to a and one to b, so the focus is a alone. b is linked
+    to an observed phenotype: it is no background, and it is not scored. The background is c
+    to i (highest 10): 40 >= 4 x 10, enriched through a. The rule of 0.1.1 pooled the links:
+    its best unit was b."""
+    links = {"p1": {"a"}, "p2": {"a"}, "p3": {"b"}}
+    result = rules.classify_focus(NINE, links, **FKW)
+    assert (result["outcome"], result["best"], result["focus"], result["support"], result["n_phenotypes"]) == ("enriched", "a", ["a"], 2, 3)
+    assert (result["n_linked"], result["n_unlinked"], result["n_set_aside"], result["max_unlinked"]) == (1, 7, 1, 10)
+    assert rules.classify(NINE, {"a", "b"}, **KW)["best"] == "b"
+
+
+def test_a_gene_high_only_where_one_phenotype_of_several_points_gets_nothing():
+    """The many-phenotype defect of 0.1.1 (VALIDATION.md of 0.1.1, part E): with the links
+    pooled, a gene specific to any linked unit scored. Same links as above; the gene is high
+    in b only (a holds 1, the detection level; the background's highest is 1). Pooled: 100
+    >= 4 x 1, enriched. Focus a: 1 < 4 x 1 and 1 < 4 x (6 x 1 + 0.5) / 7, nothing."""
+    units = dict(NINE, a=1, c=0.5)
+    links = {"p1": {"a"}, "p2": {"a"}, "p3": {"b"}}
+    assert outcome(units, {"a", "b"}) == "enriched"
+    result = rules.classify_focus(units, links, **FKW)
+    assert result["outcome"] == "none" and result["best"] == "a"
+
+
+def test_phenotypes_that_agree_on_nothing_share_the_focus():
+    """A tie: p1 is linked to a, p2 to b, each unit has one phenotype, so both are the focus,
+    and the rule is that of 0.1.1 on the pooled links: 100 in b against a highest of 10."""
+    result = rules.classify_focus(NINE, {"p1": {"a"}, "p2": {"b"}}, **FKW)
+    assert (result["outcome"], result["best"], result["focus"], result["support"], result["n_set_aside"]) == ("enriched", "b", ["a", "b"], 1, 0)
+    assert result["focus_share"] == pytest.approx(2 / 9)
+
+
+def test_a_focus_of_too_large_a_share_of_the_compared_units_is_not_assessable():
+    """max_focus_share 0.3 (pem_defaults.json): the focus may be at most 0.3 of the units
+    compared, focus and background together. By hand: 3 focus units with 7 others are 3 of
+    10, exactly 0.3: assessable. 3 with 6 others are 3 of 9: not assessable. A unit linked to
+    another phenotype is not compared, so it does not help: 3 focus units, 1 unit of a
+    phenotype in the minority and 6 others are still 3 of 9."""
+    ten = {name: 1.0 for name in "abcdefghij"}
+    tied = {"p1": {"a"}, "p2": {"b"}, "p3": {"c"}}
+    assert focus_outcome(ten, tied) == "none"
+    nine = {name: 1.0 for name in "abcdefghi"}
+    refused = rules.classify_focus(nine, tied, **FKW)
+    assert refused["outcome"] == "not_assessable" and "0.3" in refused["reason"] and refused["focus"] == ["a", "b", "c"]
+    minority = {"p1": {"a", "b", "c"}, "p2": {"a", "b", "c"}, "p3": {"d"}}
+    assert focus_outcome(ten, minority) == "not_assessable"
+    assert focus_outcome(dict(ten, k=1.0), minority) == "none"
+
+
+def test_the_focus_needs_a_background_and_a_measured_link():
+    assert "was measured" in rules.classify_focus({"b": 5, "c": 5, "d": 5, "e": 5}, {"p": {"a"}}, **FKW)["reason"]
+    assert rules.classify_focus(NINE, {}, **FKW)["outcome"] == "not_assessable"
+    assert rules.classify_focus(NINE, {"p": set()}, **FKW)["outcome"] == "not_assessable"
+    few = rules.classify_focus({"a": 50, "b": 1, "c": 1}, {"p": {"a"}}, **{**FKW, "max_focus_share": 1})
+    assert few["outcome"] == "not_assessable" and "outside" in few["reason"]
+
+
+def test_the_focus_is_counted_over_every_linked_unit_measured_or_not():
+    """The focus is where the phenotypes point, not where the slice happens to look. Two
+    phenotypes point to zz, which was not measured, and one to a: the focus is zz, and
+    nothing can be said. Scoring a instead would read the one phenotype in the minority as
+    the case (on the development cases, a slice of 19 cell types held the focus of 31 of 300
+    cases; VALIDATION.md, part E). A tie between a measured unit and one that was not
+    measured is scored in the measured one."""
+    units = dict(NINE, b=1)
+    result = rules.classify_focus(units, {"p1": {"a"}, "p2": {"zz"}, "p3": {"zz"}}, **FKW)
+    assert (result["outcome"], result["focus"], result["support"], result["n_phenotypes"], result["n_linked"], result["best"]) == ("not_assessable", ["zz"], 2, 3, 0, None)
+    assert "most phenotypes" in result["reason"] and "was measured" in result["reason"]
+    assert focus_outcome(units, {"p1": {"a"}}) == "enriched"                      # a alone would have scored
+    tie = rules.classify_focus(units, {"p1": {"a"}, "p2": {"zz"}}, **FKW)
+    assert (tie["outcome"], tie["focus"], tie["best"], tie["n_linked"], tie["n_phenotypes"]) == ("enriched", ["a", "zz"], "a", 1, 2)
+    # a unit that was not measured is no background either, and is not counted as set aside
+    assert (tie["n_unlinked"], tie["n_set_aside"]) == (8, 0)
+
+
+def test_units_set_aside_by_the_caller_are_no_background_of_the_focus():
+    """The anatomy route sets aside the tissues of the phenotypes the cell-type route
+    answered (0.1.1, kept): a = 40 is the focus, d = 30 is set aside; the others hold 2, and
+    40 >= 4 x 2."""
+    units = {"a": 40, "d": 30, "e": 2, "f": 2, "g": 2}
+    assert rules.classify_focus(units, {"p": {"a"}}, **FKW)["outcome"] == "enhanced"
+    result = rules.classify_focus(units, {"p": {"a"}}, set_aside={"d"}, **FKW)
+    assert (result["outcome"], result["n_unlinked"], result["n_set_aside"]) == ("enriched", 3, 1)
+
+
+link_maps = st.dictionaries(st.sampled_from(["p1", "p2", "p3", "p4", "p5", "p6"]), st.sets(unit_names, max_size=4), max_size=6)
+
+
+@given(finite_maps, st.sets(unit_names, min_size=1))
+def test_property_one_phenotype_is_scored_as_in_0_1_1(units, linked):
+    """With one phenotype every unit it is linked to is the focus: the result is the fold
+    rule's on that group, unless the group is too large a share of what is compared."""
+    old = rules.classify(units, linked, **KW)
+    new = rules.classify_focus(units, {"p": linked}, **FKW)
+    n_focus = len(set(units) & linked)
+    if old["outcome"] != "not_assessable" and 10 * n_focus > 3 * (n_focus + old["n_unlinked"]):
+        assert new["outcome"] == "not_assessable"
+    else:
+        assert {key: new[key] for key in old if key != "reason"} == {key: old[key] for key in old if key != "reason"}
+
+
+@given(unit_maps, link_maps)
+@example({"a": float("nan"), "b": 0.0, "c": 0.0, "d": 0.0}, {"p1": {"a"}})
+@example({"a": 50.0, "b": float("nan"), "c": float("nan"), "d": float("nan")}, {"p1": {"a"}})
+def test_property_a_positive_outcome_is_always_through_the_focus_and_within_the_cap(units, links):
+    """However many phenotypes there are: the best unit is one that no other unit, measured
+    or not, has more phenotypes for; the scored units are at most max_focus_share of the
+    units compared, enough units are behind them, and nothing that was not measured is
+    scored or compared with."""
+    result = rules.classify_focus(units, links, **FKW)
+    usable = {k: v for k, v in units.items() if math.isfinite(v) and v >= 0}
+    count = {}
+    for found in links.values():
+        for unit in found:
+            count[unit] = count.get(unit, 0) + 1
+    if result["outcome"] != "not_assessable":
+        assert set(result["focus"]) == {unit for unit, n in count.items() if n == max(count.values())} and result["support"] == max(count.values()) > 0
+        scored = [unit for unit in result["focus"] if unit in usable]
+        assert result["n_linked"] == len(scored) > 0
+        assert 10 * len(scored) <= 3 * (len(scored) + result["n_unlinked"])
+        assert result["n_unlinked"] == len([unit for unit in usable if unit not in count]) >= KW["min_background"]
+        assert result["best"] in scored and result["focus_share"] <= 0.3 + 1e-12
+    if result["outcome"] in ("enriched", "enhanced"):
+        assert usable[result["best"]] >= KW["floor"] and math.isfinite(result["mean_unlinked"])
+    if not any(unit in usable and n == max(count.values()) for unit, n in count.items()):
+        assert result["outcome"] == "not_assessable"
+
+
+@given(st.integers(1, 3), st.integers(0, 3), st.integers(3, 12), st.integers(1, 4), st.floats(min_value=1, max_value=1e4, allow_nan=False))
+def test_property_a_gene_of_one_unit_scores_in_no_more_placements_than_the_focus_has_units(n_focus, n_minor, n_background, support, level):
+    """Why the cap bounds chance, counted and not assumed. A gene expressed in one unit only
+    is placed on every measured unit in turn. It scores exactly when that unit is in the
+    focus: in n_focus placements, whatever the number of phenotypes and of units that fewer
+    phenotypes point to. With the cap, that is at most max_focus_share of the compared units."""
+    focus = [f"f{n}" for n in range(n_focus)]
+    minor = [f"m{n}" for n in range(n_minor)]
+    background = [f"b{n}" for n in range(n_background)]
+    links = {f"p{n}": set(focus) for n in range(support + 1)} | {f"q{n}": {unit} for n, unit in enumerate(minor)}
+    scored = []
+    for high in focus + minor + background:
+        units = {unit: (level if unit == high else 0.0) for unit in focus + minor + background}
+        if rules.classify_focus(units, links, **FKW)["outcome"] in ("enriched", "enhanced"):
+            scored.append(high)
+    allowed = 10 * n_focus <= 3 * (n_focus + n_background)
+    assert scored == (focus if allowed else [])
+    assert 10 * len(scored) <= 3 * (n_focus + n_background)
+
+
+@given(finite_maps, link_maps, st.randoms(use_true_random=False))
+def test_property_the_focus_does_not_depend_on_order_or_on_a_phenotype_named_twice(units, links, rng):
+    result = rules.classify_focus(units, links, **FKW)
+    items, pairs = list(units.items()), list(links.items())
+    rng.shuffle(items)
+    rng.shuffle(pairs)
+    assert rules.classify_focus(dict(items), {name: sorted(found, reverse=True) for name, found in pairs}, **FKW) == result
+    # the same links given twice under other names: every count doubles, nothing else moves
+    doubled = rules.classify_focus(units, {**links, **{f"{name}'": found for name, found in links.items()}}, **FKW)
+    assert {k: v for k, v in doubled.items() if k not in ("support", "n_phenotypes")} == {k: v for k, v in result.items() if k not in ("support", "n_phenotypes")}
+
+
+@given(finite_maps, link_maps, unit_names, st.floats(min_value=0, max_value=1e4, allow_nan=False))
+def test_property_expression_moves_the_focus_result_one_way_only(units, links, unit, more):
+    """More in a focus unit never lowers the outcome, more in a background unit never raises
+    it, and a unit linked only to a phenotype in the minority never moves it at all."""
+    before = rules.classify_focus(units, links, **FKW)
+    if unit not in units or before["outcome"] == "not_assessable":
+        return
+    after = rules.classify_focus(dict(units, **{unit: units[unit] + more}), links, **FKW)
+    if unit in before["focus"]:
+        assert ORDER[after["outcome"]] >= ORDER[before["outcome"]]
+    elif any(unit in found for found in links.values()):
+        assert after == before
+    else:
+        assert ORDER[after["outcome"]] <= ORDER[before["outcome"]]
+
+
+def test_a_further_phenotype_can_move_the_focus_away_from_a_gene():
+    """What 'more phenotypes' does now. A gene enriched through b, the only linked unit;
+    two further phenotypes point to a: the focus moves to a, and the gene gets nothing.
+    It is never negative, and never not assessable for that reason."""
+    assert focus_outcome(dict(NINE, a=1, c=0.5), {"p3": {"b"}}) == "enriched"
+    assert focus_outcome(dict(NINE, a=1, c=0.5), {"p1": {"a"}, "p2": {"a"}, "p3": {"b"}}) == "none"
+
+
+# ------------------------------------------- the cell types a query names
+
+
+def test_query_plan_names_the_focus_and_a_background_that_grows_with_it():
+    """SKILL.md, Algorithm (0.2.0), by hand. The cell types of the table are t1 to t9. p1 and
+    p2 are linked to t3, p3 to t5: the focus is t3. With max_focus_share 0.3 one focus unit
+    needs at least 1 x 0.7 / 0.3 = 2.33, so 3 background units; the floor of the query is 4
+    here, so 4: the first four by identifier that no phenotype is linked to (t5 is linked)."""
+    universe = [f"t{n}" for n in range(1, 10)]
+    plan = rules.query_plan({"p1": {"t3"}, "p2": {"t3"}, "p3": {"t5"}}, universe, max_focus_share=0.3, min_background=4)
+    assert plan == {"focus": ["t3"], "background": ["t1", "t2", "t4", "t6"], "support": 2}
+    # a tie of three: 3 x 0.7 / 0.3 = 7 background units are needed, only six exist: all six are named
+    tied = rules.query_plan({"p1": {"t1"}, "p2": {"t2"}, "p3": {"t3"}}, universe, max_focus_share=0.3, min_background=4)
+    assert tied["focus"] == ["t1", "t2", "t3"] and tied["background"] == ["t4", "t5", "t6", "t7", "t8", "t9"]
+    two = rules.query_plan({"p1": {"t1", "t2"}}, universe, max_focus_share=0.3, min_background=4)
+    assert two["focus"] == ["t1", "t2"] and len(two["background"]) == 5          # 2 x 0.7 / 0.3 = 4.67
+    assert rules.query_plan({"p1": {"zz"}}, universe, max_focus_share=0.3, min_background=4) is None
+    assert rules.query_plan({}, universe, max_focus_share=0.3, min_background=4) is None
+
+
+@given(link_maps.map(lambda links: {name: {f"t{ord(unit) - 96}" for unit in found} for name, found in links.items()}), st.integers(0, 6))
+def test_property_a_slice_of_the_query_is_assessable_whenever_the_table_has_the_cell_types(links, min_background):
+    """A slice that holds exactly the cell types of the query, each measured, is one the
+    focus rule can assess, unless the table has too few cell types left for a background."""
+    universe = [f"t{n}" for n in range(1, 30)]
+    plan = rules.query_plan(links, universe, max_focus_share=0.3, min_background=min_background)
+    if plan is None:
+        assert not any(set(found) & set(universe) for found in links.values())
+        return
+    units = {unit: 1.0 for unit in plan["focus"] + plan["background"]}
+    result = rules.classify_focus(units, links, **FKW)
+    assert result["focus"] == plan["focus"] and result["support"] == plan["support"]
+    assert result["outcome"] == ("not_assessable" if len(plan["background"]) < KW["min_background"] else "none")
+
+
 # ------------------------------------------------------- value, tau, names
 
 VALUES = {"celltype_expression": {"enriched": 1.0, "enhanced": 0.5}, "anatomy_expression": {"enriched": 0.5, "enhanced": 0.25}}

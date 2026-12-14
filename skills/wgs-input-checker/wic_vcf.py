@@ -117,13 +117,56 @@ def contig_lines(meta: list[str]) -> list[tuple[str, int | None]]:
     return out
 
 
+_SEQUENCE = re.compile(r"^[ACGTNacgtn]+$")
+
+
+def needs_realign(ref: str, alt: str) -> bool:
+    """True when ``bcftools norm -f`` would realign or trim this biallelic record: its alleles end
+    in the same base (it can move left, or its right end can be trimmed), or both are longer than
+    one base and start with the same one (its left end can be trimmed). Decided from the alleles
+    alone, on the condition that REF matches the reference, which is not checked here. Known answer
+    and an independent brute-force property in tests/test_wic_vcf.py. SNVs, symbolic alleles,
+    breakends, '*' and '.' are never flagged; case is ignored (VCF 4.3: bases are case insensitive)."""
+    if not (_SEQUENCE.match(ref or "") and _SEQUENCE.match(alt or "")):
+        return False
+    ref, alt = ref.upper(), alt.upper()
+    if ref == alt:
+        return False
+    if ref[-1] == alt[-1]:
+        return True
+    return len(ref) > 1 and len(alt) > 1 and ref[0] == alt[0]
+
+
+def reference_line(meta: list[str]) -> str | None:
+    """The value of the header's ##reference line (VCF 4.3 example: ##reference=file:///...), or None."""
+    for line in meta:
+        if line.startswith("##reference="):
+            value = line.split("=", 1)[1].strip()
+            return value or None
+    return None
+
+
+def contig_md5(meta: list[str]) -> dict[str, str]:
+    """{contig: md5} from the ##contig lines that carry the reserved md5 attribute (VCF 4.3: the
+    MD5 of the sequence as SAM's @SQ M5)."""
+    out = {}
+    for line in meta:
+        if line.startswith("##contig=<"):
+            name = re.search(r"[<,]ID=([^,>]+)", line)
+            md5 = re.search(r"[<,]md5=([0-9A-Fa-f]{32})[,>]", line)
+            if name and md5:
+                out[name[1]] = md5[1].lower()
+    return out
+
+
 def scan_vcf(path: Path, *, caller_field: str | None = None, fields: list[str] | tuple = (), on_record=None) -> dict:
     """One streaming pass over a VCF: its header facts, the number of records, of records with more
-    than one ALT, the values of ``caller_field``, how many records carry each INFO field of
-    ``fields``; ``on_record`` is called with each record."""
+    than one ALT, of biallelic records that bcftools norm would realign or trim (needs_realign), the
+    values of ``caller_field``, how many records carry each INFO field of ``fields``;
+    ``on_record`` is called with each record."""
     meta: list[str] = []
     samples: list[str] = []
-    records = multi = 0
+    records = multi = realign = 0
     callers: set = set()
     carried = {f: 0 for f in fields}
     for kind, item in iter_vcf(path):
@@ -135,6 +178,8 @@ def scan_vcf(path: Path, *, caller_field: str | None = None, fields: list[str] |
         records += 1
         if len(item["alt"]) > 1:
             multi += 1
+        elif item["alt"] and needs_realign(item["ref"], item["alt"][0]):
+            realign += 1
         if caller_field and isinstance(item["info"].get(caller_field), str):
             callers.add(item["info"][caller_field])
         for f in carried:
@@ -144,7 +189,7 @@ def scan_vcf(path: Path, *, caller_field: str | None = None, fields: list[str] |
             on_record(item)
     return {"fileformat": meta[0].split("=", 1)[1], "samples": samples, "contigs": contig_lines(meta),
             "info_ids": header_ids(meta, "INFO"), "format_ids": header_ids(meta, "FORMAT"), "meta": meta,
-            "records": records, "multi_alt_records": multi, "caller_values": sorted(callers), "records_with_field": carried}
+            "records": records, "multi_alt_records": multi, "realign_records": realign, "caller_values": sorted(callers), "records_with_field": carried}
 
 
 def gt_dosage(gt: str) -> int | None:

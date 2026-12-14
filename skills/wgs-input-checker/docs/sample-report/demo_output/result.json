@@ -2,14 +2,14 @@
   "status": "ok",
   "ok": true,
   "skill": "wgs-input-checker",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:b6478c0fc9f1a8b20e8529f78e7a09b181cb2fe78074a8a2ef833cb351805018",
   "datasets": [
     {
       "namespace": "clawbio",
       "name": "skills/wgs-input-checker/demo/democase",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ],
   "summary": {
@@ -374,6 +374,72 @@
         "subject": "democase_sv_ranked_research.vcf.gz",
         "status": "pass",
         "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "4 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "374 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "2 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "reference",
+        "subject": "case",
+        "status": "pass",
+        "detail": "synthetic_reference.fasta, from pipeline params (fasta)"
+      },
+      {
+        "check": "tool versions",
+        "subject": "qc.json",
+        "status": "pass",
+        "detail": "every tool output read has a stated version"
       }
     ],
     "vcfs": [
@@ -389,6 +455,7 @@
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "CSQ",
@@ -426,6 +493,7 @@
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "CSQ",
@@ -463,6 +531,7 @@
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "MEINFO",
           "SVTYPE",
@@ -492,6 +561,7 @@
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "MEINFO",
           "SVTYPE",
@@ -521,6 +591,7 @@
         ],
         "records": 4,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "REF",
@@ -574,6 +645,7 @@
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "GNOMADAF",
@@ -615,6 +687,7 @@
         ],
         "records": 374,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "GNOMADAF",
@@ -656,6 +729,7 @@
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "SVTYPE",
@@ -698,6 +772,7 @@
         ],
         "records": 2,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "SVTYPE",
@@ -816,6 +891,30 @@
           "errors": 2
         }
       }
+    },
+    "reference": {
+      "name": "synthetic_reference.fasta",
+      "sha256": null,
+      "source": "pipeline params (fasta)",
+      "statements": [
+        {
+          "source": "pipeline params (fasta)",
+          "name": "synthetic_reference.fasta"
+        }
+      ]
+    },
+    "tool_versions": {
+      "bgzip": "1.22.1",
+      "expansionhunter": "5.0.0",
+      "gatk4": "4.6.2.0",
+      "mitosalt": "1.1.1",
+      "mosdepth": "0.3.11",
+      "mitodel": "1.0",
+      "samtools": "1.23",
+      "stranger": "0.10.0",
+      "tabix": "1.23",
+      "nf-core/raredisease": "v4.0.0-g4846681",
+      "Nextflow": "26.10.7"
     },
     "settings": {
       "genome_build": "GRCh38",

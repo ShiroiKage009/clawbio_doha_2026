@@ -124,6 +124,8 @@ def check_defaults(cfg: dict) -> None:
             raise MatchError(f"{name} must be above 0")
     if not _number(cfg["anatomy_max_tissue_share"], 0, 1, above=True):
         raise MatchError("anatomy_max_tissue_share must be above 0 and at most 1")
+    if not _number(cfg["max_focus_share"], 0, 1, above=True):
+        raise MatchError("max_focus_share must be above 0 and at most 1: it is the largest share of the compared units a gene may be scored in")
     for name, least in (("min_cells_per_celltype", 1), ("min_background", 1), ("anatomy_max_climb", 0), ("query_background_celltypes", 0)):
         if not isinstance(cfg[name], int) or isinstance(cfg[name], bool) or cfg[name] < least:
             raise MatchError(f"{name} must be a whole number, {least} or more")
@@ -332,8 +334,13 @@ def _reference_source(entry: dict, identifier: str, quote: str, locator: str) ->
 def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict, slices: list[dict], references: References, cfg: dict) -> dict:
     """Both routes for one gene of one case. ``case_links``: term to (state, linked cell
     types); ``case_anatomy``: term to its anatomy link. Returns what the row, the table and
-    the report need; no source is built here."""
-    linked_cells = {cl for _, found in case_links.values() for cl in found}
+    the report need; no source is built here.
+
+    On each route the gene is scored in the focus of the route's phenotypes (the units the
+    most of them are linked to), not in every linked unit: ``pem_rules.classify_focus``."""
+    cell_links = {term: set(found) for term, (_, found) in case_links.items()}
+    linked_cells = {cl for found in cell_links.values() for cl in found}
+    rule = {"fold": cfg["enrichment_fold"], "min_background": cfg["min_background"], "max_focus_share": cfg["max_focus_share"]}
     cell = {"state": "not_assessable", "reason": "", "slice": None, "result": None, "units": {}, "terms": []}
     if not slices:
         cell["reason"] = "no atlas slice was given"
@@ -347,13 +354,18 @@ def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict
                 reasons.append({"not_in_slice": "the gene is not in the slice", "ambiguous_symbol": "the slice has two genes under the gene's symbol"}[measured["status"]])
                 continue
             units = {cl: unit["fraction"] for cl, unit in measured["units"].items()}
-            result = rules.classify(units, linked_cells, fold=cfg["enrichment_fold"], floor=cfg["min_detection_fraction"], min_background=cfg["min_background"])
+            result = rules.classify_focus(units, cell_links, floor=cfg["min_detection_fraction"], **rule)
             if result["outcome"] == "not_assessable":
-                why = sorted({reason for cl, reason in measured["skipped"].items() if cl in linked_cells})
-                reasons.append({"no linked unit was measured": "no linked cell type of the slice is a unit for the gene" + (f" ({'; '.join(why)})" if why else ""),
+                why = sorted({reason for cl, reason in measured["skipped"].items() if cl in result["focus"]})
+                wanted = ", ".join(result["focus"][:3]) + (f" and {len(result['focus']) - 3} more" if len(result["focus"]) > 3 else "")
+                reasons.append({rules.NO_FOCUS_MEASURED: f"the slice has no unit for the gene among the cell types the most phenotypes are linked to ({wanted}"
+                                                         + (f": {'; '.join(why)}" if why else "") + ")",
                                 }.get(result["reason"], _words(result["reason"], "cell type")))
                 continue
-            covered |= {term for term, (_, found) in case_links.items() if set(found) & set(units)}
+            # The focus is counted over every phenotype the table links: where the route is
+            # assessable it has answered them all, also one whose cell types the slice does
+            # not hold. Handing that one to the fallback would read the gene a second time.
+            covered |= {term for term, found in cell_links.items() if found}
             rank = (-rules.value_of(result["outcome"], ROUTES["celltype"], cfg["values"]), entry["sha256"])
             if best_rank is None or rank < best_rank:
                 best_rank = rank
@@ -364,7 +376,8 @@ def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict
     remaining = sorted(set(observed) - set(cell["terms"]))
     tissue = {"state": "not_used", "reason": "every observed phenotype was answered on the cell-type route", "result": None, "row": None, "terms": remaining, "linked": [], "set_aside": []}
     if remaining:
-        linked_tissues = sorted({t for term in remaining for t in case_anatomy[term]["tissues"]})
+        tissue_links = {term: set(case_anatomy[term]["tissues"]) for term in remaining}
+        linked_tissues = sorted({t for found in tissue_links.values() for t in found})
         # Tissues of the phenotypes the cell-type route answered are linked to an observed
         # phenotype: they are no background here, and this route does not answer for them.
         set_aside = sorted({t for term in cell["terms"] for t in case_anatomy[term]["tissues"]} - set(linked_tissues))
@@ -376,9 +389,9 @@ def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict
         elif row is None:
             tissue.update(state="not_assessable", reason=problem)
         else:
-            units = rules.comparison_units({t: row["values"].get(t) for t in references.tissues}, set(linked_tissues), set(set_aside))
-            result = rules.classify(units, set(linked_tissues), fold=cfg["enrichment_fold"], floor=cfg["tissue_expressed_min_tpm"], min_background=cfg["min_background"])
-            reason = {"no linked unit was measured": "the table has no value for the gene in a linked tissue"}.get(result["reason"], _words(result["reason"], "tissue"))
+            units = {t: row["values"].get(t) for t in references.tissues}
+            result = rules.classify_focus(units, tissue_links, floor=cfg["tissue_expressed_min_tpm"], set_aside=set(set_aside), **rule)
+            reason = {rules.NO_FOCUS_MEASURED: "the table has no value for the gene in a tissue the most phenotypes are linked to"}.get(result["reason"], _words(result["reason"], "tissue"))
             tissue.update(state=result["outcome"], reason=reason, result=result, row=row)
     values = {route: rules.value_of(part["state"], ROUTES[route], cfg["values"]) for route, part in (("celltype", cell), ("anatomy", tissue))}
     assessed = [route for route, part in (("celltype", cell), ("anatomy", tissue)) if part["state"] in ("enriched", "enhanced", "none")]
@@ -414,7 +427,7 @@ def _cell_sources(gene, decision, case_links, observed, references, files, retri
                f"at least {cfg_fold:g}-fold the average share ({_percent(result['mean_unlinked'])}) in the {result['n_unlinked']} cell types of the slice that no observed phenotype is linked to, "
                f"though not every one of them (highest {_percent(result['max_unlinked'])})")
     rationale = (f"{gene['symbol']} has counts in {unit['n_detected']} of {unit['n_cells']} cells ({_percent(unit['fraction'])}) of {label} ({best}), a cell type the "
-                 f"HPO-to-cell-type table links to {observed[term]} ({term}): {against}.")
+                 f"HPO-to-cell-type table links to {observed[term]} ({term}): {against}." + _focus_text(result, "cell type"))
     return sources, rationale
 
 
@@ -449,8 +462,20 @@ def _tissue_sources(gene, decision, case_anatomy, observed, references, files, r
                f"at least {fold:g}-fold the average ({result['mean_unlinked']:.3g}) of the {result['n_unlinked']} tissues the ontologies do not link to the phenotypes, "
                f"though not every one of them (highest {result['max_unlinked']:g})")
     rationale = (f"Through the anatomy fallback: {gene['symbol']} has a median of {result['best_value']:g} TPM in {references.tissue_map[best]['label']} ({best}), "
-                 f"a tissue the ontologies link to {observed[term]} ({term}): {against}.")
+                 f"a tissue the ontologies link to {observed[term]} ({term}): {against}." + _focus_text(result, "tissue"))
     return sources, rationale
+
+
+def _focus_text(result: dict, unit: str) -> str:
+    """One sentence on the focus, for a case where more than one phenotype has a linked unit."""
+    if result["n_phenotypes"] < 2:
+        return ""
+    n = result["n_linked"]
+    scored = f"the {unit} that" if n == 1 else f"the {n} {unit}s that"
+    text = f" The gene was scored in {scored} the most observed phenotypes are linked to ({result['support']} of {result['n_phenotypes']} with a linked {unit})"
+    if result["n_set_aside"]:
+        text += f"; {result['n_set_aside']} other {unit}{'' if result['n_set_aside'] == 1 else 's'} linked to an observed phenotype {'was' if result['n_set_aside'] == 1 else 'were'} neither scored nor compared with"
+    return text + "."
 
 
 def _state_text(part: dict) -> str:
@@ -501,7 +526,7 @@ def build_rows(candidates: list[tuple[str, dict]], phenotypes: dict, slices: lis
             basis, outcome = [ROUTES["anatomy"]], f"anatomy_{tissue['state']}"
         elif decision["assessable"]:
             outcome = "assessed_nothing"
-            rationale = (f"Assessed, nothing found: {gene['symbol']} is not enriched in the cell types or tissues linked to the observed phenotypes "
+            rationale = (f"Assessed, nothing found: {gene['symbol']} is not enriched in the cell types or tissues the observed phenotypes point to most "
                          f"(cell-type route {_state_text(cell)}; anatomy route {_state_text(tissue)}).")
         else:
             outcome = "not_assessable"
@@ -539,10 +564,12 @@ def build_rows(candidates: list[tuple[str, dict]], phenotypes: dict, slices: lis
             "tier": row["tier"] or "", "celltype_state": _state_text(cell), "celltype_slice": cell["slice"]["sha256"][:12] if cell.get("slice") else "",
             "celltype_best": best_cell or "", "celltype_best_label": (cell["slice"]["labels"].get(best_cell) or references.cl_names.get(best_cell, "")) if best_cell else "",
             "celltype_fraction": cr.get("best_value"), "celltype_max_unlinked": cr.get("max_unlinked"), "celltype_mean_unlinked": cr.get("mean_unlinked"),
-            "celltype_n_linked": cr.get("n_linked"), "celltype_n_unlinked": cr.get("n_unlinked"),
+            "celltype_n_linked": cr.get("n_linked"), "celltype_n_unlinked": cr.get("n_unlinked"), "celltype_focus": cr.get("focus", []),
+            "celltype_support": cr.get("support"), "celltype_n_phenotypes": cr.get("n_phenotypes"), "celltype_n_set_aside": cr.get("n_set_aside"),
             "celltype_tau": rules.tau([unit["fraction"] for unit in cell.get("units", {}).values()]) if cr else None, "celltype_terms": cell["terms"],
             "anatomy_state": _state_text(tissue), "anatomy_best": tr.get("best") or "", "anatomy_tpm": tr.get("best_value"), "anatomy_max_unlinked": tr.get("max_unlinked"),
             "anatomy_mean_unlinked": tr.get("mean_unlinked"), "anatomy_n_linked": tr.get("n_linked"), "anatomy_n_unlinked": tr.get("n_unlinked"),
+            "anatomy_focus": tr.get("focus", []), "anatomy_support": tr.get("support"), "anatomy_n_phenotypes": tr.get("n_phenotypes"), "anatomy_n_set_aside": tr.get("n_set_aside"),
             "anatomy_set_aside": tissue.get("set_aside", []) if tr else [],
             "anatomy_tau": rules.tau([v for t in references.tissues if (v := tissue["row"]["values"].get(t)) is not None]) if tissue.get("row") else None,
             "anatomy_terms": tissue["terms"] if tissue["state"] != "not_used" else [],
@@ -617,15 +644,23 @@ def blood_rows(candidates: list[tuple[str, dict]], references: References, cfg: 
 
 
 def atlas_query(candidates: list[tuple[str, dict]], link_records: list[dict], references: References, cfg: dict) -> dict | None:
-    """A query in the layout cellxgene-census-fetch reads: the cell types linked to the
-    observed phenotypes, then some the table links to none of them, and the candidates'
-    Ensembl identifiers. None when no cell type is linked."""
-    linked = sorted({cl for record in link_records for cl in record["cell_types"]})
-    if not linked:
+    """A query in the layout cellxgene-census-fetch reads. Per case: the cell types the most
+    observed phenotypes are linked to (the focus a gene is scored in), then cell types the
+    table links to none of the case's phenotypes, as many as keep the focus within
+    ``max_focus_share`` of the cell types compared (``pem_rules.query_plan``). The cell types
+    of every case, the focus ones first, and the candidates' Ensembl identifiers. None when
+    no cell type is linked."""
+    cases: dict[str, dict] = {}
+    for record in link_records:
+        cases.setdefault(record["case_id"], {})[record["hpo_id"]] = record["cell_types"]
+    plans = [plan for _, links in sorted(cases.items())
+             if (plan := rules.query_plan(links, references.cl_names, max_focus_share=cfg["max_focus_share"], min_background=cfg["query_background_celltypes"])) is not None]
+    if not plans:
         return None
-    others = sorted(cl for cl in references.cl_names if cl not in linked)[: cfg["query_background_celltypes"]]
+    focus = sorted({cl for plan in plans for cl in plan["focus"]})
+    others = sorted({cl for plan in plans for cl in plan["background"]} - set(focus))
     genes = sorted({row["ensembl_gene_id"] for _, row in candidates if row.get("ensembl_gene_id")})
-    return {"organism": cfg["query_organism"], "cell_types": [{"id": cl, "label": references.cl_names[cl]} for cl in linked + others], "tissues": [], "genes": genes,
+    return {"organism": cfg["query_organism"], "cell_types": [{"id": cl, "label": references.cl_names[cl]} for cl in focus + others], "tissues": [], "genes": genes,
             "primary_only": True}
 
 
@@ -706,9 +741,10 @@ def match_files(candidates_path: Path, hpo_terms: Path | None, phenopacket: Path
 # ------------------------------------------------------------------ output
 
 MATCH_COLUMNS = ["evidence_id", "case_id", "gene_id", "gene_symbol", "moi", "outcome", "value", "tier", "celltype_state", "celltype_slice", "celltype_best", "celltype_best_label",
-                 "celltype_fraction", "celltype_max_unlinked", "celltype_mean_unlinked", "celltype_n_linked", "celltype_n_unlinked", "celltype_tau", "celltype_terms",
-                 "anatomy_state", "anatomy_best", "anatomy_tpm", "anatomy_max_unlinked", "anatomy_mean_unlinked", "anatomy_n_linked", "anatomy_n_unlinked", "anatomy_set_aside", "anatomy_tau",
-                 "anatomy_terms", "blood_status"]
+                 "celltype_fraction", "celltype_max_unlinked", "celltype_mean_unlinked", "celltype_n_linked", "celltype_n_unlinked", "celltype_focus", "celltype_support", "celltype_n_phenotypes", "celltype_n_set_aside",
+                 "celltype_tau", "celltype_terms",
+                 "anatomy_state", "anatomy_best", "anatomy_tpm", "anatomy_max_unlinked", "anatomy_mean_unlinked", "anatomy_n_linked", "anatomy_n_unlinked", "anatomy_focus", "anatomy_support",
+                 "anatomy_n_phenotypes", "anatomy_n_set_aside", "anatomy_set_aside", "anatomy_tau", "anatomy_terms", "blood_status"]
 LINK_COLUMNS = ["case_id", "hpo_id", "hpo_label", "table_state", "cell_types", "cell_types_in_slices", "anatomy_status", "anatomy_level", "anatomy_via", "tissues"]
 OUTCOMES = ("celltype_enriched", "celltype_enhanced", "anatomy_enriched", "anatomy_enhanced", "assessed_nothing", "not_assessable")
 
@@ -727,6 +763,13 @@ def _write_table(records: list[dict], columns: list[str], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = "\t".join(columns) + "\n" + "".join("\t".join(_cell(record[column]) for column in columns) + "\n" for record in records)
     path.write_bytes(text.encode("utf-8"))
+
+
+# What the level-2 run of this version measured on cases of 5 to 20 phenotypes: typed from
+# level2_summary.json of the held-out run (VALIDATION.md, part E), not computed by a run.
+MANY_PHENOTYPES_MEASURED = ("On held-out annotation cases of 5 to 20 phenotypes (level 2 of version 0.2.0, 2026-12-14) a gene annotated to none of the phenotypes "
+                            "scored above 0 in 5.3% of its assessable rows through the tissues and in 2.0% through the cell types, the disease gene in 19.3% and 11.9% "
+                            "(VALIDATION.md of the skill, part E).")
 
 
 def _link_counts(links: dict, cfg: dict) -> str:
@@ -798,8 +841,12 @@ def _report(result: dict, inputs: dict, cfg: dict, contracts: dict) -> str:
         f"- A phenotype is linked to a cell type by a row of the table with `{cfg['link_q_column']}` below {cfg['link_q_max']:g} and `{cfg['link_estimate_column']}` above "
         f"{cfg['link_estimate_above']:g} (Schilder 2026, FDR < 0.05; a coefficient that is not positive says the phenotype's genes are not more specific to the cell type, and is no link). "
         + _link_counts(references.links, cfg),
-        f"- Enriched: the best linked unit is at least {cfg['enrichment_fold']:g}-fold the highest unlinked unit; enhanced: {cfg['enrichment_fold']:g}-fold their average "
+        f"- Enriched: the best scored unit is at least {cfg['enrichment_fold']:g}-fold the highest unlinked unit; enhanced: {cfg['enrichment_fold']:g}-fold their average "
         "(Human Protein Atlas definitions, applied to the phenotype-linked group; the transfer is a project prior).",
+        "- Scored units: with one phenotype, every unit linked to it. With several, only the units the most observed phenotypes are linked to (every unit of a tie), "
+        "counted over every linked unit, in a slice or not; the other linked units are neither scored nor compared with. The unlinked units are those no observed phenotype "
+        "is linked to. A route is not assessable when none of the units to score was measured (for cell types: fetch the slice of `atlas_query.json`), or when they are more "
+        f"than {cfg['max_focus_share']:g} of the units compared, scored and unlinked together (project prior).",
         f"- Cell-type route: share of cells with a count above zero, among cells whose dataset measured the gene; a cell type needs {cfg['min_cells_per_celltype']} such cells, "
         f"the best linked one a share of at least {cfg['min_detection_fraction']:g}, and at least {cfg['min_background']} unlinked cell types must be measured (project priors).",
         f"- Anatomy route: median TPM per tissue; the best linked tissue needs at least {cfg['tissue_expressed_min_tpm']:g} TPM (HPA detection level), and at least {cfg['min_background']} unlinked tissues. "
@@ -824,9 +871,8 @@ def _report(result: dict, inputs: dict, cfg: dict, contracts: dict) -> str:
         "- For a gene already annotated to the observed phenotypes, this line is not independent of a phenotype-based score of the gene (for example Exomiser's human phenotype score): "
         "the table's links were fitted on HPO's gene annotations weighted by GenCC evidence (Schilder 2026, Methods), so such a gene helped to define the cell types it is then found in. "
         "An integrator has to decide how the two count together; this skill does not know the base.",
-        "- The linked tissues and cell types are the union over every observed phenotype, so the more phenotypes a case has, the more genes get a value above 0 with no tie to the disease. "
-        "On cases of 5 to 20 phenotypes, a gene annotated to none of them got one in about 20% of rows on the anatomy route and in 8 to 10% on the cell-type route "
-        "(with one phenotype: about 9% and 2.5%), and the criterion set for such cases was not met (VALIDATION.md of the skill, part E).",
+        "- With several phenotypes a gene is scored only where the most of them point. A gene that explains a minority of the phenotypes gets nothing from this line, "
+        "and a case whose phenotypes point too widely, or to cell types the slice does not hold, is not assessable. " + MANY_PHENOTYPES_MEASURED,
         "- Cell types are matched by identical Cell Ontology identifier: a slice of a narrower or broader cell type than the table's is not used.",
         f"- The table's cell-type names lose their stage prefix ({', '.join(cfg['celltype_prefixes'])}) before they are mapped, as in the source's own map: a link found in fetal cells is "
         "matched against cells of whatever stage the slice holds.",

@@ -157,3 +157,94 @@ def test_scan_vcf_without_header_line_is_an_error(vcf, tmp_path):
     path.write_text("chr1\t5\t.\tA\tG\t.\t.\t.\n")
     with pytest.raises(ValueError, match="fileformat"):
         vcf.scan_vcf(path)
+
+
+# --------------------------------------------------------------- normalisation of the records
+
+# Known answer: bcftools 1.19 'norm -f ref.fa' (this machine, 2026-12-14) on 591 records over a
+# synthetic 2000-base reference with A runs and CA and GTT repeats; it realigned or trimmed 279
+# ('Lines total/split/joined/realigned/skipped: 591/0/0/279/0'), records joined to their input
+# by ID. Each entry is (REF, ALT) as given and whether bcftools changed the record.
+BCFTOOLS_NORM_1_19 = [
+    ("CTAA", "C", False), ("A", "AACGT", False), ("CAG", "C", False), ("CACA", "C", False), ("A", "AGCAT", False),
+    ("A", "AC", False), ("TAATA", "T", False),
+    ("T", "TTT", True), ("ATA", "A", True), ("AT", "ATCA", True), ("CAAT", "CAA", True), ("TCT", "TT", True),
+    ("TA", "TCCC", True), ("GACG", "GT", True), ("AGGA", "A", True), ("AA", "A", True), ("A", "ATA", True),
+    ("AAGA", "ACT", True), ("A", "AGAA", True), ("GC", "GA", True), ("TCCG", "TGCA", True), ("GATA", "GA", True),
+    ("AC", "AT", True),
+]
+
+
+@pytest.mark.parametrize("ref, alt, changed", BCFTOOLS_NORM_1_19)
+def test_needs_realign_known_answer_bcftools_norm(vcf, ref, alt, changed):
+    """Outside answer: whether bcftools 1.19 norm -f realigned or trimmed the record (see above).
+    With REF matching the reference, the alleles alone say whether it would."""
+    assert vcf.needs_realign(ref, alt) is changed
+
+
+@pytest.mark.parametrize("ref, alt", [("A", "<DEL>"), ("N", "<INS:ME:ALU>"), ("G", "G]17:198982]"), ("A", "*"), ("A", "."),
+                                      ("A", "A[chr2:10["), ("C", "<CNV>"), ("A", "G"), ("A", "A")])
+def test_snvs_symbolic_alleles_and_breakends_are_never_flagged(vcf, ref, alt):
+    assert vcf.needs_realign(ref, alt) is False
+
+
+def test_lower_case_alleles_are_compared_as_upper_case(vcf):
+    """VCF 4.3 (VCFv4.3.tex line 339): REF bases are A, C, G, T, N, case insensitive."""
+    assert vcf.needs_realign("aA", "a") is True
+    assert vcf.needs_realign("ca", "C") is False
+
+
+def _representations(seq: str, hap: str):
+    """Every (pos, ref, alt) with both alleles non-empty that turns ``seq`` into ``hap``."""
+    out = []
+    for pos in range(len(seq)):
+        for r in range(1, len(seq) - pos + 1):
+            prefix, suffix = seq[:pos], seq[pos + r:]
+            if len(prefix) + len(suffix) > len(hap) or not hap.startswith(prefix) or not hap.endswith(suffix):
+                continue
+            alt = hap[len(prefix): len(hap) - len(suffix)]
+            if alt and alt != seq[pos:pos + r]:
+                out.append((pos, seq[pos:pos + r], alt))
+    return out
+
+
+@settings(deadline=None, max_examples=300)
+@given(st.text(alphabet="AAC", min_size=6, max_size=14), st.data())
+def test_property_needs_realign_matches_a_brute_force_normal_form(vcf, core, data):
+    """Independent of the predicate: the normal form of a variant is its shortest representation
+    (REF plus ALT) at the smallest position; a record needs realigning exactly when it is not that
+    form. The reference is framed by G and T so that no shift runs off its ends."""
+    seq = "G" + core + "T"
+    pos = data.draw(st.integers(min_value=1, max_value=len(seq) - 2))
+    r = data.draw(st.integers(min_value=1, max_value=min(4, len(seq) - 1 - pos)))
+    ref = seq[pos:pos + r]
+    alt = data.draw(st.text(alphabet="AC", min_size=1, max_size=4))
+    if alt == ref:
+        return
+    hap = seq[:pos] + alt + seq[pos + r:]
+    best = min(_representations(seq, hap), key=lambda t: (len(t[1]) + len(t[2]), t[0]))
+    assert vcf.needs_realign(ref, alt) is ((pos, ref, alt) != best)
+
+
+def test_scan_vcf_counts_records_that_need_realigning(vcf, tmp_path):
+    path = tmp_path / "n.vcf"
+    path.write_text("##fileformat=VCFv4.2\n##contig=<ID=chr1,length=100>\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS\n"
+                    "chr1\t5\t.\tAA\tA\t.\t.\t.\tGT\t0/1\n"
+                    "chr1\t9\t.\tCA\tC\t.\t.\t.\tGT\t0/1\n"
+                    "chr1\t20\t.\tA\t<DEL>\t.\t.\tSVTYPE=DEL;END=30\tGT\t0/1\n"
+                    "chr1\t40\t.\tA\tAA,AC\t.\t.\t.\tGT\t1/2\n")
+    info = vcf.scan_vcf(path)
+    # AA>A needs realigning; CA>C does not; the symbolic one is not judged; the multi-ALT one is
+    # counted as multi-ALT only.
+    assert (info["records"], info["multi_alt_records"], info["realign_records"]) == (4, 1, 1)
+
+
+def test_vcf_reference_line_and_contig_md5(vcf):
+    """VCF 4.3 example header (VCFv4.3.tex lines 48 and 49) and the contig line's reserved md5
+    attribute (lines 241 to 247: as SAM's @SQ M5)."""
+    meta = ["##fileformat=VCFv4.3", "##reference=file:///seq/references/1000GenomesPilot-NCBI36.fasta",
+            '##contig=<ID=20,length=62435964,assembly=B36,md5=f126cdf8a6e0c7f379d618ff66beb2da,species="Homo sapiens",taxonomy=x>',
+            "##contig=<ID=chr21,length=46709983>"]
+    assert vcf.reference_line(meta) == "file:///seq/references/1000GenomesPilot-NCBI36.fasta"
+    assert vcf.contig_md5(meta) == {"20": "f126cdf8a6e0c7f379d618ff66beb2da"}
+    assert vcf.reference_line(["##fileformat=VCFv4.2"]) is None

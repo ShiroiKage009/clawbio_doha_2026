@@ -57,9 +57,22 @@ def test_cli_registry_points_at_the_script_and_allows_its_flags():
     assert {"--ped", "--snv-vcf", "--sv-vcf", "--mt-vcf", "--me-vcf", "--repeat-vcf", "--alignment", "--tool-output", "--proband",
             "--case-id", "--cut-reference", "--config"} <= spec["allowed_extra_flags"]
     assert "--cut-reference" in spec["allowed_extra_flags_without_values"]
+    # 0.1.1: options for QC files and references given without a pipeline.
+    assert {"--versions", "--reference-name", "--reference-fasta"} <= spec["allowed_extra_flags"]
+    assert {"--versions", "--reference-fasta"} <= spec["extra_path_flags"]
     # No stale registration of the superseded pipeline wrapper.
     assert "raredisease" not in SKILLS
     assert not any("nfcore-raredisease-wrapper" in str(s["script"]) for s in SKILLS.values())
+
+
+def test_registration_timeout_covers_a_whole_genome_trio():
+    """clawbio run's default timeout is 300 s (clawbio/cli.py, --timeout); a skill raises it with
+    'default_timeout_seconds' in its registration. On the 1000 Genomes CEU trio (30x CRAMs, a
+    6,013,535-record VCF) 0.1.0 took 8 min 41 s run directly and timed out under clawbio run
+    (/data/runs/trio-qc/logs/wic.log and state.json, 2026-12-14)."""
+    from clawbio.cli import SKILLS
+
+    assert SKILLS["wgs-check"]["default_timeout_seconds"] >= 4 * 521
 
 
 def test_clawbio_run_demo_works(tmp_path):

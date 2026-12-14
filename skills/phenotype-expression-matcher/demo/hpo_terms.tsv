@@ -5,3 +5,4 @@ CASE001	proband		HP:0001363	Craniosynostosis	observed	craniosynostosis	112	128	b
 CASE001	proband		HP:0000486	Strabismus	observed	Strabismus was noted at 2 years	130	161	b313076486b7719b377277a6f8168757afa8decccc5978f3ae41b8c37c340463	2026-09-01	hpo-extractor	0.3.0		
 CASE001	proband		HP:0001250	Seizure	excluded	no history of seizures	172	194	b313076486b7719b377277a6f8168757afa8decccc5978f3ae41b8c37c340463	2026-09-01	hpo-extractor	0.3.0		
 CASE001	relative	mother	HP:0001250	Seizure	observed	her mother had seizures	200	223	b313076486b7719b377277a6f8168757afa8decccc5978f3ae41b8c37c340463	2026-09-01	hpo-extractor	0.3.0		
+CASE001	proband		HP:0000248	Brachycephaly	observed	brachycephaly	229	242	b313076486b7719b377277a6f8168757afa8decccc5978f3ae41b8c37c340463	2026-09-01	hpo-extractor	0.3.0		

@@ -119,6 +119,57 @@ def test_no_input_at_all_is_a_usage_error(tmp_path):
     assert proc.returncode == 2
 
 
+def _explicit(d, out, *extra):
+    return _run("--ped", d / "pedigree" / "democase.ped", "--snv-vcf", d / "rank_and_filter" / "democase_snv_ranked_research.vcf.gz",
+                "--tool-output", d / "qc_bam" / "PROBAND_mosdepth.mosdepth.summary.txt", *extra, "--output", out)
+
+
+def test_versions_and_reference_options_without_a_pipeline(tmp_path):
+    """0.1.1: the trio run's gaps. Explicit files, no pipeline_info: --versions fills tool_version,
+    --reference-name fills reference.name, and the report and result.json say where each came from."""
+    table = tmp_path / "tool_versions.tsv"
+    table.write_text("tool\tversion\tsource\nmosdepth\t8.8.8\tsynthetic\n")
+    out = tmp_path / "out"
+    proc = _explicit(DEMO_CASE, out, "--versions", table, "--reference-name", "synthetic_full.fa")
+    assert proc.returncode == 0, proc.stderr[-3000:]
+    doc = json.loads((out / "qc.json").read_text())
+    assert next(c for c in doc["checks"] if c["tool"] == "mosdepth")["tool_version"] == "8.8.8"
+    assert json.loads((out / "variant_calls.json").read_text())["reference"] == {"name": "synthetic_full.fa", "sha256": None}
+    result = json.loads((out / "result.json").read_text())
+    assert result["data"]["reference"]["source"] == "--reference-name"
+    assert result["data"]["tool_versions"]["mosdepth"] == "8.8.8"
+    report = (out / "report.md").read_text()
+    assert "synthetic_full.fa" in report and "--reference-name" in report
+    commands = (out / "reproducibility" / "commands.sh").read_text()
+    assert "--versions" in commands and "--reference-name" in commands
+
+
+def test_reference_fasta_option_records_the_file_name_only(tmp_path):
+    fasta = tmp_path / "synthetic.fasta"
+    fasta.write_bytes(b">chr1\nACGT\n")
+    out = tmp_path / "out"
+    proc = _explicit(DEMO_CASE, out, "--reference-fasta", fasta)
+    assert proc.returncode == 0, proc.stderr[-3000:]
+    reference = json.loads((out / "variant_calls.json").read_text())["reference"]
+    assert reference["name"] == "synthetic.fasta" and len(reference["sha256"]) == 64
+    for name in ("result.json", "report.md", "variant_calls.json", "input_checks.tsv"):
+        assert str(tmp_path) not in (out / name).read_text(), name
+
+
+def test_reference_name_and_fasta_together_are_refused(tmp_path):
+    fasta = tmp_path / "synthetic.fasta"
+    fasta.write_bytes(b">chr1\nACGT\n")
+    proc = _explicit(DEMO_CASE, tmp_path / "out", "--reference-fasta", fasta, "--reference-name", "x.fa")
+    assert proc.returncode == 2 and "one of" in proc.stderr
+
+
+@pytest.mark.parametrize("flag, value", [("--reference-name", "/abs/path/ref.fa"), ("--reference-name", " "),
+                                         ("--versions", "missing.tsv"), ("--reference-fasta", "missing.fa")])
+def test_bad_reference_or_versions_values_are_usage_errors(tmp_path, flag, value):
+    proc = _explicit(DEMO_CASE, tmp_path / "out", flag, value)
+    assert proc.returncode == 2, proc.stderr
+
+
 @pytest.mark.demo_snapshot
 def test_demo_output_matches_snapshot(tmp_path):
     from clawbio.common import demo_runner
@@ -187,6 +238,17 @@ required fields	democase_sv_ranked_clinical.vcf.gz	pass	declared: FORMAT GT
 annotation fields	democase_sv_ranked_clinical.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
 required fields	democase_sv_ranked_research.vcf.gz	pass	declared: FORMAT GT
 annotation fields	democase_sv_ranked_research.vcf.gz	pass	every field the nf-core/raredisease 4.0.0 files of this class declare
+normalisation	democase_me_pli_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_me_pli_research.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_mt_ranked_clinical.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_mt_ranked_research.vcf.gz	pass	1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_repeat_expansion_stranger.vcf.gz	pass	4 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_snv_ranked_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_snv_ranked_research.vcf.gz	pass	374 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+normalisation	democase_sv_ranked_clinical.vcf.gz	pass	no record: 'normalised' true holds vacuously
+normalisation	democase_sv_ranked_research.vcf.gz	pass	2 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)
+reference	case	pass	synthetic_reference.fasta, from pipeline params (fasta)
+tool versions	qc.json	pass	every tool output read has a stated version
 """, 'must_review.tsv': """\
 #contract=must-review/0.9
 case_id	sample_id	sample_role	call_type	status	gene_id	gene_symbol	locus	genome_build	contig	start	end	measure	values	value_intervals	locus_coverage	filters	tool_calls	catalogue_normal_max	catalogue_pathologic_min	reference_source	inheritance_mode	disease_label	tool	tool_version	source_file	detail
@@ -327,7 +389,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": "male",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 68 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
     },
@@ -342,7 +404,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": "female",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted female. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 58 het and 45 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 0 non-reference calls on chrY"
     },
@@ -357,7 +419,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": "male",
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "predicted male. Estimate from the VCF genotypes (peddy 0.4.8 sex_check method), not a QC tool output: 0 het and 75 hom-alt calls on chrX outside the PARs over 115 counted sites; male below het_ratio 0.6; 12 non-reference calls on chrY"
     },
@@ -373,7 +435,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": false,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 245, ibs0 20, ibs2 78 (ibs2/n 0.318); predicted parent and child: False (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: False"
     },
@@ -389,7 +451,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": true,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 231, ibs0 0, ibs2 103 (ibs2/n 0.446); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
     },
@@ -405,7 +467,7 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": true,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: n 227, ibs0 0, ibs2 102 (ibs2/n 0.449); predicted parent and child: True (ibs0/n below 0.012, peddy 0.4.8's cutoff, here over the VCF's own sites); the pedigree says parent and child: True"
     },
@@ -422,24 +484,25 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
       "expected": null,
       "region": null,
       "tool": "wgs-input-checker VCF estimate",
-      "tool_version": "0.1.0",
+      "tool_version": "0.1.1",
       "source_file": "democase_snv_ranked_research.vcf.gz",
       "detail": "Estimate from the VCF genotypes, not a QC tool output: 2 Mendelian errors in 247 autosomal SNV sites for child PROBAND, father FATHER, mother MOTHER; passes at or below 0.05 (project prior)"
     }
   ],
   "producer": {
     "skill": "wgs-input-checker",
-    "version": "0.1.0"
+    "version": "0.1.1"
   }
 }
 """, 'report.md': """\
-# WGS input check (wgs-input-checker 0.1.0)
+# WGS input check (wgs-input-checker 0.1.1)
 
 > ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.
 
 - Case: democase; proband: PROBAND; individuals: FATHER, MOTHER, PROBAND
 - Mode: demo; options: --demo
 - Input checks: **pass**
+- Reference: synthetic_reference.fasta (source: pipeline params (fasta); sha256 not computed)
 - QC overall status (qc/0.9): **pass**
 - Must-review rows: 24
 
@@ -505,22 +568,35 @@ democase	PROBAND	proband	mitochondrial_deletion	nothing_reported				GRCh38						
 | annotation fields | democase_sv_ranked_clinical.vcf.gz | pass | every field the nf-core/raredisease 4.0.0 files of this class declare |
 | required fields | democase_sv_ranked_research.vcf.gz | pass | declared: FORMAT GT |
 | annotation fields | democase_sv_ranked_research.vcf.gz | pass | every field the nf-core/raredisease 4.0.0 files of this class declare |
+| normalisation | democase_me_pli_clinical.vcf.gz | pass | no record: 'normalised' true holds vacuously |
+| normalisation | democase_me_pli_research.vcf.gz | pass | 1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| normalisation | democase_mt_ranked_clinical.vcf.gz | pass | 1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| normalisation | democase_mt_ranked_research.vcf.gz | pass | 1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| normalisation | democase_repeat_expansion_stranger.vcf.gz | pass | 4 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| normalisation | democase_snv_ranked_clinical.vcf.gz | pass | no record: 'normalised' true holds vacuously |
+| normalisation | democase_snv_ranked_research.vcf.gz | pass | 374 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| normalisation | democase_sv_ranked_clinical.vcf.gz | pass | no record: 'normalised' true holds vacuously |
+| normalisation | democase_sv_ranked_research.vcf.gz | pass | 2 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked) |
+| reference | case | pass | synthetic_reference.fasta, from pipeline params (fasta) |
+| tool versions | qc.json | pass | every tool output read has a stated version |
 
 ## Annotation fields per VCF
 
 Declared in each header; the count is of records that carry the field.
 
-| File | Class | Records | Multi-ALT | INFO fields declared | Records carrying expected INFO fields |
-|---|---|---|---|---|---|
-| democase_mt_ranked_clinical.vcf.gz | mitochondrial/clinical | 1 | 0 | FOUND_IN, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 1, RankScore 1, RankScoreMinMax 1, RankResult 0, GeneticModels 0, FOUND_IN 1, most_severe_pli 0 |
-| democase_mt_ranked_research.vcf.gz | mitochondrial/research | 1 | 0 | FOUND_IN, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 1, RankScore 1, RankScoreMinMax 1, RankResult 0, GeneticModels 0, FOUND_IN 1, most_severe_pli 0 |
-| democase_me_pli_clinical.vcf.gz | mobile_element/clinical | 0 | 0 | MEINFO, SVTYPE, CSQ, most_severe_pli | SVTYPE 0, MEINFO 0, CSQ 0, most_severe_pli 0 |
-| democase_me_pli_research.vcf.gz | mobile_element/research | 1 | 0 | MEINFO, SVTYPE, CSQ, most_severe_pli | SVTYPE 1, MEINFO 1, CSQ 1, most_severe_pli 0 |
-| democase_repeat_expansion_stranger.vcf.gz | repeat_expansion/None | 4 | 0 | END, REF, REPID, RL, RU, SVTYPE, VARID, STR_STATUS, STR_NORMAL_MAX, STR_PATHOLOGIC_MIN, SourceDisplay, Source, SourceId, InheritanceMode, HGNCId, RankScore, Disease | END 4, REPID 4, RU 4, STR_STATUS 3, STR_NORMAL_MAX 3, STR_PATHOLOGIC_MIN 3, HGNCId 3, InheritanceMode 3, Disease 3, Source 3, SourceId 3, SourceDisplay 3 |
-| democase_snv_ranked_clinical.vcf.gz | snv_indel/clinical | 0 | 0 | FOUND_IN, GNOMADAF, GNOMADAF_grpmax, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 0, RankScore 0, RankScoreMinMax 0, RankResult 0, GeneticModels 0, FOUND_IN 0, GNOMADAF 0, GNOMADAF_grpmax 0, most_severe_pli 0 |
-| democase_snv_ranked_research.vcf.gz | snv_indel/research | 374 | 0 | FOUND_IN, GNOMADAF, GNOMADAF_grpmax, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 10, RankScore 10, RankScoreMinMax 10, RankResult 10, GeneticModels 10, FOUND_IN 374, GNOMADAF 374, GNOMADAF_grpmax 374, most_severe_pli 10 |
-| democase_sv_ranked_clinical.vcf.gz | sv_cnv/clinical | 0 | 0 | END, SVTYPE, SVLEN, HF, svdb_origin, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | END 0, SVTYPE 0, SVLEN 0, CSQ 0, RankScore 0, RankScoreMinMax 0, RankResult 0, GeneticModels 0, most_severe_pli 0, svdb_origin 0 |
-| democase_sv_ranked_research.vcf.gz | sv_cnv/research | 2 | 0 | END, SVTYPE, SVLEN, HF, svdb_origin, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | END 2, SVTYPE 2, SVLEN 2, CSQ 1, RankScore 2, RankScoreMinMax 2, RankResult 0, GeneticModels 0, most_severe_pli 0, svdb_origin 2 |
+Normalised: one ALT per record and no record that bcftools norm would realign or trim, judged from the alleles (REF is not compared with the reference).
+
+| File | Class | Records | Multi-ALT | To realign or trim | INFO fields declared | Records carrying expected INFO fields |
+|---|---|---|---|---|---|---|
+| democase_mt_ranked_clinical.vcf.gz | mitochondrial/clinical | 1 | 0 | 0 | FOUND_IN, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 1, RankScore 1, RankScoreMinMax 1, RankResult 0, GeneticModels 0, FOUND_IN 1, most_severe_pli 0 |
+| democase_mt_ranked_research.vcf.gz | mitochondrial/research | 1 | 0 | 0 | FOUND_IN, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 1, RankScore 1, RankScoreMinMax 1, RankResult 0, GeneticModels 0, FOUND_IN 1, most_severe_pli 0 |
+| democase_me_pli_clinical.vcf.gz | mobile_element/clinical | 0 | 0 | 0 | MEINFO, SVTYPE, CSQ, most_severe_pli | SVTYPE 0, MEINFO 0, CSQ 0, most_severe_pli 0 |
+| democase_me_pli_research.vcf.gz | mobile_element/research | 1 | 0 | 0 | MEINFO, SVTYPE, CSQ, most_severe_pli | SVTYPE 1, MEINFO 1, CSQ 1, most_severe_pli 0 |
+| democase_repeat_expansion_stranger.vcf.gz | repeat_expansion/None | 4 | 0 | 0 | END, REF, REPID, RL, RU, SVTYPE, VARID, STR_STATUS, STR_NORMAL_MAX, STR_PATHOLOGIC_MIN, SourceDisplay, Source, SourceId, InheritanceMode, HGNCId, RankScore, Disease | END 4, REPID 4, RU 4, STR_STATUS 3, STR_NORMAL_MAX 3, STR_PATHOLOGIC_MIN 3, HGNCId 3, InheritanceMode 3, Disease 3, Source 3, SourceId 3, SourceDisplay 3 |
+| democase_snv_ranked_clinical.vcf.gz | snv_indel/clinical | 0 | 0 | 0 | FOUND_IN, GNOMADAF, GNOMADAF_grpmax, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 0, RankScore 0, RankScoreMinMax 0, RankResult 0, GeneticModels 0, FOUND_IN 0, GNOMADAF 0, GNOMADAF_grpmax 0, most_severe_pli 0 |
+| democase_snv_ranked_research.vcf.gz | snv_indel/research | 374 | 0 | 0 | FOUND_IN, GNOMADAF, GNOMADAF_grpmax, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | CSQ 10, RankScore 10, RankScoreMinMax 10, RankResult 10, GeneticModels 10, FOUND_IN 374, GNOMADAF 374, GNOMADAF_grpmax 374, most_severe_pli 10 |
+| democase_sv_ranked_clinical.vcf.gz | sv_cnv/clinical | 0 | 0 | 0 | END, SVTYPE, SVLEN, HF, svdb_origin, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | END 0, SVTYPE 0, SVLEN 0, CSQ 0, RankScore 0, RankScoreMinMax 0, RankResult 0, GeneticModels 0, most_severe_pli 0, svdb_origin 0 |
+| democase_sv_ranked_research.vcf.gz | sv_cnv/research | 2 | 0 | 0 | END, SVTYPE, SVLEN, HF, svdb_origin, CSQ, most_severe_pli, GeneticModels, RankScore, RankScoreMinMax, RankResult | END 2, SVTYPE 2, SVLEN 2, CSQ 1, RankScore 2, RankScoreMinMax 2, RankResult 0, GeneticModels 0, most_severe_pli 0, svdb_origin 2 |
 
 ## BAM/CRAM headers
 
@@ -570,14 +646,14 @@ Variant classes not given: none.
   "status": "ok",
   "ok": true,
   "skill": "wgs-input-checker",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:b6478c0fc9f1a8b20e8529f78e7a09b181cb2fe78074a8a2ef833cb351805018",
   "datasets": [
     {
       "namespace": "clawbio",
       "name": "skills/wgs-input-checker/demo/democase",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ],
   "summary": {
@@ -942,6 +1018,72 @@ Variant classes not given: none.
         "subject": "democase_sv_ranked_research.vcf.gz",
         "status": "pass",
         "detail": "every field the nf-core/raredisease 4.0.0 files of this class declare"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_me_pli_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_me_pli_research.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_mt_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_mt_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "1 record: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_repeat_expansion_stranger.vcf.gz",
+        "status": "pass",
+        "detail": "4 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_snv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_snv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "374 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_sv_ranked_clinical.vcf.gz",
+        "status": "pass",
+        "detail": "no record: 'normalised' true holds vacuously"
+      },
+      {
+        "check": "normalisation",
+        "subject": "democase_sv_ranked_research.vcf.gz",
+        "status": "pass",
+        "detail": "2 records: one ALT each, none to realign or trim (checked over every record from the alleles, as bcftools norm -f would judge them; that REF matches the reference is not checked)"
+      },
+      {
+        "check": "reference",
+        "subject": "case",
+        "status": "pass",
+        "detail": "synthetic_reference.fasta, from pipeline params (fasta)"
+      },
+      {
+        "check": "tool versions",
+        "subject": "qc.json",
+        "status": "pass",
+        "detail": "every tool output read has a stated version"
       }
     ],
     "vcfs": [
@@ -957,6 +1099,7 @@ Variant classes not given: none.
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "CSQ",
@@ -994,6 +1137,7 @@ Variant classes not given: none.
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "CSQ",
@@ -1031,6 +1175,7 @@ Variant classes not given: none.
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "MEINFO",
           "SVTYPE",
@@ -1060,6 +1205,7 @@ Variant classes not given: none.
         ],
         "records": 1,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "MEINFO",
           "SVTYPE",
@@ -1089,6 +1235,7 @@ Variant classes not given: none.
         ],
         "records": 4,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "REF",
@@ -1142,6 +1289,7 @@ Variant classes not given: none.
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "GNOMADAF",
@@ -1183,6 +1331,7 @@ Variant classes not given: none.
         ],
         "records": 374,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "FOUND_IN",
           "GNOMADAF",
@@ -1224,6 +1373,7 @@ Variant classes not given: none.
         ],
         "records": 0,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "SVTYPE",
@@ -1266,6 +1416,7 @@ Variant classes not given: none.
         ],
         "records": 2,
         "multi_alt_records": 0,
+        "realign_records": 0,
         "info_ids": [
           "END",
           "SVTYPE",
@@ -1384,6 +1535,30 @@ Variant classes not given: none.
           "errors": 2
         }
       }
+    },
+    "reference": {
+      "name": "synthetic_reference.fasta",
+      "sha256": null,
+      "source": "pipeline params (fasta)",
+      "statements": [
+        {
+          "source": "pipeline params (fasta)",
+          "name": "synthetic_reference.fasta"
+        }
+      ]
+    },
+    "tool_versions": {
+      "bgzip": "1.22.1",
+      "expansionhunter": "5.0.0",
+      "gatk4": "4.6.2.0",
+      "mitosalt": "1.1.1",
+      "mosdepth": "0.3.11",
+      "mitodel": "1.0",
+      "samtools": "1.23",
+      "stranger": "0.10.0",
+      "tabix": "1.23",
+      "nf-core/raredisease": "v4.0.0-g4846681",
+      "Nextflow": "26.10.7"
     },
     "settings": {
       "genome_build": "GRCh38",
@@ -1889,7 +2064,7 @@ Variant classes not given: none.
   ],
   "producer": {
     "skill": "wgs-input-checker",
-    "version": "0.1.0"
+    "version": "0.1.1"
   }
 }
 """})
