@@ -16,6 +16,7 @@ import html
 import json
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -472,33 +473,123 @@ def coding_spellings(hgvs_c: str | None) -> list[str]:
     return []
 
 
-def mentions_coding(text: str, coding_names: list[str]) -> bool:
-    """True when the text holds the coding change itself. ``coding_names`` come from
-    ``coding_spellings``. The bare form counts after ``c.`` or ``C.`` or standing alone,
-    never after another reference prefix (``g.884G>C`` is a genomic name), inside a longer
-    number, or for another base. Spaces around ``>`` are ignored, as in ``mentions``."""
-    if not isinstance(text, str):
-        return False
-    text = re.sub(r" *> *", ">", text)
+# Where a coding change ends and a longer name begins. From the HGVS Nomenclature,
+# https://hgvs-nomenclature.org/stable/ (its page versions/ says "Version 21.1 is current"),
+# read 2026-12-14:
+# - recommendations/general/, "Characters used": "`+` (plus) is used in nucleotide
+#   numbering; `c.123+45A>G`", "`-` (hyphen-minus) is used in nucleotide numbering", "`*`
+#   (asterisk) is used in nucleotide numbering", "`_` (underscore) is used to indicate a
+#   range; `g.12345_12678del`", "`[ ]` (square brackets) are used for alleles". The same
+#   page: "a letter prefix is mandatory to indicate the type of reference sequence used",
+#   c for a coding DNA reference sequence, g, m, n, o, p and r for the other types.
+# - background/numbering/: nucleotides upstream of the start codon are 'c.-1, c.-2', those
+#   downstream of the stop codon 'c.*1, c.*2', those of an intron 'c.87+1' and 'c.88-1',
+#   and of an intron in a UTR 'c.-85+1', 'c.*37+1'.
+# - recommendations/DNA/: a substitution is position, reference, ">", alternative
+#   (substitution/); a deletion or duplication is a position or a range and "del" or "dup"
+#   (deletion/, duplication/); "delins" and "ins" are followed by a sequence (delins/,
+#   insertion/), which may carry a repeat count in square brackets ('insN[12]', 'A[26]');
+#   alleles are written 'c.[2376G>C;3103del]', 'c.[2376G>C];[3103del]' (alleles/).
+# So the number that opens a coding change is part of a longer position when a digit or one
+# of HGVS_POSITION_MARKS stands before it, and the edit that closes it is part of a longer
+# allele when a letter or digit follows, or a repeat count follows an inserted sequence.
+HGVS_POSITION_MARKS = "+-*_"
+HGVS_CODING_TYPE = "c"   # of c, g, m, n, o, p, r: the only type that numbers a coding sequence
+
+
+def _is_position_mark(char: str) -> bool:
+    """One of HGVS_POSITION_MARKS, or a character a printed text may set for the hyphen-
+    minus: any dash (Unicode general category Pd) and U+2212 MINUS SIGN, as Python's
+    unicodedata gives them. Not HGVS, which writes the hyphen-minus only; a project prior."""
+    return char in HGVS_POSITION_MARKS or unicodedata.category(char) == "Pd" or unicodedata.name(char, "") == "MINUS SIGN"
+
+
+def _coding_occurrences(text: str, coding_names: list[str]) -> list[tuple[int, int, bool]]:
+    """Every place where the characters of a coding change stand in the text, as (start,
+    end, whole): ``whole`` says that they are the name itself there and not part of a
+    longer position, a longer allele or a name on another reference sequence type (the
+    rules above). Places are those of the change without its ``c.``, in the text as given;
+    spaces around ``>`` are ignored, as in ``mentions``."""
+    found: dict[tuple[int, int], bool] = {}
     for name in coding_names:
         body = name[2:] if name.startswith("c.") else name
-        for match in re.finditer(re.escape(body), text):
-            start, end = match.start(), match.end()
-            after = text[end] if end < len(text) else " "
-            if after.isalnum():
-                continue
-            before = text[start - 1] if start else " "
-            if before == ".":
-                prefix = text[start - 2] if start >= 2 else " "
-                earlier = text[start - 3] if start >= 3 else " "
-                if prefix in "cC" and not earlier.isalnum():
-                    return True
-                if not prefix.isalnum():
-                    return True  # the end of a sentence before a bare name
-                continue
-            if not before.isalnum():
-                return True
-    return False
+        if not body:
+            continue
+        pattern = " *> *".join(re.escape(part) for part in body.split(">"))
+        for match in re.finditer(f"(?=({pattern}))", text):
+            start, end = match.span(1)
+            found[(start, end)] = found.get((start, end), False) or _is_whole_name(text, start, end, body)
+    return sorted((start, end, whole) for (start, end), whole in found.items())
+
+
+def _is_whole_name(text: str, start: int, end: int, body: str) -> bool:
+    after = text[end] if end < len(text) else " "
+    if after.isalnum():
+        return False  # more of the allele (c.100delinsAT, c.100delA), or another base or word
+    if after == "[" and "ins" in body:
+        return False  # a repeat count after an inserted sequence
+    if start and text[start - 1] == "[":
+        start -= 1    # the first allele of an allele bracket stands for what is written before the bracket
+    before = text[start - 1] if start else " "
+    if before.isalnum() or _is_position_mark(before):
+        return False  # a longer number, or the offset, the UTR position or the range end of another position
+    if before == ".":
+        prefix = text[start - 2] if start >= 2 else " "
+        earlier = text[start - 3] if start >= 3 else " "
+        if prefix.casefold() == HGVS_CODING_TYPE:
+            return not earlier.isalnum()
+        return not prefix.isalnum()  # the end of a sentence before a bare name; g., n. and the others are other reference types
+    return True
+
+
+def coding_change_spans(text: str, coding_names: list[str]) -> list[tuple[int, int]]:
+    """Where the text holds the coding change itself, as (start, end) of the change without
+    its ``c.``. ``coding_names`` come from ``coding_spellings``. The bare form counts after
+    ``c.`` or ``C.`` or standing alone, never after another reference prefix (``g.884G>C``
+    is a genomic name), never as part of a longer position (``c.1884G>C``, ``c.-884G>C``,
+    ``c.*884G>C``, ``c.12+884G>C``, ``c.12-884G>C``, the end of a range) or of a longer
+    allele (``c.884delinsAT`` for ``c.884del``), and never for another base."""
+    if not isinstance(text, str):
+        return []
+    return [(start, end) for start, end, whole in _coding_occurrences(text, coding_names) if whole]
+
+
+def mentions_coding(text: str, coding_names: list[str]) -> bool:
+    """True when the text holds the coding change itself (``coding_change_spans``)."""
+    return bool(coding_change_spans(text, coding_names))
+
+
+def _name_around(text: str, start: int, end: int, reach: int = 30) -> str:
+    """The name a place of ``_coding_occurrences`` is part of, for a reason a person reads:
+    the characters around it up to the next white space, without closing punctuation."""
+    left = start
+    while left and not text[left - 1].isspace() and start - left < reach:
+        left -= 1
+    right = end
+    while right < len(text) and not text[right].isspace() and right - end < reach:
+        right += 1
+    return text[left:right].lstrip("(").rstrip(".,;:)")
+
+
+def quote_holds_coding_change(quote: str, passage: str, coding_names: list[str]) -> tuple[bool, list[str]]:
+    """Whether a quote holds the coding change where it stands in its passage: at one of
+    the places where the passage holds the quote, the passage writes the change whole
+    (``coding_change_spans``) inside the quote. The quote alone cannot show that: cut two
+    characters into ``c.2100A>G`` it reads ``100A>G``. With False, the second value lists
+    the longer names of the passage that the quote holds the characters of the change in
+    (empty when the quote does not hold them at all, or is not in the passage)."""
+    if not (isinstance(quote, str) and isinstance(passage, str) and quote):
+        return False, []
+    found = _coding_occurrences(passage, coding_names)
+    longer: set[str] = set()
+    at = passage.find(quote)
+    while at != -1:
+        inside = [(start, end, whole) for start, end, whole in found if at <= start and end <= at + len(quote)]
+        if any(whole for _, _, whole in inside):
+            return True, []
+        longer.update(_name_around(passage, start, end) for start, end, _ in inside)
+        at = passage.find(quote, at + 1)
+    return False, sorted(longer)
 
 
 _TITLE_PROTEIN = re.compile(r"\((p\.[A-Za-z0-9*?=_]+)\)\s*$")

@@ -10,11 +10,12 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -443,25 +444,44 @@ def test_property_output_does_not_depend_on_input_order(claims, seed):
     assert grade(other, doc)["rows"] == expected["rows"]
 
 
+# PLAN.md 7.1, tier table, column Odds, typed from the plan (supporting 2.08, moderate 4.33,
+# strong 18.7, very strong 350), and its formula "D_modality = sum over its lines of ln(tier
+# odds) x value": what a row adds is its value times the logarithm of the odds of its tier.
+PLAN_ODDS = {"supporting": 2.08, "moderate": 4.33, "strong": 18.7, "very_strong": 350}
+
+
+def adds(row: dict) -> float:
+    return math.log(PLAN_ODDS[row["tier"]]) * abs(row["value"]) if row["tier"] else 0.0
+
+
 def _best(result) -> dict:
     best = {}
     for row in result["rows"]:
         key = (row["gene_id"], row["line"], row["value"] < 0)
-        best[key] = max(best.get(key, 0.0), RANK[row["tier"]] * abs(row["value"]))
+        best[key] = max(best.get(key, 0.0), adds(row))
     return best
 
 
+SUPPORTING_IN_FULL = claim("c0", "same_variant", ["published_patient_same_variant"], P_PATIENT, tier="supporting", item="family A", share=1.0)
+MODERATE_IN_PART = claim("c0", "same_variant", ["published_patient_same_variant"], P_PATIENT, tier="moderate", item="family A", share=0.25)
+
+
 @given(claims=_random_claims(), more=_random_claims())
+@example(claims=[SUPPORTING_IN_FULL], more=[MODERATE_IN_PART])  # gate 1 of 0.2.2, 2026-12-14: the row fell from supporting at 1.0 to moderate at 0.25 (0.2.1 does the same)
+@example(claims=[MODERATE_IN_PART], more=[SUPPORTING_IN_FULL])
 @settings(deadline=None, max_examples=150)
 def test_property_more_evidence_never_lowers_a_row(claims, more):
-    """Adding claims never lowers the best row of a line in either direction, and a claim
-    with one more matched feature or a higher proposed tier never grades lower."""
+    """PLAN.md 7.4, required tests: 'monotonicity (more supporting evidence never lowers a
+    score)'. Adding claims never lowers the best row of a line, in either direction, by the
+    plan's own measure (PLAN.md 7.1: ln(tier odds) x value); and a claim with one more
+    matched feature or a higher proposed tier never grades lower."""
+    claims, more = copy.deepcopy(claims), copy.deepcopy(more)
     for i, c in enumerate(more):
         c["claim_id"] = f"m{i}"
     before = _best(grade(make_bundle(), claims_doc(claims)))
     after = _best(grade(make_bundle(), claims_doc(claims + more)))
     for key, weight in before.items():
-        assert after.get(key, 0.0) >= weight
+        assert after.get(key, 0.0) >= weight - 1e-9, key
     stronger = copy.deepcopy(claims)
     for c in stronger:
         c["matched_hpo_ids"] = sorted(set(c["matched_hpo_ids"]) | {"HP:0001159", "HP:0001363"})
@@ -470,6 +490,50 @@ def test_property_more_evidence_never_lowers_a_row(claims, more):
     raised = _best(grade(make_bundle(), claims_doc(stronger)))
     for key, weight in before.items():
         assert raised.get(key, 0.0) >= weight
+
+
+@pytest.mark.parametrize("first,second,tier,value", [
+    # by the ln(odds) column: supporting in full adds 0.732 x 1.0 = 0.732; moderate at a quarter adds 1.464 x 0.25 = 0.366
+    (("supporting", 1.0), ("moderate", 0.25), "supporting", 1.0),
+    # moderate at 0.9 adds 1.464 x 0.9 = 1.318, supporting in full 0.732
+    (("moderate", 0.9), ("supporting", 1.0), "moderate", 0.9),
+    # the same tier: the larger share
+    (("moderate", 0.25), ("moderate", 0.5), "moderate", 0.5),
+    # supporting at 0.6 adds 0.732 x 0.6 = 0.439, moderate at a quarter 0.366
+    (("supporting", 0.6), ("moderate", 0.25), "supporting", 0.6),
+])
+def test_of_several_claims_about_one_item_the_one_that_adds_most_gives_the_row(first, second, tier, value):
+    """Known answers worked by hand from PLAN.md 7.1 (tier table: ln(odds) 0.732 supporting,
+    1.464 moderate; 'D_modality = sum over its lines of ln(tier odds) x value'), none of
+    them near a tie. SKILL.md,
+    Methodology, 'Items': claims of one item are one row and 'the best graded gives tier and
+    value'. The best graded is the claim whose row would add most; until 0.2.1 it was the
+    one of the highest tier, so that a moderate claim at a quarter replaced a supporting
+    claim in full and the row added half of what it had (gate 1, 2026-12-14). The row
+    carries the sources of both claims, whichever comes first."""
+    a = claim("c1", "same_variant", ["published_patient_same_variant"], P_PATIENT, tier=first[0], share=first[1], item="family A")
+    b = claim("c2", "same_variant", ["published_patient_same_variant"], P_PATIENT, tier=second[0], share=second[1], item="Family  a", doc="pmid:999999902")
+    for claims in ([a, b], [b, a]):
+        result = grade(make_bundle(), claims_doc(claims))
+        (row,) = rows_of(result, "same_variant", counted=True)
+        assert (row["tier"], row["value"]) == (tier, value)
+        assert sorted(s["id"] for s in row["sources"]) == ["999999901", "999999902"]
+        assert sorted(d["outcome"] for d in result["decisions"]) == ["counted", "duplicate"]
+
+
+@given(grades=st.lists(st.tuples(st.sampled_from(["supporting", "moderate", "strong", "very_strong"]), st.sampled_from([0.1, 0.25, 0.5, 0.75, 1.0])), min_size=1, max_size=4), rng=st.randoms())
+@settings(deadline=None, max_examples=60)
+def test_property_the_row_of_an_item_adds_what_its_best_claim_adds(grades, rng):
+    """One item, several claims with any proposed tiers and shares: the one row adds exactly
+    what the best of them adds alone (PLAN.md 7.1 measure), in any order of the claims. So a
+    further claim about an item can raise its row and can never lower it."""
+    claims = [claim(f"c{i}", "same_variant", ["published_patient_same_variant"], P_PATIENT, tier=tier, share=share, item="family A") for i, (tier, share) in enumerate(grades)]
+    alone = [adds(rows_of(grade(make_bundle(), claims_doc([c])), "same_variant", counted=True)[0]) for c in claims]
+    (row,) = rows_of(grade(make_bundle(), claims_doc(claims)), "same_variant", counted=True)
+    assert adds(row) == pytest.approx(max(alone))
+    rng.shuffle(claims)
+    (again,) = rows_of(grade(make_bundle(), claims_doc(claims)), "same_variant", counted=True)
+    assert (again["tier"], again["value"]) == (row["tier"], row["value"])
 
 
 # ------------------------------------------------------------ refused claims
@@ -715,6 +779,178 @@ def test_a_variant_without_a_coding_name_cannot_pass_line_1():
     result = grade(make_bundle(coding=False), claims_doc([claim("c1", "same_variant", ["published_patient_same_variant"], P_PATIENT)]))
     assert not rows_of(result, "same_variant", counted=True)
     assert "coding" in " ".join(result["decisions"][0]["reasons"])
+
+
+# ------------------- a quote cut out of a longer name (version 0.2.2, VALIDATION.md question 5)
+
+FOURTH = "pmid:999999904"
+P_LONGER = "The proband carried the heterozygous c.2100A>G variant in FAKE1 and had syndactyly and craniosynostosis."
+P_WHOLE = "Her cousin carried the c.100A>G variant in FAKE1 and had syndactyly of both hands."
+CUT = "100A>G variant in FAKE1 and had syndactyly"
+P_LONGER_SYMBOL = "A c.100A>G variant of FAKE12 was found in a boy with syndactyly of both hands."
+
+
+def bundle_with(passages: list[str], hgvs_c: str = "c.100A>G", elsewhere: list[str] | None = None) -> dict:
+    """make_bundle() with a fourth publication that holds ``passages`` (and a fifth with
+    ``elsewhere``); the candidate's variant is named ``hgvs_c``, with the two coding
+    spellings the retrieval writes for it (the name and the name without ``c.``)."""
+    bundle = make_bundle()
+    for key, texts in ((FOURTH, passages), ("pmid:999999905", elsewhere)):
+        if texts is not None:
+            bundle["documents"][key] = {"type": "pmid", "id": key.split(":")[1], "title": "Synthetic report", "published": "2025-05-05", "access": "full_text", "url": "https://example.org/x",
+                                        "pub_types": ["Journal Article"], "retrieved": "2026-12-06", "passages": [{"n": i, "section": "RESULTS", "type": "paragraph", "text": t} for i, t in enumerate(texts)]}
+    bundle["candidates"][0]["documents"] = sorted(bundle["documents"])
+    variant = bundle["candidates"][0]["variants"][0]
+    variant.update(hgvs_c=hgvs_c, hgvs_p=None, names=sorted([hgvs_c, hgvs_c[2:]]), coding_names=sorted([hgvs_c, hgvs_c[2:]]))
+    return bundle
+
+
+def same_variant(quote: str, bundle: dict, doc: str = FOURTH, **more) -> dict:
+    return grade(bundle, claims_doc([claim("c1", "same_variant", ["published_patient_same_variant"], quote, doc=doc, **more)]))
+
+
+def test_a_quote_cut_out_of_a_longer_position_scores_zero_with_the_reason():
+    """Known answer, from the rule and not from the code. PLAN.md 7.2, line 1, is 'Same
+    variant', and AGENTS.md: 'Evidence for one allele is never read from another'. HGVS
+    Nomenclature numbers the nucleotides of a coding sequence one by one
+    (https://hgvs-nomenclature.org/stable/background/numbering/, read 2026-12-14), so
+    c.2100 is another nucleotide than c.100. The passage reports c.2100A>G; the quote
+    begins two characters into that name and reads '100A>G variant in FAKE1 ...'. Version
+    0.2.1 counted it for c.100A>G at the proposed tier with value 1.0 (reproduced on this
+    synthetic bundle on 2026-12-14; no such claim has been seen from a reader). By the
+    rule it shows nothing about c.100A>G: value 0, no tier, the reason on record. The
+    quote is still verified: its words are in the text."""
+    result = same_variant(CUT, bundle_with([P_LONGER]), tier="supporting")
+    (decision,) = result["decisions"]
+    assert (decision["outcome"], decision["value"], decision["tier"]) == ("zero", 0, None)
+    (row,) = rows_of(result, "same_variant")
+    assert (row["value"], row["tier"], row["assessable"], row["basis"]) == (0, None, True, ["published_patient_same_variant"])
+    assert row["sources"][0]["verified"] is True
+    reason = " ".join(decision["reasons"])
+    assert "c.2100A>G" in reason and "c.100A>G" in reason and "longer" in reason
+    assert row["rationale"].startswith("Not counted:") and "c.2100A>G" in row["rationale"]
+
+
+@pytest.mark.parametrize("hgvs_c,written,quote", [
+    # https://hgvs-nomenclature.org/stable/background/numbering/ (read 2026-12-14): 'c.-1', 'c.*1', 'c.87+1', 'c.88-1' are positions of their own
+    ("c.100A>G", "c.-100A>G", "100A>G variant in FAKE1 and had"),
+    ("c.100A>G", "c.*100A>G", "100A>G variant in FAKE1 and had"),
+    ("c.100A>G", "c.88+100A>G", "100A>G variant in FAKE1 and had"),
+    ("c.100A>G", "c.88-100A>G", "100A>G variant in FAKE1 and had"),
+    # the same names quoted whole: the quote is honest and still shows another position
+    ("c.100A>G", "c.88+100A>G", "heterozygous c.88+100A>G variant in FAKE1"),
+    ("c.100A>G", "c.2100A>G", "heterozygous c.2100A>G variant in FAKE1"),
+    # https://hgvs-nomenclature.org/stable/recommendations/general/ (read 2026-12-14): "`_` (underscore) is used to indicate a range"; g. is a genomic reference sequence
+    ("c.100del", "c.90_100del", "100del variant in FAKE1 and had"),
+    ("c.100A>G", "g.100A>G", "100A>G variant in FAKE1 and had"),
+    # https://hgvs-nomenclature.org/stable/recommendations/DNA/delins/ (read 2026-12-14): 'NC_000001.11:g.123delinsAC' is a deletion-insertion, not the deletion
+    ("c.100del", "c.100delinsAC", "carried the heterozygous c.100del"),
+])
+def test_a_quote_from_inside_or_of_a_longer_hgvs_name_scores_zero(hgvs_c, written, quote):
+    """Known answers from the HGVS pages named above: each passage reports the variant in
+    ``written``, which is not the candidate's ``hgvs_c``."""
+    passage = f"The proband carried the heterozygous {written} variant in FAKE1 and had syndactyly and craniosynostosis."
+    assert quote in passage
+    result = same_variant(quote, bundle_with([passage], hgvs_c=hgvs_c))
+    (decision,) = result["decisions"]
+    assert (decision["outcome"], decision["value"]) == ("zero", 0)
+    assert not rows_of(result, "same_variant", counted=True)
+    whole = f"The proband carried the heterozygous {hgvs_c} variant in FAKE1 and had syndactyly and craniosynostosis."
+    assert rows_of(same_variant(whole[12:60], bundle_with([whole], hgvs_c=hgvs_c)), "same_variant", counted=True), "the candidate's own name in the same sentence counts"
+
+
+def test_a_quote_counts_where_one_passage_of_its_document_writes_the_change_whole():
+    """The quote is tested where it stands. The same words can stand twice in a document,
+    once inside 'c.2100A>G' and once after the 'c.' of 'c.100A>G': then they are a quote of
+    c.100A>G too, whichever passage comes first. A passage of another document is not the
+    source the claim cites."""
+    for passages in ([P_LONGER, P_WHOLE], [P_WHOLE, P_LONGER]):
+        result = same_variant(CUT, bundle_with(passages))
+        (row,) = rows_of(result, "same_variant", counted=True)
+        assert (row["value"], row["tier"]) == (1.0, "moderate")
+    apart = same_variant(CUT, bundle_with([P_LONGER], elsewhere=[P_WHOLE]))
+    assert apart["decisions"][0]["outcome"] == "zero" and "c.2100A>G" in " ".join(apart["decisions"][0]["reasons"])
+
+
+def test_a_gene_symbol_cut_out_of_a_longer_symbol_does_not_tie_the_quote_to_the_gene():
+    """The same fault on the gene tie: the passage is about FAKE12, and a quote that ends
+    after 'FAKE1' named the candidate's gene when the symbol was looked for in the quote
+    (version 0.2.1 counted it). The symbol is looked for in the passage the quote stands in."""
+    quote = "A c.100A>G variant of FAKE1"
+    assert quote in P_LONGER_SYMBOL
+    result = same_variant(quote, bundle_with([P_LONGER_SYMBOL]))
+    (decision,) = result["decisions"]
+    assert (decision["outcome"], decision["value"]) == ("zero", 0)
+    assert "FAKE1" in " ".join(decision["reasons"]) and "c.100A>G" in " ".join(decision["reasons"])
+
+
+GOOD = "The proband carried the heterozygous c.100A>G variant in FAKE1."
+TABLE_ROW = "Family 3\tc.100A>G\tp.K34E\tmaternal"
+INHERITED = "The c.2100A>G variant in FAKE1 was inherited."
+
+
+@pytest.mark.parametrize("quote,passages,expected", [
+    ("heterozygous c.100A>G variant in FAKE1", [GOOD], ("shows_the_allele", [])),
+    ("The proband carried the heterozygous c.100A>G variant", [GOOD], ("shows_the_allele", [])),          # the gene stands in the passage
+    ("100A>G variant in FAKE1", [GOOD], ("shows_the_allele", [])),                                        # cut after the 'c.' of the name itself
+    (TABLE_ROW, [TABLE_ROW], ("gene_not_named", [])),
+    ("c.100A>G variant in FAKE1", ["The c.100A>G variant in FAKE12 was inherited."], ("gene_not_named", [])),
+    ("100A>G variant in FAKE1", [INHERITED], ("inside_a_longer_name", ["c.2100A>G"])),
+    ("The c.2100A>G variant in FAKE1", [INHERITED], ("inside_a_longer_name", ["c.2100A>G"])),
+    ("variant in FAKE1 was inherited", [INHERITED], ("not_spelled", [])),
+    ("FAKE1 p.Lys34Glu was found", ["FAKE1 p.Lys34Glu was found in the proband."], ("not_spelled", [])),
+    ("100A>G variant in FAKE1", [INHERITED, GOOD], ("shows_the_allele", [])),
+    ("100A>G variant in FAKE1", [INHERITED, TABLE_ROW], ("inside_a_longer_name", ["c.2100A>G"])),
+    ("not in any passage", [GOOD], ("not_spelled", [])),
+    ("heterozygous c.100A>G variant in FAKE1", [], ("not_spelled", [])),
+])
+def test_same_variant_quote_says_how_a_quote_stands_to_the_allele(quote, passages, expected):
+    """The one function behind the grader's same-variant rule and 'quoted' of the level-2
+    validation, worked by hand: a quote shows the allele where a passage that holds it
+    writes the coding change whole inside the quote and names the gene."""
+    names = ["100A>G", "c.100A>G"]
+    assert grading.same_variant_quote(quote, passages, names, "FAKE1") == expected
+    assert grading.same_variant_quote(quote, passages[::-1], names, "FAKE1") == expected, "the order of the passages does not matter"
+    assert expected[0] in grading.SAME_VARIANT_QUOTE
+
+
+@st.composite
+def a_longer_name(draw):
+    """A coding change c.<n><edit> and a longer HGVS name that holds its characters: more
+    digits, a leading - or *, a + or - offset or the end of a range before it, letters
+    after it, or the same characters on a genomic or non-coding reference (HGVS
+    Nomenclature, background/numbering/ and recommendations/general/, read 2026-12-14)."""
+    number, n = draw(st.integers(1, 999)), draw(st.integers(1, 999))
+    is_del = draw(st.booleans())
+    body = f"{number}del" if is_del else f"{number}{draw(st.sampled_from('ACGT'))}>{draw(st.sampled_from('ACGT'))}"
+    lefts = [str(n), "-", "*", f"{n}+", f"{n}-", f"-{n}+"] + ([f"{n}_"] if is_del else [])
+    rights = [draw(st.sampled_from("ACGT"))] + (["insAT", "insT"] if is_del else [])
+    how = draw(st.sampled_from(["left", "right", "both", "type"]))
+    left = draw(st.sampled_from(lefts)) if how in ("left", "both") else ""
+    right = draw(st.sampled_from(rights)) if how in ("right", "both") else ""
+    return f"c.{body}", f"{draw(st.sampled_from('gn')) if how == 'type' else 'c'}.{left}{body}{right}"
+
+
+@given(pair=a_longer_name(), start=st.integers(0, 150), extra=st.integers(0, 150))
+@example(pair=("c.100A>G", "c.2100A>G"), start=40, extra=22)   # the reproduction: '100A>G variant in FAKE1 and had syndactyly'
+@example(pair=("c.100del", "c.100delinsAT"), start=16, extra=9)  # 'ied the heterozygous c.100del'
+@settings(deadline=None, max_examples=150)
+def test_property_no_quote_taken_from_a_longer_variant_name_counts_for_the_shorter_variant(pair, start, extra):
+    """AGENTS.md: 'Evidence for one allele is never read from another'. The passage reports
+    the longer name; whatever part of that passage a reader quotes, with the gene, a matched
+    term, a share and a full tier, no same-variant row counts for the shorter variant.
+    Beside it a second passage reports the shorter variant itself, and its quote counts."""
+    shorter, longer = pair
+    passage = f"The proband carried the heterozygous {longer} variant in FAKE1 and had syndactyly and craniosynostosis."
+    other = f"A second child had the {shorter} change of FAKE1 together with craniosynostosis."
+    begin = start % (len(passage) - 19)
+    quote = passage[begin:begin + 20 + extra % (len(passage) - begin - 19)]
+    assert len(quote) >= 20 and quote in passage
+    bundle = bundle_with([passage, other], hgvs_c=shorter)
+    result = same_variant(quote, bundle)
+    assert result["decisions"][0]["outcome"] == "zero" and result["decisions"][0]["value"] == 0
+    assert not rows_of(result, "same_variant", counted=True)
+    assert rows_of(same_variant(other, bundle), "same_variant", counted=True), "the shorter variant's own passage is a quote of it"
 
 
 # -------------------------------------- the case's own patient (final review F1.4)

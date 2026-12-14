@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -414,6 +414,7 @@ def _row(line: str, quote: str, pmid: str = "999999901", verified: bool = True, 
 
 
 GOOD = "The proband carried the heterozygous c.100A>G variant in FAKE1."
+BOTH = "Not the c.2100A>G variant in FAKE1 but the c.100A>G variant was inherited."
 
 
 @pytest.mark.parametrize("passages,rows,expected", [
@@ -428,6 +429,11 @@ GOOD = "The proband carried the heterozygous c.100A>G variant in FAKE1."
     (["FAKE1 p.Lys34Glu was found in the proband and her mother."], [_row("same_variant", "FAKE1 p.Lys34Glu was found in the proband")], False),
     (["Family 3\tc.100A>G\tp.K34E\tmaternal"], [_row("same_variant", "Family 3\tc.100A>G\tp.K34E\tmaternal")], False),  # no gene in the passage
     (["The c.2100A>G variant in FAKE1 was inherited."], [_row("same_variant", "100A>G variant in FAKE1 was inherited")], False),  # cut inside another allele's number
+    ([BOTH], [_row("same_variant", "100A>G variant in FAKE1 but")], False),      # cut inside another allele's number, in a passage that spells this allele as well (0.2.1: True)
+    ([BOTH], [_row("same_variant", "100A>G variant was inherited")], True),      # cut after the 'c.' of the allele itself
+    (["The c.2100A>G variant in FAKE1 was inherited.", GOOD], [_row("same_variant", "100A>G variant in FAKE1")], True),  # the words stand in two passages; one writes the allele whole
+    (["The c.88+100A>G variant in FAKE1 was inherited."], [_row("same_variant", "The c.88+100A>G variant in FAKE1")], False),  # an intronic position (HGVS numbering) is not c.100
+    (["The c.100A>G variant in FAKE12 was inherited."], [_row("same_variant", "The c.100A>G variant in FAKE1")], False),      # the symbol cut out of a longer one
     ([GOOD], [], False),
     (None, [_row("same_variant", "heterozygous c.100A>G variant in FAKE1")], False),
 ])
@@ -450,6 +456,90 @@ def test_property_a_quoted_case_is_a_quotable_case(passages, quotes, rng):
         assert level2.line_1_possible(bundle, "999999901") == "possible"
     rng.shuffle(rows)
     assert level2.line_1_quoted(bundle, "999999901", rows) is got
+
+
+# ---------------- 'quoted' and the grader ask one function (version 0.2.2, open question 5)
+
+POOL = [GOOD, BOTH, "The c.2100A>G variant in FAKE1 was inherited from the mother.", "Family 3\tc.100A>G\tp.K34E\tmaternal\theterozygous",
+        "A c.100A>G variant of FAKE12 was found in a boy with syndactyly.", "The c.88+100A>G variant in FAKE1 affects splicing in the proband.", "All affected children had syndactyly of both hands."]
+LINES = ["same_variant", "similar_variants", "same_gene_other_patients", "model_organism", "gene_function"]
+
+
+def _gradeable(passages: list[str]) -> dict:
+    """A synthetic bundle the grader takes (bundle_version 2, as litev_retrieval writes it):
+    one candidate, FAKE1 c.100A>G, and one publication with the given passages."""
+    doc = {"type": "pmid", "id": "999999901", "title": "Synthetic report", "published": "2026-03-14", "access": "abstract", "url": "https://example.org/1", "pub_types": ["Journal Article"],
+           "retrieved": "2026-12-06", "passages": [{"n": i, "section": "ABSTRACT", "type": "abstract", "text": t} for i, t in enumerate(passages)]}
+    variant = {"variant_key": "1-12345-A-G", "hgvs_c": "c.100A>G", "hgvs_p": None, "rs_id": None, "names": ["100A>G", "c.100A>G"], "coding_names": ["100A>G", "c.100A>G"], "searchable": True,
+               "litvar": {"status": "ok", "id": None, "detail": None}, "clinvar": {"status": "not_found", "variation_id": None, "detail": None}, "clinvar_documents": []}
+    cand = {"key": "CASE001|HGNC:99999901|AD", "case_id": "CASE001", "gene_id": "HGNC:99999901", "gene_symbol": "FAKE1", "moi": "AD", "genome_build": "GRCh38", "variants": [variant], "lookups": [],
+            "failed_services": [], "line_status": {line: {"failed_services": [], "not_asked": []} for line in LINES}, "leads": {}, "leads_not_fetched": 0, "leads_left_out": 0,
+            "documents": ["pmid:999999901"], "gene_facts": {"status": "not_given", "n_facts": 0}}
+    return {"bundle_version": "2", "retrieved": "2026-12-06", "cutoff": None, "excluded_sources": [], "inputs": {}, "max_documents_per_candidate": 30,
+            "hpo_terms": {"observed": [{"hpo_id": "HP:0001159", "hpo_label": "Syndactyly"}], "n_excluded_not_shown": 0}, "candidates": [cand], "documents": {"pmid:999999901": doc}}
+
+
+def _graded(bundle: dict, quote: str) -> dict:
+    grading = level2._load("litev_grading")
+    cfg = {k: v["value"] for k, v in json.loads((SKILL_DIR / "litev_defaults.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    claim = {"claim_id": "c1", "case_id": "CASE001", "gene_id": "HGNC:99999901", "moi": "AD", "line": "same_variant", "basis": ["published_patient_same_variant"], "variant_keys": ["1-12345-A-G"],
+             "direction": "for", "proposed_tier": "moderate", "item": "the family", "share": 1.0, "rationale": "Synthetic claim.", "matched_hpo_ids": ["HP:0001159"],
+             "sources": [{"document": "pmid:999999901", "quote": quote}]}
+    claims = {"claims_version": "1", "bundle_sha256": "a" * 64, "producer": {"model": "synthetic-model", "effort": "high"},
+              "reviewed": [{"case_id": "CASE001", "gene_id": "HGNC:99999901", "moi": "AD", "lines": LINES}], "claims": [claim]}
+    return grading.grade(bundle, claims, cfg, bundle_sha256="a" * 64, similar_status={}, skill_version="0.0.0", schema_dir=SKILL_DIR / "schemas")
+
+
+def test_the_grader_and_line_1_quoted_ask_one_function(monkeypatch):
+    """VALIDATION.md, open question 5 (closed in 0.2.2): 'quoted' is 'the grader's rule for
+    that line' (registered text, item 2), so both must ask the same function and neither
+    may keep a copy of the rule. With that function answering 'no' for everything, the
+    grader counts nothing on the line and nothing is quoted; with 'yes', both follow."""
+    grading = level2._load("litev_grading")
+    bundle = _gradeable([GOOD])
+    counted = _graded(bundle, GOOD)
+    assert counted["decisions"][0]["outcome"] == "counted" and level2.line_1_quoted(bundle, "999999901", counted["rows"]) is True
+    asked = []
+
+    def never(quote, passages, coding, symbol):
+        asked.append(quote)
+        return ("not_spelled", [])
+
+    monkeypatch.setattr(grading, "same_variant_quote", never)
+    refused = _graded(bundle, GOOD)
+    assert refused["decisions"][0]["outcome"] == "zero" and asked == [GOOD]
+    assert level2.line_1_quoted(bundle, "999999901", counted["rows"]) is False and asked == [GOOD, GOOD]
+    monkeypatch.setattr(grading, "same_variant_quote", lambda quote, passages, coding, symbol: (grading.SAME_VARIANT_QUOTE[0], []))
+    nothing = "All affected children had syndactyly of both hands."
+    anything = _graded(_gradeable([nothing]), nothing)
+    assert anything["decisions"][0]["outcome"] == "counted" and level2.line_1_quoted(_gradeable([nothing]), "999999901", anything["rows"]) is True
+
+
+@given(passages=st.lists(st.sampled_from(POOL), min_size=1, max_size=3, unique=True), which=st.integers(0, 2), start=st.integers(0, 80), length=st.integers(1, 80))
+@example(passages=[POOL[2]], which=0, start=7, length=30)        # '100A>G variant in FAKE1 was inher' out of 'c.2100A>G': 0.2.1 counted it and did not call it quoted
+@example(passages=[POOL[4]], which=0, start=0, length=27)        # 'A c.100A>G variant of FAKE1' out of '... FAKE12'
+@example(passages=[POOL[5]], which=0, start=0, length=80)        # the whole passage about c.88+100A>G
+@example(passages=[BOTH, GOOD], which=0, start=10, length=27)    # '100A>G variant in FAKE1 but' stands inside 'c.2100A>G' only
+@settings(deadline=None, max_examples=200)
+def test_property_a_same_variant_claim_counts_exactly_when_its_quote_is_quoted_by_the_rule(passages, which, start, length):
+    """For one claim that is in order in every other way (a publication, a share, a matched
+    term, not the case's own patient), the grader counts it exactly when line_1_quoted calls
+    its quote a quote of the source paper. The one difference the registered text allows
+    ('whatever the row scored') is kept visible: a quote under 20 characters is verified
+    and can be 'quoted', and scores zero."""
+    passage = passages[which % len(passages)]
+    begin = start % len(passage)
+    quote = passage[begin:begin + length]
+    bundle = _gradeable(passages)
+    result = _graded(bundle, quote)
+    counted = result["decisions"][0]["outcome"] == "counted"
+    quoted = level2.line_1_quoted(bundle, "999999901", result["rows"])
+    if counted:
+        assert quoted
+    if quoted and (len(quote) >= 20 or quote == passage):
+        assert counted
+    if quoted:
+        assert level2.line_1_possible(bundle, "999999901") == "possible"
 
 
 # ------------------------------------------------ what `report` prints of the criterion

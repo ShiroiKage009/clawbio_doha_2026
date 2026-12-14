@@ -276,14 +276,16 @@ def _report(bundle: dict, result: dict, claims: dict | None, cfg: dict, sources:
     out += ["## How a claim is graded", "",
             "A claim counts only when every source is a document of the candidate in the bundle and its quote is found character for character in that document's fetched text. "
             "The tier is the lower of the proposed tier and the cap below; a claim that fails a check is written with value 0 and the reason. "
-            "A same-variant claim needs a quote that spells the coding change (c. notation) of the candidate's allele, with the gene named in the quote or its passage. "
+            "A same-variant claim needs a quote that spells the coding change (c. notation) of the candidate's allele, with the gene named in the passage the quote stands in. "
+            "The change must stand whole in that passage: a quote that holds it only as part of a longer position or allele (100A>G out of c.2100A>G or c.88+100A>G) shows another variant. "
             "A claim without a share scores zero. Claims the reader files under one item are one row with all their sources; different items are different rows.", "",
             "| Line | Kind | Cap for one item |", "|---|---|---|"]
     for line, caps in cfg["row_caps_for"].items():
         out += [f"| {line} | {kind} | {cap} |" for kind, cap in caps.items()]
     out += ["", f"Cap against: {json.dumps(cfg['row_cap_against'])} (every other line: none). Source: {sources['row_caps_for']}", "",
             f"A model row is moderate only with at least {cfg['model_full_match_min_features']} matched features of the patient or a rescue experiment; otherwise {cfg['model_partial_cap']}. "
-            "The ClinVar label is recorded with value 0 and never counted. No point value of any published scoring scheme is used: tiers are ordered names, and the integrator gives them weights.", "",
+            "The ClinVar label is recorded with value 0 and never counted. No point value of any published scoring scheme is used: tiers are ordered names, and the integrator gives them weights. "
+            "Of several claims about one item, the one whose row would add most by the plan's tier table (PLAN.md 7.1: ln of the tier's odds times the value) gives the row its tier and value.", "",
             "## Limits of this run", "",
             "- The quote check shows that the words are in the source. It cannot show that the source means what the claim says; the rationale and the quote are there to be read.",
             "- Which claims are one family or one model (the item), whether a published patient is unrelated to this patient, which features a text reports and the date of a report a review restates "

@@ -1,6 +1,6 @@
 {
   "skill": "literature-evidence",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:0c0c43245087f0bb26d26386e4e6a3af599ff9f92f88f54ed19360db4edae3dc",
   "datasets": [
@@ -95,7 +95,7 @@
           "no verified quote spells the coding change of the candidate's allele (c.755C>G). A protein name is shared by every nucleotide change that gives it, an rsID by every allele at its site, and a name in an older numbering is not recognised: none of them shows the same variant"
         ],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.209fa3619332"
+        "evidence_id": "DEMO001.literature-evidence.c73058e8421a"
       },
       {
         "claim_id": "c02",
@@ -110,7 +110,7 @@
           "the quote is not in the fetched text of pmid:43017432"
         ],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.e94447f6728f"
+        "evidence_id": "DEMO001.literature-evidence.cadce646a890"
       },
       {
         "claim_id": "c03",
@@ -123,7 +123,7 @@
         "value": 0.5,
         "reasons": [],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.4305f4857f1d"
+        "evidence_id": "DEMO001.literature-evidence.d9259ce82e21"
       },
       {
         "claim_id": "c04",
@@ -136,7 +136,7 @@
         "value": 0.5,
         "reasons": [],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.285e19b984c9"
+        "evidence_id": "DEMO001.literature-evidence.810eb8b82529"
       },
       {
         "claim_id": "c05",
@@ -149,7 +149,7 @@
         "value": 0.5,
         "reasons": [],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.129b787ee036"
+        "evidence_id": "DEMO001.literature-evidence.e87518c92271"
       },
       {
         "claim_id": "c06",
@@ -164,7 +164,7 @@
           "the same item as claim c04: the reader gives both the item 'Ghanaian cohort, proband with p.Asp336Gly'; its sources are in that claim's row"
         ],
         "duplicate_of": "c04",
-        "evidence_id": "DEMO001.literature-evidence.285e19b984c9"
+        "evidence_id": "DEMO001.literature-evidence.810eb8b82529"
       },
       {
         "claim_id": "c07",
@@ -177,7 +177,7 @@
         "value": 0.5,
         "reasons": [],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.98697a84d4c2"
+        "evidence_id": "DEMO001.literature-evidence.66ecf1ec898b"
       },
       {
         "claim_id": "c08",
@@ -192,7 +192,7 @@
           "pmid:38021759 is a review (publication type review-article, Review) and the claim gives no restates_published for it: a review that restates a report takes the date of that report, or null when the review gives none"
         ],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.01ba9affae22"
+        "evidence_id": "DEMO001.literature-evidence.a58c294c8a2d"
       },
       {
         "claim_id": "c09",
@@ -208,7 +208,7 @@
           "no observed phenotype term of the patient is matched: matched_hpo_ids must name terms the patient has"
         ],
         "duplicate_of": null,
-        "evidence_id": "DEMO001.literature-evidence.278a404d7c5f"
+        "evidence_id": "DEMO001.literature-evidence.e3badccb160c"
       }
     ],
     "similar_variants": {

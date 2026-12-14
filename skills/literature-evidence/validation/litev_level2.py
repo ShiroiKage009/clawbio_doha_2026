@@ -424,23 +424,26 @@ def line_1_quoted(bundle: dict, pmid: str, rows: list[dict]) -> bool:
     """'Quoted' of the registered criterion (header, item 2): a same-variant row cites the
     source paper with a verified quote that stands in one of its fetched passages and spells
     the coding change, the passage spelling it too and naming the gene. Whatever the row
-    scored: the case's own patient scores zero by rule. The passage is tested as well as
-    the quote, so that a quote cut inside a longer number ('100A>G' out of 'c.2100A>G')
-    is no quote of this allele, and so that a quoted case is always a quotable one."""
-    clients, grading = _load("litev_clients"), _load("litev_grading")
+    scored: the case's own patient scores zero by rule. The rule is not written here: it is
+    the grader's own function, litev_grading.same_variant_quote, asked of the passages of
+    the source paper (from version 0.2.2; until 0.2.1 the grader tested the quote alone and
+    this function tested the passage as well). So a quote cut inside a longer name ('100A>G'
+    out of 'c.2100A>G') is no quote of this allele, here and in the grader, and a quoted
+    case is always a quotable one."""
+    grading = _load("litev_grading")
     doc = bundle["documents"].get(f"pmid:{pmid}")
     if doc is None:
         return False
     cand = bundle["candidates"][0]
     coding = sorted({n for v in cand["variants"] for n in v.get("coding_names") or []})
-    texts = [p["text"] for p in doc["passages"] if clients.mentions_coding(p["text"], coding) and grading._names_gene(p["text"], cand["gene_symbol"])]
+    texts = [p["text"] for p in doc["passages"]]
     for row in rows:
         if row.get("line") != "same_variant":
             continue
         for source in row.get("sources", []):
             quote = source.get("quote")
             if (source.get("type") == "pmid" and source.get("id") == pmid and source.get("verified") is True and isinstance(quote, str)
-                    and clients.mentions_coding(quote, coding) and any(quote in t for t in texts)):
+                    and grading.same_variant_quote(quote, texts, coding, cand["gene_symbol"])[0] == grading.SAME_VARIANT_QUOTE[0]):
                 return True
     return False
 

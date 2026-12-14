@@ -6,7 +6,9 @@ A claim is what an agent proposes after reading the bundle. Code decides what it
 1. every source must be a document of the candidate in the bundle, and its quote must be
    found character for character in one passage of that document;
 2. the claim must meet the rules of its line (PLAN.md 7.2, contracts/README.md "The basis
-   list"); the settings in litev_defaults.json name the source of each rule;
+   list"); the settings in litev_defaults.json name the source of each rule. A rule about
+   what a quote names is asked of the quote where it stands in its passage, never of the
+   quote alone: a quote can be cut out of a longer name (same_variant_quote);
 3. the tier is the lower of the proposed tier and the cap of the item's kind.
 
 A claim that fails 1 or 2 is written with value 0 and the reason, so the failure is on
@@ -25,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -144,15 +147,15 @@ def _key(entry: dict) -> str:
 # ------------------------------------------------------------------- sources
 
 
-def _source(source: dict, kinds: list[str], cand: dict, bundle: dict, cfg: dict) -> tuple[dict, str | None, str | None]:
+def _source(source: dict, kinds: list[str], cand: dict, bundle: dict, cfg: dict) -> tuple[dict, str | None, list[str]]:
     """The evidence-row source of one claimed source, why it fails or None, and the text
-    of the passage the quote was found in."""
+    of every passage of the document that holds the quote (the locator names the first)."""
     key, quote = source["document"], source["quote"]
     doc = bundle["documents"].get(key) if key in cand["documents"] else None
     if doc is None:
         kind, ident = _DOCUMENT_KEY.match(key).groups()  # claims_problems refused every other key
         row = {"type": kind, "id": ident, "published": None, "quote": quote, "locator": "not located: the document is not in the bundle", "retrieved": bundle["retrieved"], "verified": False}
-        return row, f"{key} is not a document of this candidate in the bundle, so its text was never fetched", None
+        return row, f"{key} is not a document of this candidate in the bundle, so its text was never fetched", []
     row = {"type": doc["type"], "id": doc["id"], "published": doc.get("published"), "quote": quote, "locator": "not located", "retrieved": doc.get("retrieved") or bundle["retrieved"], "verified": False}
     if doc["type"] == "database":
         row["database"] = doc["database"]
@@ -160,9 +163,10 @@ def _source(source: dict, kinds: list[str], cand: dict, bundle: dict, cfg: dict)
             row["release"] = doc["release"]
     if doc.get("url"):
         row["url"] = doc["url"]
-    passage = next((p for p in sorted(doc["passages"], key=lambda p: p["n"]) if quote in p["text"]), None)
-    if passage is None:
-        return row, f"the quote is not in the fetched text of {key}", None
+    holding = [p for p in sorted(doc["passages"], key=lambda p: p["n"]) if quote in p["text"]]
+    if not holding:
+        return row, f"the quote is not in the fetched text of {key}", []
+    passage = holding[0]
     row["verified"] = True
     row["locator"] = passage["section"] if passage.get("type") == "field" else f"{passage['section']}, passage {passage['n']}"
     failure = None
@@ -184,7 +188,7 @@ def _source(source: dict, kinds: list[str], cand: dict, bundle: dict, cfg: dict)
                    f"takes the date of that report, or null when the review gives none")
     if len(quote) < int(cfg["quote_min_chars"]) and quote != passage["text"]:
         failure = f"the quote from {key} has fewer than {cfg['quote_min_chars']} characters and is not a whole field: it verifies nothing"
-    return row, failure, passage["text"]
+    return row, failure, [p["text"] for p in holding]
 
 
 # -------------------------------------------------------------------- claims
@@ -221,6 +225,43 @@ def _names_gene(text: str, symbol: str) -> bool:
     return bool(re.search(r"(?<![A-Za-z0-9])" + re.escape(symbol) + r"(?![A-Za-z0-9])", text, re.IGNORECASE))
 
 
+# How a quote stands to the candidate's allele, best first (same_variant_quote).
+SAME_VARIANT_QUOTE = ("shows_the_allele", "gene_not_named", "inside_a_longer_name", "not_spelled")
+
+
+def same_variant_quote(quote: str, passages: list[str], coding_names: list[str], symbol: str) -> tuple[str, list[str]]:
+    """The same-variant rule for one quote (PLAN.md 7.2 line 1; litev_defaults.json,
+    variant_named_tags), asked where the quote stands and never of the quote alone.
+    ``passages`` are texts of the cited document; one that does not hold the quote is
+    passed over. The answer is one of SAME_VARIANT_QUOTE, the best over the passages:
+
+    - ``shows_the_allele``: in a passage that holds the quote, the coding change stands
+      whole inside the quote (litev_clients.quote_holds_coding_change: not part of a longer
+      position or allele, not on another reference sequence type), and that passage names
+      the gene. The symbol is looked for in the passage, which holds the quote: a symbol
+      that only the cut quote shows is part of a longer word there.
+    - ``gene_not_named``: the change stands whole inside the quote, in no passage that
+      names the gene.
+    - ``inside_a_longer_name``: the quote holds the characters of the change only where its
+      passage writes a longer name; the second value lists those names.
+    - ``not_spelled``: the quote does not hold the coding change, or stands in no passage.
+
+    This is the one place the rule is written. The grader and line_1_quoted of
+    validation/litev_level2.py both ask it, so that what counts and what the validation
+    calls quoted cannot differ in the rule."""
+    best, longer = len(SAME_VARIANT_QUOTE) - 1, set()
+    for passage in passages:
+        if not (isinstance(quote, str) and quote and quote in passage):
+            continue
+        holds, names = clients.quote_holds_coding_change(quote, passage, coding_names)
+        if holds:
+            best = min(best, 0 if _names_gene(passage, symbol) else 1)
+        elif names:
+            best = min(best, 2)
+            longer.update(names)
+    return SAME_VARIANT_QUOTE[best], sorted(longer) if best == 2 else []
+
+
 def _evaluate(claim: dict, cand: dict, bundle: dict, cfg: dict, observed: set[str], similar_status: dict) -> dict:
     order = cfg["tier_order"]
     line, direction = claim["line"], claim["direction"]
@@ -237,14 +278,14 @@ def _evaluate(claim: dict, cand: dict, bundle: dict, cfg: dict, observed: set[st
 
     sources, quotes, passages = [], [], []
     for source in sorted(claim["sources"], key=lambda s: (s["document"], s["quote"], json.dumps(s.get("restates_published", "")))):
-        row, failure, passage = _source(source, kinds, cand, bundle, cfg)
+        row, failure, holding = _source(source, kinds, cand, bundle, cfg)
         if row not in sources:
             sources.append(row)
         if failure:
             reasons.append(failure)
         elif row["verified"]:
             quotes.append(row["quote"])
-            passages.append((row["quote"], passage))
+            passages.append((row["quote"], holding))
     if not claim["sources"]:
         reasons.append("no source is cited")
     types = {s["type"] for s in sources}
@@ -266,14 +307,20 @@ def _evaluate(claim: dict, cand: dict, bundle: dict, cfg: dict, observed: set[st
         coding = sorted({n for v in variants for n in v.get("coding_names") or []})
         shown = ", ".join(n for n in coding if n.startswith("c.")) or "none"
         symbol = cand["gene_symbol"]
-        spelled = [(q, passage) for q, passage in passages if clients.mentions_coding(q, coding)]
+        stands = [same_variant_quote(q, holding, coding, symbol) for q, holding in passages]
+        best = min((verdict for verdict, _ in stands), key=SAME_VARIANT_QUOTE.index, default=None)
         if not coding:
             reasons.append("the candidate's variant carries no coding change (c. notation) to recognise the allele by in a text, so no quote can be shown to be about it")
-        elif quotes and not spelled:
+        elif best == "not_spelled":
             reasons.append(f"no verified quote spells the coding change of the candidate's allele ({shown}). A protein name is shared by every nucleotide change that gives it, an rsID by every "
                            f"allele at its site, and a name in an older numbering is not recognised: none of them shows the same variant")
-        elif quotes and not any(_names_gene(q, symbol) or _names_gene(passage, symbol) for q, passage in spelled):
-            reasons.append(f"a quote spells the coding change ({shown}) but neither it nor the passage it stands in names {symbol}: the same coding change exists in other genes")
+        elif best == "inside_a_longer_name":
+            longer = ", ".join(sorted({name for verdict, names in stands if verdict == best for name in names}))
+            reasons.append(f"a quote holds the characters of the coding change of the candidate's allele ({shown}) only inside a longer name of the passage it stands in ({longer}): "
+                           f"part of a longer position or allele, or a name on another reference sequence type, is another variant, wherever the quote begins and ends")
+        elif best == "gene_not_named":
+            reasons.append(f"a quote spells the coding change ({shown}) but no passage it stands in names {symbol} (a symbol inside a longer word is another name): "
+                           f"the same coding change exists in other genes")
 
     basis = list(kinds)
     if line == "similar_variants":
@@ -334,13 +381,19 @@ def _spread_case_patient(evaluated: list[dict], cfg: dict) -> None:
         e.update(outcome="zero", reasons=[*(e["reasons"] if e["outcome"] == "zero" else []), reason], not_assessable=None, basis=e["kinds"], tier=None, value=0)
 
 
-def _mark_duplicates(evaluated: list[dict], order: list[str]) -> None:
+def _mark_duplicates(evaluated: list[dict], cfg: dict) -> None:
     """Counted claims of one candidate that the reader files under one ``item`` and that
     share a line, a direction and a kind (and, on the variant lines, a variant) are one
-    item: one row. The best graded gives the tier, the value and the rationale; the row
+    item: one row. The best graded gives the tier, the value and the rationale: the claim
+    whose row would add most by the plan's measure, ln(tier odds) x value (PLAN.md 7.1;
+    tier_odds), and of two that add the same the one of the higher tier. Taking the
+    highest tier first, as until 0.2.1, let a moderate claim at a quarter replace a
+    supporting claim in full, and a further claim about an item lowered its row; the row
     carries the verified sources of all of them, so that two papers on one family are one
     row with two sources. Documents decide nothing here: several families of one paper are
     several rows, and a source added to a claim never merges it with another."""
+    order = cfg["tier_order"]
+    ln_odds = {tier: math.log(odds) for tier, odds in cfg["tier_odds"].items()}
     counted = [e for e in evaluated if e["outcome"] == "counted"]
     parent = {id(e): id(e) for e in counted}
     by_id = {id(e): e for e in counted}
@@ -362,7 +415,7 @@ def _mark_duplicates(evaluated: list[dict], order: list[str]) -> None:
     for e in counted:
         groups.setdefault(find(id(e)), []).append(by_id[id(e)])
     for members in groups.values():
-        members.sort(key=lambda e: (-order.index(e["tier"]), -abs(e["value"]), -len(e["matched"]), e["claim"]["claim_id"]))
+        members.sort(key=lambda e: (-round(ln_odds[e["tier"]] * abs(e["value"]), 9), -order.index(e["tier"]), -abs(e["value"]), -len(e["matched"]), e["claim"]["claim_id"]))
         best = members[0]
         item = " ".join(best["claim"]["item"].split())
         for other in members[1:]:
@@ -516,7 +569,7 @@ def grade(bundle: dict, claims: dict | None, cfg: dict, *, bundle_sha256: str, s
     for cand in sorted(bundle["candidates"], key=lambda c: c["key"]):
         evaluated = [_evaluate(c, cand, bundle, cfg, observed, similar_status) for c in sorted(claims_by.get(cand["key"], []), key=lambda c: c["claim_id"])]
         _spread_case_patient(evaluated, cfg)
-        _mark_duplicates(evaluated, cfg["tier_order"])
+        _mark_duplicates(evaluated, cfg)
         covered = {line: {"any": False, "variants": set()} for line in LINES}
         row_of: dict[str, str] = {}
         for e in evaluated:

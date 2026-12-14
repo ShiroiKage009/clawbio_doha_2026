@@ -79,7 +79,7 @@ paper on a same-variant claim. `grade` writes both (`source_paper_quoted_by_the_
 the demo bundle the two differ: the verified quotes of claim c01 name only p.Ser252Trp
 (`test_grade_and_report_tell_a_quote_that_passes_the_rule_from_any_quote_on_the_demo_bundle`).
 
-## Status on 2026-12-14, version 0.2.1
+## Status on 2026-12-14, version 0.2.2
 
 **The figure of record does not exist yet.** It is one run on the merged code over 20
 held-out cases (retrieval) and 16 held-out reads. The held-out retrieval was started on
@@ -88,25 +88,28 @@ are not to start: the user has not allowed the spend.
 
 What is reported is development data. The retrieval rules, the grading rules and the agent
 procedure were changed on these 20 cases, so no figure below is a result of record. Version
-0.2.1 changes the validation script, this file and the wording; the skill's own code is
-that of 0.2.0.
+0.2.1 changed the validation script, this file and the wording; the skill's own code was
+that of 0.2.0. Version 0.2.2 changes the grader's same-variant rule and the function behind
+"quoted" ("The same-variant rule from 0.2.2" below); the retrieval is that of 0.2.0, and the
+registered text is unchanged. The development figures below are the same under 0.2.2:
+`report` of 0.2.2 on the development run prints what `report-v0.2.1.txt` holds, byte for byte.
 
 | Criterion | Development set (20 cases) | Held-out set |
 |---|---|---|
 | Source paper found (among the fetched documents), no cutoff | 17 of 20 (version 0.1.0: 14 of 20) | retrieval started; not reported |
 | Source paper absent under a cutoff at its own date | 20 of 20 | retrieval started; not reported |
 | Quotable : unquotable, by code from the fetched text | 4 : 16 of 20 cases | retrieval started; not reported |
-| Quoted / quotable, over the quotable cases that were read | no case was read on 0.2.0 or 0.2.1: not assessable | not read |
+| Quoted / quotable, over the quotable cases that were read | no case was read on 0.2.0, 0.2.1 or 0.2.2: not assessable | not read |
 | Quoted, plain count out of all cases | no case was read | not read |
-| S of shuffled pairs | not read on 0.2.0 or 0.2.1 (pilot on 0.1.0: one clean shuffle, S 0.073) | not read |
-| Every quote in the fetched text | not read on 0.2.0 or 0.2.1 (pilot on 0.1.0: 115 of 115) | not read |
+| S of shuffled pairs | not read on 0.2.0, 0.2.1 or 0.2.2 (pilot on 0.1.0: one clean shuffle, S 0.073) | not read |
+| Every quote in the fetched text | not read on 0.2.0, 0.2.1 or 0.2.2 (pilot on 0.1.0: 115 of 115) | not read |
 
 ### The development figures under the registered wording
 
-Printed by `report` of version 0.2.1 (the script as committed with this file) for the
-development run (default arm; the unpacked `work.tar.gz`), and kept as
-`/data/runs/lit-level2-dev/report-v0.2.1.txt`. The lines of the registered text are left
-out here:
+Printed by `report` of version 0.2.1 for the development run (default arm; the unpacked
+`work.tar.gz`), and kept as `/data/runs/lit-level2-dev/report-v0.2.1.txt`. `report` of
+version 0.2.2 was run on the same folder on 2026-12-14 and `diff` found no difference. The
+lines of the registered text are left out here:
 
 ```text
   cases: 20
@@ -129,12 +132,100 @@ In words: of the 20 development cases, 4 are quotable (2 by full text, 2 by abst
 and 16 are unquotable. Of the unquotable, 13 have a fetched source paper in which no
 same-variant quote is possible (1 spells the coding change only where the gene is not
 named, 3 name the variant only another way, 9 do not name it) and 3 have a source
-paper that was not fetched. No pair was read on 0.2.0 or 0.2.1, so there is no ratio, no
-plain count and no verdict. The three reads of the pilot (0.1.0, below) are not restated:
+paper that was not fetched. No pair was read on 0.2.0, 0.2.1 or 0.2.2, so there is no ratio,
+no plain count and no verdict. The three reads of the pilot (0.1.0, below) are not restated:
 they were graded by other rules, and their three cases are among the unquotable ones here.
 
 By the rule that fixes which pairs are read, the reads would cover 1 of the 4 quotable
 development cases (L2-COQ7); see "Open questions", item 1.
+
+## The same-variant rule from 0.2.2
+
+Until 0.2.1 the grader looked for the coding change in the quote alone, and `line_1_quoted`
+in the passage as well. From 0.2.2 both ask one function, `same_variant_quote` in
+`litev_grading.py`: a quote shows the allele when, in a passage of the cited document that
+holds the quote, the coding change stands whole inside the quote and that passage names
+the gene. "Whole" is decided by `coding_change_spans` in `litev_clients.py`, from the HGVS
+Nomenclature (<https://hgvs-nomenclature.org/stable/>, version 21.1 current, read
+2026-12-14; pages in `SKILL.md`, Citations): the number is not part of a longer position
+(no digit, `+`, `-`, `*` or `_` before it), the edit is not part of a longer allele (no
+letter or digit after it, no repeat count after an inserted sequence), and the name is not
+on another reference sequence type. No threshold, tier or contract changed.
+
+What was reproduced, and how:
+
+- **A quote cut inside a longer number: synthetic bundle only.** Passage "The proband
+  carried the heterozygous c.2100A>G variant in FAKE1 and had syndactyly and
+  craniosynostosis.", claim for `c.100A>G` with the quote "100A>G variant in FAKE1 and had
+  syndactyly". Version 0.2.1: counted, value 1.0, at the proposed tier. Version 0.2.2:
+  value 0, reason "a quote holds the characters of the coding change of the candidate's
+  allele (c.100A>G) only inside a longer name of the passage it stands in (c.2100A>G) ...".
+  Test: `test_a_quote_cut_out_of_a_longer_position_scores_zero_with_the_reason`; the
+  property `test_property_no_quote_taken_from_a_longer_variant_name_counts_for_the_shorter_variant`
+  draws the quote anywhere in such a passage. No reader has made such a claim.
+- **A longer position quoted whole: real fetched text, synthetic claim.** The 0.2.1 matcher
+  also took `c.-100A>G`, `c.*100A>G`, `c.88+100A>G`, `c.88-100A>G` and the end of a range for
+  `c.100A>G`, in a whole passage and without any cut. On the 100 bundles of the development
+  run (five per case; 101,522 passages) it found a candidate's coding change in 333
+  passages and the matcher of 0.2.2 in 328. The five are one table of PMID 30369941 in the
+  five bundles of L2-COQ7 (`c.3G>T`): it lists "SLC25A46 (Nguyen et al.,) c.283+3G>T,
+  p.(Ser32Thrfs*4)" and names COQ7 in another row. Two synthetic claims on that bundle (the
+  row quoted whole; "3G>T, p.(Ser32Thrfs*4) ..." cut out of it), graded on 2026-12-14 with
+  the code of 0.2.1 (`git archive` of commit 65bd6051): both counted, moderate, value 1.0.
+  With 0.2.2: both zero, naming `c.283+3G>T`. The source paper of the case (PMID 36454683)
+  holds the change whole in 14 of its 96 passages under both versions, so L2-COQ7 stays
+  quotable. No reader made these claims: nothing of 0.2.0 or later was read.
+- **A gene symbol cut out of a longer one: synthetic bundle only.** "A c.100A>G variant of
+  FAKE1" out of a passage about FAKE12 was counted by 0.2.1, because the symbol was looked
+  for in the quote. It is now looked for in the passage
+  (`test_a_gene_symbol_cut_out_of_a_longer_symbol_does_not_tie_the_quote_to_the_gene`).
+
+These figures are not printed by `report` or `survey`. The count over the development
+bundles came from a script outside the repository that applied `mentions_coding` of commit
+65bd6051 and of this version to every passage of every `retrieval_bundle.json` under the
+unpacked `work.tar.gz`; the two claims were written by hand for that bundle. Neither the
+script nor the bundle is in the repository.
+
+What changes for the criterion "quoted": its registered text is unchanged. Item 2 calls
+"quoted" "the grader's rule for that line, asked of the passage as well as of the quote";
+that is now the grader's rule itself. `line_1_quoted` is narrower than in 0.2.1 in one case:
+a quote cut inside a longer name, in a passage that spells the case's variant elsewhere and
+names the gene, was "quoted" and is not. "Quotable" (`line_1_possible`) uses the same
+matcher and is narrower where a passage holds the change only inside a longer position;
+on the development set no case moved (4 : 16 as before). On the held-out set neither
+figure has been printed by any version.
+
+One thing moves the other way, and is meant: a quote that stands in several passages of
+its document is tested in each, and counts when one of them bears the rule. Version 0.2.1
+looked for the gene in the quote and in the first passage that holds it, so a quote without
+the symbol whose first passage does not name the gene, and whose second does, was a zero and
+now counts. No such quote has been seen. A quote cut after the `c.` of the variant's own
+name counts, as it did.
+
+## Which claim gives an item its row, from 0.2.2
+
+Found at gate 1 of this version on 2026-12-14, by the property "more evidence never lowers a
+row" (`test_property_more_evidence_never_lowers_a_row`), on synthetic claims only. Two
+claims under one item, the same quote: one proposed `supporting` with share 1.0, one
+`moderate` with share 0.25. Alone they give a supporting row at 1.0 and a moderate row at
+0.25. Together they are one row, and until 0.2.1 the row took the claim of the higher tier:
+moderate at 0.25. By the plan's measure (PLAN.md 7.1: ln of the tier's odds times the value)
+the row fell from 0.732 to 0.366 when the second claim came. Version 0.2.1 gives the same
+answer on the same two claims (run on an export of `monogenic`), so the fault is older than
+the same-variant rule above and was not caused by it; the property had not drawn this pair
+before.
+
+The rule now: of the counted claims of one item, the one whose row would add most, ln(tier
+odds) x value, gives the row its tier and value, and of two that add the same the one of the
+higher tier. The odds are the four of PLAN.md 7.1 (`tier_odds` in `litev_defaults.json`);
+they are read only to put the claims of one item in order. No cap, tier name or threshold
+changed, and the `evidence-row` contract is as it was. Tests: the pair above pinned on the
+property in both orders, four cases worked by hand from the plan's table, and a property
+that the row of an item adds what its best claim adds alone, in any order.
+
+What moved: the demo's rows are the same (no item of the demo holds claims of two tiers);
+one sentence was added to the grading paragraph of `report.md`. `report` on the development
+run is unchanged byte for byte (no claims file exists for it).
 
 ## Level 1
 
@@ -177,6 +268,9 @@ $L2 survey   --run /data/runs/lit-level2-prerun      # publication types and tag
 # Development set under the wording of 14 December 2026 (run on 2026-12-14; no network, no model)
 mkdir -p /data/scratch/litev-021 && tar xzf /data/runs/lit-level2-dev/work.tar.gz -C /data/scratch/litev-021
 $L2 report   --run /data/scratch/litev-021/lit-level2-dev > /data/runs/lit-level2-dev/report-v0.2.1.txt
+# the same with version 0.2.2 (2026-12-14): no difference
+mkdir -p /data/scratch/litev-022 && tar xzf /data/runs/lit-level2-dev/work.tar.gz -C /data/scratch/litev-022
+$L2 report   --run /data/scratch/litev-022/lit-level2-dev | diff /data/runs/lit-level2-dev/report-v0.2.1.txt -
 
 # Held-out set
 RUN=/data/work/lit-level2-heldout
@@ -227,6 +321,10 @@ setsid nohup .venv/bin/python skills/literature-evidence/validation/litev_level2
 - When this file was written the job was running. Only its progress had been looked at (the
   case it was at and how many were done), none of its results. Its figures come from `report`
   and are not in this file.
+- The archive is version 0.2.1. Its retrieval is that of 0.2.2 (0.2.2 changes no request, no
+  ranking and no bundle field), so the bundles it writes are the bundles of 0.2.2. `report`,
+  `shuffle` and `grade` on the held-out folder are to be run from the merged 0.2.2 code, not
+  from the archive: "quotable" and "quoted" use the matcher that 0.2.2 changed.
 
 ## Development retrieval, four arms
 
@@ -344,14 +442,24 @@ search is not "nothing found"; shuffled partners share no observed term.
 3. **The gene tie in tables.** A table row that spells the coding change in a paper about
    one gene fails the tie when the table does not print the symbol (L2-LZTR1). Accepting
    the document's title as the tie would be a change of a scoring rule; it was not made.
+   The tie is also loose the other way: the fetched full text gives a whole table as one
+   passage (the table of PMID 30369941 above is 7,130 characters; its row for SLC25A46 and
+   its row for COQ7 are one passage), so a row about another gene passes the tie when any
+   row names the candidate's gene. With the same
+   coding change in that other gene the row would count. Seen as a possibility on that
+   table, not as a claim; not changed.
 4. **Three source papers are still not fetched.** Not applied: ClinVar's own citations as
    leads (the final review's 3.2, item 5; the link name was not read in the E-utilities
    documentation); a larger cap (readers already cannot hold a median file of 569 kB).
-5. **A quote cut inside a longer number.** The grader tests the coding change on the quote,
-   not on its passage, so a quote that starts inside another allele's position (`100A>G`
-   cut out of `c.2100A>G`) would read as this allele's. `line_1_quoted` tests the passage
-   too; the grader was not changed, since that is a scoring rule. Shown only on a synthetic
-   passage; no such claim has been seen.
+5. **A quote cut inside a longer number. Closed in 0.2.2.** The grader tested the coding
+   change on the quote, not on its passage, so a quote that starts inside another allele's
+   position (`100A>G` cut out of `c.2100A>G`) read as this allele's. Now the change must
+   stand whole where the quote stands in its passage, and the grader and `line_1_quoted`
+   ask one function ("The same-variant rule from 0.2.2"). The cut quote was reproduced on a
+   synthetic bundle only; the wider fault found with it, a longer position read as the
+   shorter one without any cut, on real fetched text with a synthetic claim. Left open:
+   the same test for the name of a similar variant on line 2 (`mentions` is asked of the
+   quote alone there), and the limits of the matcher listed under "Known limits".
 6. **The own paper is most of the literature for a new gene.** The case's patient is the
    published individual, so the reader marks that report and it scores zero. Where little
    else is published, S of the true pair can be small; `report` prints the comparison with
@@ -369,22 +477,40 @@ search is not "nothing found"; shuffled partners share no observed term.
 - At most 30 publications are fetched per candidate; "nothing found" speaks for those only.
 - Level 2 tests one candidate per case, a causal one. It says nothing about how the rows
   of a wrong candidate of the same patient compare; that is the integrator's validation.
+- The matcher of the coding change reads characters, not HGVS: a second allele inside a
+  bracket on another reference type (`g.[200C>T;100A>G]`) reads as a bare name; a name with
+  the deleted or duplicated bases written out (`c.100delA` for `c.100del`), with a reference
+  number printed against it, with a space inside it or with an arrow in place of `>` is not
+  found; a bare name directly after a dash is taken for part of a position and not found.
+  The gene symbol is found inside a hyphenated symbol (`FAKE1` in `FAKE1-AS1`).
 - "Quotable" says what the fetched text and the spelling rule allow, not what the paper
   reports: a paper that gives the variant by its protein name, or in a table that does not
   print the gene symbol, is unquotable. "Quoted" says that a quote passes the same rule,
   not that the passage reports the case's variant in a patient; the second reader checks that.
+- One item whose claims are joined only through a claim with two kinds is one row: on the
+  model line, a claim tagged `cell_model` and one tagged `rescue_experiment` under one item
+  are two rows (moderate and supporting), and a third claim tagged with both makes the
+  three one row (moderate). The best row of the line does not fall; the number of rows
+  does. Seen on synthetic claims on 2026-12-14 and left as it is: how the rows of one line
+  combine is the integrator's. A same-variant claim cannot do this (it has exactly one tag).
 - The ratio can rest on one case. `report` prints the denominator and the cases with it.
 - Tier weights and the combination of rows are the integrator's. S is an upper bound on
   what PLAN.md 7.2 lets these rows add, not a score.
 
 ## Not verified
 
-- Nothing of version 0.2.0 or 0.2.1 was read by a model: no claims file exists for them
+- Nothing of version 0.2.0, 0.2.1 or 0.2.2 was read by a model: no claims file exists for them
   outside the demo's recorded one. On 0.2.0, `shuffle`, `grade` and the pair part of `report`
   were run end to end on one development case with two claims files that hold no claim. On
   0.2.1, `grade` and `report` were run end to end only on the demo bundle with two
   same-variant claims (a test); `line_1_quoted` has met no claims file a reader wrote for a
-  level-2 case.
+  level-2 case. On 0.2.2 the same test passes, and the new rule has met real text only in
+  the development bundles, with the two synthetic claims named above.
+- Whether "quotable" of any held-out case differs between the matcher of 0.2.1 and that of
+  0.2.2 was not looked at: the held-out folder was not opened for this version.
+- The HGVS pages were read through a fetch tool that returns excerpts; the grammar file of
+  the nomenclature itself was not read. The dash and minus-sign rule is not from HGVS, and
+  no such character stood before a candidate's coding change in the development bundles.
 - The held-out retrieval had not finished when this file was written, and none of its
   results was read.
 - The development set is not pinned to a commit of the store.

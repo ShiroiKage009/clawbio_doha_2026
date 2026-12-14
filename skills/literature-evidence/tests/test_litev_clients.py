@@ -387,3 +387,185 @@ def test_mentions_coding_needs_the_nucleotide_change_itself():
         assert not clients.mentions_coding(other, names), other
     assert clients.coding_spellings("p.Arg295Pro") == [] and clients.coding_spellings(None) == []
     assert not clients.mentions_coding("c.884G>C", [])
+
+
+# ------------------------------- the coding change as a whole HGVS name (version 0.2.2)
+
+# HGVS Nomenclature, https://hgvs-nomenclature.org/stable/ (its page versions/ says "Version
+# 21.1 is current"), read 2026-12-14. Each row names the page and the words or the example
+# its expected value is typed from; none is computed with the code under test.
+HGVS_KNOWN = [
+    # candidate, text, is the candidate's coding change in the text
+    # recommendations/DNA/substitution/: 'NG_012232.1(NM_004006.2):c.93+1G>T'
+    ("c.93+1G>T", "NG_012232.1(NM_004006.2):c.93+1G>T", True),
+    # background/numbering/: "like `c.87+1`, `c.87+2`, `c.87+3`" and "like ..., `c.88-3`, `c.88-2`, `c.88-1`": an intronic position is not the exonic position of its number
+    ("c.1G>T", "the c.87+1G>T variant", False),
+    ("c.1G>T", "the c.88-1G>T variant", False),
+    ("c.1G>T", "the c.1G>T variant", True),
+    # background/numbering/: "numbered `c.-1`, `c.-2`, `c.-3`, etc., going further upstream"; "numbered `c.*1`, `c.*2`, `c.*3`, etc., going further downstream"
+    ("c.100A>G", "the c.-100A>G variant", False),
+    ("c.100A>G", "the c.*100A>G variant", False),
+    ("c.-100A>G", "the c.-100A>G variant", True),
+    ("c.*100A>G", "the c.*100A>G variant", True),
+    # background/numbering/: "`c.-85+1`, `c.-85+2`, `c.-85+3`" (introns in the 5'UTR); "`c.*37+1`, `c.*37+2`, `c.*37+3`" (introns in the 3'UTR)
+    ("c.85+1G>T", "the c.-85+1G>T variant", False),
+    ("c.37+1G>T", "the c.*37+1G>T variant", False),
+    ("c.-30G>A", "the c.100-30G>A variant", False),
+    # recommendations/general/, "Characters used": "`+` (plus) is used in nucleotide numbering; `c.123+45A>G`"
+    ("c.45A>G", "the c.123+45A>G variant", False),
+    ("c.123+45A>G", "the c.123+45A>G variant", True),
+    # the same page: "`;` (semicolon) is used to separate variants and alleles; `g.[123456A>G;345678G>C]` or `g.[123456A>G];[345678G>C]`": alleles on a genomic reference
+    ("c.123456A>G", "g.[123456A>G];[345678G>C]", False),
+    # a number with more digits is another position
+    ("c.100A>G", "the c.2100A>G variant", False),
+    ("c.100A>G", "the 2100A>G variant", False),
+    # recommendations/general/: "`_` (underscore) is used to indicate a range"; recommendations/DNA/deletion/: 'NC_000001.11:g.1234_2345del'
+    ("c.2345del", "the c.1234_2345del variant", False),
+    ("c.1234_2345del", "the c.1234_2345del variant", True),
+    # recommendations/DNA/delins/: 'NC_000001.11:g.123delinsAC', and the form the page advises against, 'NC_000023.11:g.32386323delTinsGA'
+    ("c.123del", "the c.123delinsAC variant", False),
+    ("c.123del", "the c.123delTinsGA variant", False),
+    # recommendations/DNA/insertion/: 'NM_004006.2:c.761_762insNNNNN' "(alternatively" 'NM_004006.2:c.761_762insN[5]' and 'A[26]': a bracket after an inserted sequence is a repeat count
+    ("c.761_762insA", "the c.761_762insA[26] variant", False),
+    ("c.761_762insA", "the c.761_762insAGG variant", False),
+    ("c.761_762insA", "the c.761_762insA variant", True),
+    # recommendations/DNA/alleles/: 'NM_004006.2:c.[2376G>C;3103del]', 'NM_004006.2:c.[2376G>C];[3103del]', 'NM_004006.2:c.2376G>C(;)3103del'
+    ("c.2376G>C", "NM_004006.2:c.[2376G>C;3103del]", True),
+    ("c.3103del", "NM_004006.2:c.[2376G>C;3103del]", True),
+    ("c.3103del", "NM_004006.2:c.[2376G>C];[3103del]", True),
+    ("c.3103del", "NM_004006.2:c.2376G>C(;)3103del", True),
+    ("c.376G>C", "NM_004006.2:c.[2376G>C];[3103del]", False),
+    # recommendations/DNA/alleles/, syntax: coordinate_type ".[" position_edit: an allele in a bracket is on the reference type written before the bracket
+    ("c.2376G>C", "NC_000023.11:g.[2376G>C];[3103del]", False),
+]
+
+
+@pytest.mark.parametrize("candidate,text,expected", HGVS_KNOWN)
+def test_the_coding_change_is_found_only_as_a_whole_hgvs_name(candidate, text, expected):
+    """Known answers from the HGVS Nomenclature pages named in HGVS_KNOWN (read 2026-12-14):
+    a position may begin with - or *, carry a + or - offset and be the end of a range, so a
+    number that follows one of these characters or another digit is part of a longer
+    position; an edit that goes on in letters, or an inserted sequence followed by a repeat
+    count, is a longer allele."""
+    names = clients.coding_spellings(candidate)
+    assert names, candidate
+    assert clients.mentions_coding(text, names) is expected
+    assert bool(clients.coding_change_spans(text, names)) is expected
+
+
+@pytest.mark.parametrize("prefix", ["g", "m", "n", "o", "p", "r"])
+def test_a_name_on_another_reference_sequence_type_is_not_the_coding_change(prefix):
+    """HGVS Nomenclature, recommendations/general/ (read 2026-12-14): the reference sequence
+    types are c (coding DNA), g (linear genomic), m (mitochondrial DNA), n (non-coding DNA),
+    o (circular genomic), p (protein) and r (RNA). Only c. numbers a coding sequence."""
+    names = clients.coding_spellings("c.100A>G")
+    assert not clients.mentions_coding(f"NC_000001.11:{prefix}.100A>G was found", names)
+    assert clients.mentions_coding("NM_000001.1:c.100A>G was found", names)
+
+
+def test_coding_change_spans_give_the_place_of_each_whole_name_in_the_text_as_it_stands():
+    """The function's own contract: (start, end) of the change without its ``c.``, in the
+    text as given, spaces around the arrow included ('c.1012C > T' is PMID 33320377 as
+    PubTator3 served it on 2026-12-06)."""
+    names = clients.coding_spellings("c.1012C>T")
+    text = "c.11012C > T\tc.1012C > T\t1012C>T;c.1012C>TT"
+    spans = clients.coding_change_spans(text, names)
+    assert [text[a:b] for a, b in spans] == ["1012C > T", "1012C>T"]
+    assert clients.coding_change_spans(None, names) == [] and clients.coding_change_spans(text, []) == []
+
+
+@pytest.mark.parametrize("dash", ["‐", "‑", "‒", "–", "—", "−", "－"])
+def test_a_typeset_dash_or_minus_before_the_number_is_read_as_the_hgvs_minus(dash):
+    """A printed text may set the '-' of 'c.-100A>G' or 'c.88-100A>G' as another dash or as
+    the minus sign. The Unicode Character Database, as Python's unicodedata gives it, puts
+    HYPHEN-MINUS, HYPHEN, NON-BREAKING HYPHEN, FIGURE DASH, EN DASH, EM DASH and FULLWIDTH
+    HYPHEN-MINUS in the general category Pd (dash punctuation) and names U+2212 MINUS SIGN.
+    A number after one of them is taken as part of a longer position: the cost is a bare
+    name set directly after a dash, which then counts for nothing. None of these characters
+    stood before a candidate's coding change in the 101,522 passages of the level-2
+    development bundles (looked at on 2026-12-14)."""
+    import unicodedata
+
+    assert unicodedata.category(dash) == "Pd" or unicodedata.name(dash) == "MINUS SIGN"
+    names = clients.coding_spellings("c.100A>G")
+    for text in (f"the c.{dash}100A>G variant", f"the c.88{dash}100A>G variant", f"the {dash}100A>G variant"):
+        assert not clients.mentions_coding(text, names), text
+    assert clients.mentions_coding(f"FAKE1 {dash} c.100A>G was found", names)
+
+
+THE_PASSAGE ="The c.100A>G variant in FAKE1 was inherited."
+
+
+def test_a_quote_holds_the_coding_change_only_where_its_passage_writes_it_whole():
+    """The rule of 0.2.2, worked by hand: '100A>G variant in FAKE1' read alone holds a bare
+    100A>G, but in the passage it was cut from the name is c.2100A>G, and a number with more
+    digits is another position. The same words cut after the 'c.' of c.100A>G are a quote
+    of that name."""
+    names = clients.coding_spellings("c.100A>G")
+    assert clients.quote_holds_coding_change("100A>G variant in FAKE1", "The c.2100A>G variant in FAKE1 was inherited.", names) == (False, ["c.2100A>G"])
+    assert clients.quote_holds_coding_change("100A>G variant in FAKE1", THE_PASSAGE, names) == (True, [])
+    assert clients.quote_holds_coding_change("The c.100A>G variant", THE_PASSAGE, names) == (True, [])
+    assert clients.quote_holds_coding_change("variant in FAKE1 was inherited", THE_PASSAGE, names) == (False, [])
+    assert clients.quote_holds_coding_change("not in the passage", THE_PASSAGE, names) == (False, [])
+    assert clients.quote_holds_coding_change("", THE_PASSAGE, names) == (False, [])
+    # the quote stands twice in the passage: once inside a longer name, once whole
+    assert clients.quote_holds_coding_change("100A>G variant", "Not the c.2100A>G variant but the c.100A>G variant was inherited.", names) == (True, [])
+    # an allele cut short on the right: 'c.100del' out of 'c.100delinsAT'
+    assert clients.quote_holds_coding_change("carried the c.100del", "She carried the c.100delinsAT variant.", clients.coding_spellings("c.100del")) == (False, ["c.100delinsAT"])
+
+
+_BASES = st.sampled_from("ACGT")
+_SEQ = st.text(alphabet="ACGT", min_size=1, max_size=3)
+_NUMBER = st.integers(1, 9999)
+
+
+@st.composite
+def shorter_and_longer(draw):
+    """A coding change and a longer HGVS name that holds its characters: after a longer
+    position (HGVS numbering: more digits, a leading - or *, a + or - offset, the end of a
+    range), before a longer allele (letters after the edit, a repeat count after an inserted
+    sequence), or on another reference sequence type."""
+    kind = draw(st.sampled_from(["sub", "del", "dup", "delins", "ins"]))
+    lead = draw(st.sampled_from(["", "", "-", "*"]))
+    start = draw(_NUMBER)
+    if kind == "ins":
+        position = f"{start}_{start + 1}"
+    else:
+        position = f"{start}" + draw(st.sampled_from(["", "", f"+{draw(_NUMBER)}", f"-{draw(_NUMBER)}"]))
+    edit = {"sub": f"{draw(_BASES)}>{draw(_BASES)}", "del": "del", "dup": "dup", "delins": f"delins{draw(_SEQ)}", "ins": f"ins{draw(_SEQ)}"}[kind]
+    body = f"{lead}{position}{edit}"
+    n = draw(_NUMBER)
+    if lead == "":
+        lefts = [str(n), "-", "*", f"{n}+", f"{n}-", f"-{n}+", f"*{n}-"] + ([f"{n}_"] if kind in ("del", "dup", "delins") else [])
+    elif lead == "-":
+        lefts = [str(n), f"-{n}", f"*{n}"]   # the offset of an intronic position, as c.88-3
+    else:
+        lefts = [f"{n}_", f"-{n}_"]         # the end of a range
+    rights = {"sub": [draw(_SEQ)], "del": [f"ins{draw(_SEQ)}", draw(_SEQ)], "dup": [draw(_SEQ)], "delins": [draw(_SEQ), f"[{n}]"], "ins": [draw(_SEQ), f"[{n}]"]}[kind]
+    how = draw(st.sampled_from(["left", "right", "both", "type"]))
+    left = draw(st.sampled_from(lefts)) if how in ("left", "both") else ""
+    right = draw(st.sampled_from(rights)) if how in ("right", "both") else ""
+    prefix = draw(st.sampled_from(["g", "m", "n", "o", "r"])) if how == "type" else "c"
+    return f"c.{body}", f"{prefix}.{left}{body}{right}"
+
+
+FRAMES = {"alone": "{}", "sentence": "The {} variant was found.", "reference": "NM_000001.1:{}", "brackets": "({})", "table": "Family 3\t{}\tmaternal"}
+
+
+def framed(name: str, frame: str) -> str:
+    """The name in a frame of FRAMES, or as the one allele of an HGVS allele bracket: c.[...]."""
+    return f"{name[:2]}[{name[2:]}]" if frame == "allele" else FRAMES[frame].format(name)
+
+
+@given(pair=shorter_and_longer(), frame=st.sampled_from([*FRAMES, "allele"]))
+@settings(deadline=None, max_examples=400)
+def test_property_a_coding_change_is_never_found_inside_a_longer_name(pair, frame):
+    """AGENTS.md: 'Evidence for one allele is never read from another'. Whatever longer name
+    holds the characters of the candidate's coding change, the change is not found in it;
+    written whole in the same frame, it is."""
+    shorter, longer = pair
+    names = clients.coding_spellings(shorter)
+    assert names and shorter[2:] in longer
+    assert clients.coding_change_spans(framed(longer, frame), names) == []
+    assert not clients.mentions_coding(framed(longer, frame), names)
+    assert clients.mentions_coding(framed(shorter, frame), names)
