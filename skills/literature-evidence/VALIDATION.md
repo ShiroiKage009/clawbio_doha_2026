@@ -1,36 +1,140 @@
 # literature-evidence: validation
 
-Level 2 of PLAN.md 9.2 for this skill, as restated on 6 December 2026: "For about 20
-published cases with a recorded source paper: the paper is found and quoted with no cutoff,
-and absent when the cutoff predates it. For shuffled gene-phenotype pairs whose two patients
+Level 2 of PLAN.md 9.2 for this skill, as restated on 6 December 2026 (shuffled pairs) and on
+14 December 2026 ("quoted"). For about 20 published cases with a recorded source paper: the
+paper is found with no cutoff, and absent when the cutoff predates it; "quoted" is the ratio
+quoted / quotable registered below. "For shuffled gene-phenotype pairs whose two patients
 share no observed HPO term, the literature support S of every shuffled pair is below one
 supporting line (ln 2.08 = 0.732, a project prior) and below S of the same gene's true pair;
 the number of shuffled pairs with any positive row is reported beside it [...]. Every quote
 is found in the fetched text".
 
-## Status on 2026-12-13, version 0.2.0
+## The criterion "quoted", registered 14 December 2026
+
+Until version 0.2.0 the plan asked that the paper be "found and quoted", and "quoted" was
+counted out of all cases, a case that was not read counting as not quoted. The user decided
+on 14 December 2026: "Use abstracts but make sure that this is clearly denoted as a ratio of
+quotable vs unquotable evidence."
+
+The registered text is the header of `validation/litev_level2.py`, committed as 52c04d0f
+before the held-out retrieval was started and before any held-out case was read. Item 4
+was completed the same day, in the commit that brought this section, as the text itself
+says. `report` prints the text with the figures:
+
+```text
+Criterion "quoted", registered 14 December 2026
+Registered before any held-out case was retrieved or read: the 20 held-out cases had been
+drawn on 13 December 2026 and nothing else of them existed. Item 4 was completed the same
+day, while the held-out retrieval ran and before any of its results was read: a pair
+prepared for reading and not graded leaves the criterion not assessable.
+
+PLAN.md 9.2, skill 4, asks: "the paper is found and quoted with no cutoff". The user decided
+on 14 December 2026: "Use abstracts but make sure that this is clearly denoted as a ratio of
+quotable vs unquotable evidence." From that day "quoted" is measured and judged as follows.
+
+1. Quotable. A case is quotable when the text fetched for its source paper (default arm, no
+   cutoff; full text or abstract, whichever was fetched) holds a passage that spells the
+   coding change of the case's variant and names the gene: line_1_possible gives 'possible'.
+   Code decides this from the retrieval bundle alone; no reader takes part. Every other
+   case is unquotable, with its reason: the coding change stands in no passage that names
+   the gene, the variant is named only another way, the variant is not named, or the source
+   paper was not fetched.
+2. Quoted. A case is quoted when its true pair was read and a same-variant row cites the
+   source paper with a quote that stands in the fetched text and spells the coding change,
+   in a passage that spells it and names the gene (line_1_quoted): the grader's rule for
+   that line, asked of the passage as well as of the quote, whatever the row scored. A read
+   whose claims file the grader refused is a read without a quote.
+3. Figure. "Quoted" is the ratio quoted / quotable over the quotable cases that were read.
+   It is printed with the split quotable : unquotable over all cases (by reason, full text
+   and abstract apart), the same split of the cases read, the quotable cases that were not
+   read (not assessed: neither quoted nor failed) and the plain count of quoted cases out
+   of all cases. The ratio is not a rate over all cases and is not printed without them.
+4. Pass mark. Every quotable case that was read is quoted: the ratio is 1, over at least
+   one case. With no quotable case read, with a case not yet retrieved, with a pair that
+   was prepared for reading and is not graded, or with a quote counted in a case that code
+   calls unquotable, the criterion is not assessable: neither passed nor failed.
+
+Where this differs from the plan's wording: the plan asks "quoted" of every case, about 20;
+here an unquotable case and a case that was not read do not fail it, and are counted beside
+the ratio. The mark itself is the plan's: all, with no allowance. "Quoted" is tied to the
+same-variant line and to the grader's rule; the plan names no line. "Found" is not changed:
+it stays the count of source papers among the fetched documents out of all cases, and a
+case whose paper was not fetched is a failure of "found" on record. Which cases are read is
+the rule of pairs_to_read, fixed on 6 December 2026 without regard to which are quotable;
+it is not changed here.
+```
+
+`report` never prints the ratio alone. Three figures stand together:
+
+- **quotable : unquotable**, over all cases: what code finds in the fetched text of the
+  source paper. An abstract counts like a full text.
+- **quoted / quotable**, over the quotable cases that were read: the criterion. A quotable
+  case that was not read is not assessed. An unquotable case cannot fail it and cannot pass it.
+- **quoted, plain count out of all cases**: printed so that nobody takes the ratio for a
+  rate over all cases.
+
+"Quoted" is narrower than the count of 0.2.0, which took any verified quote of the source
+paper on a same-variant claim. `grade` writes both (`source_paper_quoted_by_the_line_1_rule`,
+`source_paper_quoted_on_line_1`) and `report` prints the old count beside the new one. On
+the demo bundle the two differ: the verified quotes of claim c01 name only p.Ser252Trp
+(`test_grade_and_report_tell_a_quote_that_passes_the_rule_from_any_quote_on_the_demo_bundle`).
+
+## Status on 2026-12-14, version 0.2.1
 
 **The figure of record does not exist yet.** It is one run on the merged code over 20
-held-out cases (retrieval) and 16 held-out reads. The cases are drawn; nothing else of it
-has run. The reads wait for the user's decision on the spend.
+held-out cases (retrieval) and 16 held-out reads. The held-out retrieval was started on
+2026-12-14 ("Held-out retrieval" below); nothing of it is reported in this file. The reads
+are not to start: the user has not allowed the spend.
 
-What has run is development data. The retrieval rules, the grading rules and the agent
-procedure were changed on these 20 cases, so no figure below is a result of record.
+What is reported is development data. The retrieval rules, the grading rules and the agent
+procedure were changed on these 20 cases, so no figure below is a result of record. Version
+0.2.1 changes the validation script, this file and the wording; the skill's own code is
+that of 0.2.0.
 
 | Criterion | Development set (20 cases) | Held-out set |
 |---|---|---|
-| Source paper found (among the fetched documents), no cutoff | 17 of 20 (version 0.1.0: 14 of 20) | not run |
-| Source paper absent under a cutoff at its own date | 20 of 20 | not run |
-| Source paper quoted on the same-variant line | not read on 0.2.0. The fetched text allows it in 4 of 20 (see "What the fetched text allows") | not run |
-| S of shuffled pairs | not read on 0.2.0 (pilot on 0.1.0: one clean shuffle, S 0.073) | not run |
-| Every quote in the fetched text | not read on 0.2.0 (pilot on 0.1.0: 115 of 115) | not run |
+| Source paper found (among the fetched documents), no cutoff | 17 of 20 (version 0.1.0: 14 of 20) | retrieval started; not reported |
+| Source paper absent under a cutoff at its own date | 20 of 20 | retrieval started; not reported |
+| Quotable : unquotable, by code from the fetched text | 4 : 16 of 20 cases | retrieval started; not reported |
+| Quoted / quotable, over the quotable cases that were read | no case was read on 0.2.0 or 0.2.1: not assessable | not read |
+| Quoted, plain count out of all cases | no case was read | not read |
+| S of shuffled pairs | not read on 0.2.0 or 0.2.1 (pilot on 0.1.0: one clean shuffle, S 0.073) | not read |
+| Every quote in the fetched text | not read on 0.2.0 or 0.2.1 (pilot on 0.1.0: 115 of 115) | not read |
 
-**Expect "found and quoted" to fail as the plan words it.** By code alone, the fetched text
-of the source paper holds a passage that spells the coding change and names the gene in 4
-of the 20 development cases. In the other 13 fetched papers no reader can write a
-same-variant claim that passes: 9 texts do not name the variant at all (8 of them
-abstracts). This bounds the held-out result before a token is spent; see "Open
-questions".
+### The development figures under the registered wording
+
+Printed by `report` of version 0.2.1 (the script as committed with this file) for the
+development run (default arm; the unpacked `work.tar.gz`), and kept as
+`/data/runs/lit-level2-dev/report-v0.2.1.txt`. The lines of the registered text are left
+out here:
+
+```text
+  cases: 20
+  quotable : unquotable = 4 : 16 (of 20 cases; decided by code from the fetched text of the source paper, full text or abstract)
+    quotable: 4 (L2-COQ7, L2-EIPR1, L2-KLHL20, L2-SEC61A1); full text 2, abstract 2
+    unquotable: 16
+      source paper fetched, no same-variant quote possible: 13 (coding_change_without_gene 1; other_name_only 3; variant_not_named 9)
+        coding_change_without_gene: L2-LZTR1
+        other_name_only: L2-GALE, L2-MPV17, L2-STK11
+        variant_not_named: L2-ATP6V1A, L2-CAPN1, L2-CHD8, L2-FBXO11, L2-GUK1, L2-NHS, L2-PLS3, L2-PSMD12, L2-RGS9
+      source paper not fetched: 3 (L2-IRAK2, L2-SMAD4, L2-TGFB3)
+  by the rule of pairs_to_read, shuffle would prepare 8 cases for reading (L2-ATP6V1A, L2-CAPN1, L2-CHD8, L2-COQ7, L2-GALE, L2-LZTR1, L2-NHS, L2-STK11); quotable among them: 1 (L2-COQ7)
+  true pairs read: 0 of 20 cases; quotable cases not read: 4 (L2-COQ7, L2-EIPR1, L2-KLHL20, L2-SEC61A1) (not assessed: neither quoted nor failed)
+  quoted / quotable, over the quotable cases that were read: no case was read
+  quoted, plain count out of all cases: no case was read
+  pass mark: every quotable case that was read is quoted; result: NOT ASSESSABLE
+```
+
+In words: of the 20 development cases, 4 are quotable (2 by full text, 2 by abstract)
+and 16 are unquotable. Of the unquotable, 13 have a fetched source paper in which no
+same-variant quote is possible (1 spells the coding change only where the gene is not
+named, 3 name the variant only another way, 9 do not name it) and 3 have a source
+paper that was not fetched. No pair was read on 0.2.0 or 0.2.1, so there is no ratio, no
+plain count and no verdict. The three reads of the pilot (0.1.0, below) are not restated:
+they were graded by other rules, and their three cases are among the unquotable ones here.
+
+By the rule that fixes which pairs are read, the reads would cover 1 of the 4 quotable
+development cases (L2-COQ7); see "Open questions", item 1.
 
 ## Level 1
 
@@ -70,10 +174,14 @@ $L2 retrieve --run /data/work/lit-level2-dev --arms v010,protein,clinvar_names,d
 $L2 report   --run /data/work/lit-level2-dev
 $L2 survey   --run /data/runs/lit-level2-prerun      # publication types and tag names in the cached Europe PMC answers
 
+# Development set under the wording of 14 December 2026 (run on 2026-12-14; no network, no model)
+mkdir -p /data/scratch/litev-021 && tar xzf /data/runs/lit-level2-dev/work.tar.gz -C /data/scratch/litev-021
+$L2 report   --run /data/scratch/litev-021/lit-level2-dev > /data/runs/lit-level2-dev/report-v0.2.1.txt
+
 # Held-out set
 RUN=/data/work/lit-level2-heldout
 $L2 cases    --run $RUN --n 20 --offset 15 --ref d59eca70a26abebb8a8027c3ec2c3a414800d4e2 --not-in /data/runs/lit-level2-dev   # done 2026-12-13
-$L2 retrieve --run $RUN      # live, no model, resumable, detached; an estimate of one to one and a half hours (the development runs took 1.4 to 4 minutes per case)
+$L2 retrieve --run $RUN      # live, no model, resumable, detached; started 2026-12-14 (see "Held-out retrieval" for the time it takes)
 $L2 report   --run $RUN
 # only after the user's decision on the spend:
 $L2 shuffle  --run $RUN      # picks 8 cases by rule, retrieves their shuffled pairs, writes 16 folders under $RUN/reads/
@@ -92,6 +200,34 @@ $L2 report   --run $RUN
 - `grade` computes S per pair: the sum over rows with value above 0 of value times
   ln(odds of the row's tier), capped at ln 18.7 (PLAN.md 7.1; one supporting line is ln 2.08).
 
+## Held-out retrieval
+
+Started on 2026-12-14 at 14:18, after the criterion was committed, detached with
+`setsid nohup`:
+
+```bash
+cd /data/work/lit-level2-heldout-code-ee7f74a4
+setsid nohup .venv/bin/python skills/literature-evidence/validation/litev_level2.py retrieve \
+    --run /data/work/lit-level2-heldout > /data/work/lit-level2-heldout/retrieve.log 2>&1 < /dev/null &
+```
+
+- The code is a `git archive` of commit ee7f74a4 (branch `skill/literature-evidence-021`,
+  version 0.2.1) with its own environment (`uv sync --frozen --extra literature-evidence`),
+  so that the job does not depend on a worktree. It is not the merged code yet; the skill's
+  own code in it is the code merged as 0.2.0.
+- State: `/data/runs/lit-level2-heldout/state.json` (stage, command, PID, log, start time).
+  Progress: `/data/work/lit-level2-heldout/state.json`, which the script writes before each
+  case and ends with `retrieve done`.
+- To resume, run the same command again from any checkout of the branch: finished cases are
+  skipped and the services' answers come from the cache in the work folder.
+- Time: estimated at launch as one to one and a half hours, from the development runs (1.4
+  to 4 minutes per case, with a cache that was partly filled). The first held-out case took
+  7 minutes (14:18:28 to 14:25:21 in the job's state file) with an empty cache; at that
+  pace the run takes two to three hours.
+- When this file was written the job was running. Only its progress had been looked at (the
+  case it was at and how many were done), none of its results. Its figures come from `report`
+  and are not in this file.
+
 ## Development retrieval, four arms
 
 Run on 2026-12-13, 12:08 to 13:05, at commit 32bdf6f6 (the retrieval code has not changed
@@ -103,7 +239,7 @@ services for what that cache lacked. No service failed in any arm (0 of 20 cases
 | `v010` | version 0.1.0: the coding name only, leads ordered by number of searches | 17 | 14 | 3, 11 | 0 | 19 |
 | `protein` | the protein name of the phenopacket, as a variant annotator would give it | 18 | 16 | 3, 13 | 13 | 19 |
 | `clinvar_names` | protein name, dbSNP number and aliases of the exact ClinVar record as search names | 18 | 16 | 3, 13 | 18 | 19 |
-| `default` | the lead ranking (`lead_ranking_keys`): version 0.2.0 as shipped | 18 | 17 | 4, 13 | 18 | 19 |
+| `default` | the lead ranking (`lead_ranking_keys`): versions 0.2.0 and 0.2.1 as shipped | 18 | 17 | 4, 13 | 18 | 19 |
 
 Default arm, further figures:
 
@@ -130,7 +266,9 @@ by the gene-function search and two papers of 2004 and 2005 on much-studied gene
 
 ### What the fetched text allows on the same-variant line
 
-`report` applies the grader's rule to the fetched text of each source paper (default arm):
+`report` applies the grader's rule to the fetched text of each source paper (default arm).
+The first row is the quotable cases of the registered criterion; the other rows are the
+unquotable ones, by reason:
 
 | The source paper's fetched text | Cases | Which |
 |---|---|---|
@@ -149,7 +287,7 @@ come from a look into the bundles; `report` prints the counts and the case names
 
 Six reads by `evidence-judge` (`claude-fable-5-2`, effort `high`) on three cases, before
 the final review. Kept here because the rules were changed on it; none of its figures
-describes version 0.2.0.
+describes version 0.2.0 or 0.2.1.
 
 - True pairs (ATP6V1A, CAPN1, CHD8): 11, 16 and 16 positive rows; the source paper was
   quoted in all three, on some line.
@@ -177,9 +315,12 @@ search is not "nothing found"; shuffled partners share no observed term.
    its folder (`reading/`, `retrieval_bundle.json`, `candidates.tsv`, `reader_note.txt`) and
    the agent procedure of `SKILL.md`. Readers do not run the grader and do not test quotes
    with code. Both kinds of pair carry the same note.
-5. `grade`, then `report`. "Quoted" is counted on the same-variant line, out of 20, with a
-   case that was not read not counted as quoted.
-6. A second reader checks every counted same-variant row, every counted patient row that
+5. `grade`, then `report`. "Quoted" is reported as the registered criterion words it: the
+   ratio over the quotable cases that were read, with the split of all 20 cases and the
+   plain count out of 20 beside it.
+6. A second reader checks every counted same-variant row, every same-variant row behind a
+   case that `report` counts as quoted (such a row scores zero when the reader marked the
+   case's own patient, so it is not among the counted rows), every counted patient row that
    cites the case's own paper (`counted_patient_rows_citing_source_paper` in
    `pair_results.json`) and every positive row of a shuffled pair: does the quote say what
    the claim says, and is the patient another patient.
@@ -189,18 +330,29 @@ search is not "nothing found"; shuffled partners share no observed term.
 
 ## Open questions
 
-1. **"Found and quoted" against the access.** With 13 of 17 source papers as abstracts,
-   the same-variant line cannot quote most of them under any spelling rule. Options, none
-   applied: report "quoted" over the cases where `report` says a quote is possible, beside
-   the count out of 20; fetch full text from further sources; restate the criterion. The
-   plan gives no pass mark below "found".
-2. **The gene tie in tables.** A table row that spells the coding change in a paper about
+1. **The reads may cover few quotable cases.** `pairs_to_read` was fixed on 6 December
+   2026, before "quotable" existed: three full texts, two found by the fewest kinds of
+   search, then alphabetical. On the development set as 0.2.0 retrieved it, it picks 8
+   cases of which 1 is quotable (L2-COQ7); the other quotable cases would not be read,
+   and the ratio would rest on 1 case. Not applied: reading the quotable cases first. That
+   is a change of a registered rule. If it is made, it should be made before `report` is run
+   on the held-out retrieval, so that the rule is chosen without knowing which held-out
+   cases are quotable.
+2. **Access.** The criterion now counts what the access allows; the access itself is
+   unchanged: 13 of the 17 fetched development papers came as an abstract. Fetching full
+   text from further sources would move cases from unquotable to quotable; it was not tried.
+3. **The gene tie in tables.** A table row that spells the coding change in a paper about
    one gene fails the tie when the table does not print the symbol (L2-LZTR1). Accepting
    the document's title as the tie would be a change of a scoring rule; it was not made.
-3. **Three source papers are still not fetched.** Not applied: ClinVar's own citations as
+4. **Three source papers are still not fetched.** Not applied: ClinVar's own citations as
    leads (the final review's 3.2, item 5; the link name was not read in the E-utilities
    documentation); a larger cap (readers already cannot hold a median file of 569 kB).
-4. **The own paper is most of the literature for a new gene.** The case's patient is the
+5. **A quote cut inside a longer number.** The grader tests the coding change on the quote,
+   not on its passage, so a quote that starts inside another allele's position (`100A>G`
+   cut out of `c.2100A>G`) would read as this allele's. `line_1_quoted` tests the passage
+   too; the grader was not changed, since that is a scoring rule. Shown only on a synthetic
+   passage; no such claim has been seen.
+6. **The own paper is most of the literature for a new gene.** The case's patient is the
    published individual, so the reader marks that report and it scores zero. Where little
    else is published, S of the true pair can be small; `report` prints the comparison with
    the shuffled pair both ways.
@@ -217,15 +369,24 @@ search is not "nothing found"; shuffled partners share no observed term.
 - At most 30 publications are fetched per candidate; "nothing found" speaks for those only.
 - Level 2 tests one candidate per case, a causal one. It says nothing about how the rows
   of a wrong candidate of the same patient compare; that is the integrator's validation.
+- "Quotable" says what the fetched text and the spelling rule allow, not what the paper
+  reports: a paper that gives the variant by its protein name, or in a table that does not
+  print the gene symbol, is unquotable. "Quoted" says that a quote passes the same rule,
+  not that the passage reports the case's variant in a patient; the second reader checks that.
+- The ratio can rest on one case. `report` prints the denominator and the cases with it.
 - Tier weights and the combination of rows are the integrator's. S is an upper bound on
   what PLAN.md 7.2 lets these rows add, not a score.
 
 ## Not verified
 
-- Nothing of version 0.2.0 was read by a model: no claims file exists for it outside the
-  demo's recorded one. `shuffle`, `grade` and the pair part of `report` were run end to end
-  on one development case with two claims files that hold no claim.
-- The held-out retrieval was not started; its 20 cases were only drawn.
+- Nothing of version 0.2.0 or 0.2.1 was read by a model: no claims file exists for them
+  outside the demo's recorded one. On 0.2.0, `shuffle`, `grade` and the pair part of `report`
+  were run end to end on one development case with two claims files that hold no claim. On
+  0.2.1, `grade` and `report` were run end to end only on the demo bundle with two
+  same-variant claims (a test); `line_1_quoted` has met no claims file a reader wrote for a
+  level-2 case.
+- The held-out retrieval had not finished when this file was written, and none of its
+  results was read.
 - The development set is not pinned to a commit of the store.
 - Arm `v010` rests on answers of 2026-12-06 and the other arms partly on answers of
   2026-12-13; a paper indexed in between could move a place in the fetch order.

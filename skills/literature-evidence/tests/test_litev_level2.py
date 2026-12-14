@@ -296,3 +296,310 @@ def test_property_line_1_possible_does_not_depend_on_passage_order_and_more_text
     assert level2.line_1_possible(_bundle(shuffled), "999999901") == got
     more = level2.line_1_possible(_bundle([*passages, "c.100A>G in FAKE1."]), "999999901")
     assert more == "possible" and order.index(more) >= order.index(got)
+
+
+# ------------------------- criterion "quoted": the ratio quoted / quotable (14 December 2026)
+
+# What `report` printed for the default arm of the development run on 2026-12-13
+# (/data/runs/lit-level2-dev/report.txt: the lines "possible", "coding_change_without_gene" and
+# "other_name_only", and the three cases with found=False); the other nine are 'variant_not_named'.
+DEV_LINE_1 = {**{f"L2-{gene}": "variant_not_named" for gene in DEV},
+              **{f"L2-{gene}": "possible" for gene in ("COQ7", "EIPR1", "KLHL20", "SEC61A1")},
+              "L2-LZTR1": "coding_change_without_gene",
+              **{f"L2-{gene}": "other_name_only" for gene in ("GALE", "MPV17", "STK11")},
+              **{f"L2-{gene}": "not_fetched" for gene in ("IRAK2", "SMAD4", "TGFB3")}}
+
+
+def test_the_criterion_is_registered_with_its_date_the_users_words_and_the_plans():
+    """The user, 14 December 2026 (BUILD_STATUS.md, decisions of that day): 'Use abstracts but
+    make sure that this is clearly denoted as a ratio of quotable vs unquotable evidence.'
+    PLAN.md 9.2, skill 4: 'the paper is found and quoted with no cutoff'. The pass mark stands
+    in the script header and is the text `report` prints."""
+    text = " ".join(level2.QUOTED_CRITERION.split())
+    assert "14 December 2026" in text
+    assert "Use abstracts but make sure that this is clearly denoted as a ratio of quotable vs unquotable evidence." in text
+    assert "the paper is found and quoted with no cutoff" in text
+    assert "Pass mark" in text and "not assessable" in text
+    assert level2.QUOTED_CRITERION in level2.__doc__, "the script header holds the registered text itself"
+    assert level2.QUOTED_CRITERION in (SKILL_DIR / "VALIDATION.md").read_text(encoding="utf-8"), "VALIDATION.md gives the registered text word for word"
+
+
+def test_quoted_figures_of_the_development_set_before_any_read():
+    """BUILD_STATUS.md, 14 December 2026: 'On the 20 development cases a quote was possible in
+    4 (13 of 17 fetched source papers were abstracts)'; the kinds per case are those of the
+    development run's report.txt of 2026-12-13. So: quotable 4, unquotable 16, of which 13
+    with a fetched source paper (17 - 4) and 3 without. Nothing of 0.2.0 was read, so there is
+    no ratio and no verdict."""
+    got = level2.quoted_figures(DEV_LINE_1, {})
+    assert got["cases"] == 20
+    assert got["quotable"] == ["L2-COQ7", "L2-EIPR1", "L2-KLHL20", "L2-SEC61A1"]
+    assert {kind: len(names) for kind, names in got["unquotable"].items()} == {"coding_change_without_gene": 1, "other_name_only": 3, "variant_not_named": 9, "not_fetched": 3}
+    assert sum(len(names) for names in got["unquotable"].values()) == 16
+    assert sum(len(names) for kind, names in got["unquotable"].items() if kind != "not_fetched") == 13
+    assert got["read"] == [] and got["quotable_not_read"] == got["quotable"]
+    assert (got["numerator"], got["denominator"]) == (0, 0)
+    assert got["verdict"] == "not_assessable", "no quotable case was read: neither passed nor failed"
+
+
+def test_quoted_figures_worked_by_hand():
+    """Worked by hand from the registered text: of the 8 development cases the final review
+    fixed for reading (COQ7, EIPR1, FBXO11, GUK1, KLHL20, LZTR1, RGS9, SEC61A1), 4 are
+    quotable. With a rule-passing quote in COQ7, EIPR1 and SEC61A1 and none in KLHL20 the
+    ratio is 3/4 and the mark is missed; the plain count is 3 of 20. With KLHL20 quoted too
+    it is 4/4 and passes."""
+    read = ["L2-COQ7", "L2-EIPR1", "L2-FBXO11", "L2-GUK1", "L2-KLHL20", "L2-LZTR1", "L2-RGS9", "L2-SEC61A1"]
+    quoted = {name: name in ("L2-COQ7", "L2-EIPR1", "L2-SEC61A1") for name in read}
+    got = level2.quoted_figures(DEV_LINE_1, quoted)
+    assert got["read_quotable"] == ["L2-COQ7", "L2-EIPR1", "L2-KLHL20", "L2-SEC61A1"]
+    assert got["read_unquotable"] == ["L2-FBXO11", "L2-GUK1", "L2-LZTR1", "L2-RGS9"]
+    assert got["quoted"] == ["L2-COQ7", "L2-EIPR1", "L2-SEC61A1"] and got["quotable_not_read"] == []
+    assert (got["numerator"], got["denominator"], got["cases"]) == (3, 4, 20)
+    assert got["verdict"] == "fail"
+    assert level2.quoted_figures(DEV_LINE_1, {**quoted, "L2-KLHL20": True})["verdict"] == "pass"
+
+
+def test_quoted_figures_never_pass_on_nothing_and_never_count_a_quote_where_none_is_possible():
+    assert level2.quoted_figures({}, {})["verdict"] == "not_assessable"
+    only_unquotable = level2.quoted_figures(DEV_LINE_1, {"L2-FBXO11": False, "L2-LZTR1": False})
+    assert only_unquotable["denominator"] == 0 and only_unquotable["verdict"] == "not_assessable", "an unquotable case that was not quoted is no failure and no pass"
+    odd = level2.quoted_figures(DEV_LINE_1, {"L2-COQ7": True, "L2-LZTR1": True})
+    assert odd["quoted"] == ["L2-COQ7"] and odd["quoted_where_unquotable"] == ["L2-LZTR1"]
+    assert odd["verdict"] == "not_assessable", "the two rules disagree on a case: the measurement is not to be trusted either way"
+    unfinished = level2.quoted_figures({**DEV_LINE_1, "L2-NEW": "not_retrieved"}, {"L2-COQ7": True})
+    assert unfinished["not_retrieved"] == ["L2-NEW"] and unfinished["cases"] == 21 and unfinished["verdict"] == "not_assessable"
+    all_four = {name: True for name in ("L2-COQ7", "L2-EIPR1", "L2-KLHL20", "L2-SEC61A1")}
+    assert level2.quoted_figures(DEV_LINE_1, all_four)["verdict"] == "pass"
+    waiting = level2.quoted_figures(DEV_LINE_1, all_four, pending=["L2-LZTR1"])
+    assert waiting["prepared_not_graded"] == ["L2-LZTR1"] and waiting["verdict"] == "not_assessable", "no verdict while a pair prepared for reading has no graded claims file"
+
+
+_KINDS = st.sampled_from(["possible", "coding_change_without_gene", "other_name_only", "variant_not_named", "not_fetched"])
+
+
+@given(st.dictionaries(st.sampled_from([f"L2-G{i:02d}" for i in range(12)]), st.tuples(_KINDS, st.sampled_from(["unread", "read", "quoted"])), max_size=12), st.randoms())
+def test_property_quoted_figures(table, rng):
+    """The ratio is over the quotable cases that were read and over nothing else: the split
+    covers every case once; a case that was not read, and a case code calls unquotable and
+    no reader quoted, move neither the ratio nor the verdict; one more quoted case never
+    lowers the ratio; the order of the files does not matter."""
+    allowed = {name: kind for name, (kind, _) in table.items()}
+    quoted = {name: state == "quoted" for name, (_, state) in table.items() if state != "unread"}
+    got = level2.quoted_figures(allowed, quoted)
+    unquotable = [name for names in got["unquotable"].values() for name in names]
+    assert sorted(got["quotable"] + unquotable) == sorted(allowed) and got["cases"] == len(allowed)
+    assert sorted(got["read_quotable"] + got["read_unquotable"]) == got["read"] == sorted(quoted)
+    assert sorted(got["read_quotable"] + got["quotable_not_read"]) == got["quotable"]
+    assert 0 <= got["numerator"] == len(got["quoted"]) <= got["denominator"] == len(got["read_quotable"]) <= len(got["quotable"]) <= got["cases"]
+    assert set(got["quoted"]) <= set(got["quotable"]) and not set(got["quoted_where_unquotable"]) & set(got["quotable"])
+    if got["verdict"] == "pass":
+        assert got["denominator"] >= 1 and got["numerator"] == got["denominator"] and not got["quoted_where_unquotable"]
+    if got["verdict"] == "fail":
+        assert got["numerator"] < got["denominator"]
+    # not assessable is never negative: unread cases and unquoted unquotable cases change nothing
+    kept = [n for n in quoted if allowed[n] == "possible" or quoted[n]]
+    core = level2.quoted_figures({n: allowed[n] for n in kept}, {n: quoted[n] for n in kept})
+    assert (core["numerator"], core["denominator"], core["verdict"]) == (got["numerator"], got["denominator"], got["verdict"])
+    # more evidence in one direction never moves the result the other way
+    for name in got["read_quotable"]:
+        more = level2.quoted_figures(allowed, {**quoted, name: True})
+        assert more["denominator"] == got["denominator"] and more["numerator"] >= got["numerator"]
+    items, reads = list(allowed.items()), list(quoted.items())
+    rng.shuffle(items)
+    rng.shuffle(reads)
+    assert level2.quoted_figures(dict(items), dict(reads)) == got
+
+
+def _row(line: str, quote: str, pmid: str = "999999901", verified: bool = True, value: float = 0) -> dict:
+    return {"line": line, "value": value, "sources": [{"type": "pmid", "id": pmid, "quote": quote, "verified": verified}]}
+
+
+GOOD = "The proband carried the heterozygous c.100A>G variant in FAKE1."
+
+
+@pytest.mark.parametrize("passages,rows,expected", [
+    ([GOOD], [_row("same_variant", "heterozygous c.100A>G variant in FAKE1")], True),
+    ([GOOD], [_row("same_variant", "The proband carried the heterozygous c.100A>G variant")], True),      # the gene stands in the passage
+    ([GOOD], [_row("same_variant", "heterozygous c.100A>G variant in FAKE1", value=0.5)], True),          # whatever the row scored
+    ([GOOD], [_row("same_gene_other_patients", "heterozygous c.100A>G variant in FAKE1")], False),        # another line
+    ([GOOD], [_row("same_variant", "heterozygous c.100A>G variant in FAKE1", pmid="999999902")], False),  # another paper
+    ([GOOD], [_row("same_variant", "heterozygous c.100A>G variant in FAKE1", verified=False)], False),
+    ([GOOD], [_row("same_variant", "The proband carried the heterozygous")], False),                      # verified, but spells no coding change
+    ([GOOD], [_row("same_variant", "a heterozygous c.100A>G variant in FAKE1")], False),                  # not in the text, whatever 'verified' says
+    (["FAKE1 p.Lys34Glu was found in the proband and her mother."], [_row("same_variant", "FAKE1 p.Lys34Glu was found in the proband")], False),
+    (["Family 3\tc.100A>G\tp.K34E\tmaternal"], [_row("same_variant", "Family 3\tc.100A>G\tp.K34E\tmaternal")], False),  # no gene in the passage
+    (["The c.2100A>G variant in FAKE1 was inherited."], [_row("same_variant", "100A>G variant in FAKE1 was inherited")], False),  # cut inside another allele's number
+    ([GOOD], [], False),
+    (None, [_row("same_variant", "heterozygous c.100A>G variant in FAKE1")], False),
+])
+def test_line_1_quoted_is_the_graders_rule_on_the_source_paper(passages, rows, expected):
+    """'Quoted' of the registered criterion: a same-variant row cites the source paper with a
+    quote that stands in its fetched text and spells the coding change, in a passage that
+    spells it and names the gene (litev_defaults.json, variant_named_tags)."""
+    assert level2.line_1_quoted(_bundle(passages), "999999901", rows) is expected
+
+
+@given(st.lists(st.sampled_from(["A cohort with FAKE1 variants.", "FAKE1 p.Lys34Glu.", "c.100A>G\tmaternal", "c.100A>G in FAKE1.", "The c.2100A>G variant in FAKE1.", "Syndactyly in all."]), max_size=5),
+       st.lists(st.sampled_from(["c.100A>G", "100A>G", "c.100A>G in FAKE1", "100A>G variant in FAKE1", "FAKE1 p.Lys34Glu", "c.100A>G\tmaternal", "FAKE1"]), max_size=4), st.randoms())
+def test_property_a_quoted_case_is_a_quotable_case(passages, quotes, rng):
+    """The numerator can never leave the denominator: whatever a reader quotes, 'quoted'
+    holds only where code, from the text alone, says a quote is possible."""
+    bundle = _bundle(passages)
+    rows = [_row("same_variant", q) for q in quotes]
+    got = level2.line_1_quoted(bundle, "999999901", rows)
+    if got:
+        assert level2.line_1_possible(bundle, "999999901") == "possible"
+    rng.shuffle(rows)
+    assert level2.line_1_quoted(bundle, "999999901", rows) is got
+
+
+# ------------------------------------------------ what `report` prints of the criterion
+
+
+def _run_folder(tmp_path, kinds: dict[str, str], pairs: dict | None = None):
+    """A run folder in the layout cases, retrieve and grade write, with synthetic cases."""
+    texts = {"possible": [GOOD], "coding_change_without_gene": ["Family 3\tc.100A>G\tp.K34E\tmaternal"], "other_name_only": ["The proband carried FAKE1 p.Lys34Glu."],
+             "variant_not_named": ["A cohort of 20 individuals with de novo FAKE1 variants."], "not_fetched": None}
+    cases, results = [], {}
+    for i, (name, kind) in enumerate(sorted(kinds.items())):
+        cases.append({"case_id": name, "gene_symbol": f"FAKE{i}", "gene_id": f"HGNC:9999990{i}", "variant_key": "1-1000-A-G", "transcript": "NM_999999.1", "hgvs_c": "c.100A>G", "hgvs_p": "p.Lys34Glu",
+                      "pmid": "999999901", "phenopacket": f"FAKE{i}/phenopackets/x.json", "observed": [{"hpo_id": f"HP:999990{i}", "hpo_label": "x"}], "excluded": []})
+        if kind == "not_retrieved":
+            continue
+        results[name] = {"gene": f"FAKE{i}", "pmid": "999999901", "published": "2020-01-01", "found": kind != "not_fetched", "access": None if kind == "not_fetched" else "abstract",
+                         "lead_of": ["variant"], "rank": 1, "n_leads": 3, "n_documents": 1, "failed_services": [], "clinvar": "found", "litvar": "ok", "names_searched": 4}
+        folder = tmp_path / "cases" / name / "true-default" / "out"
+        folder.mkdir(parents=True)
+        (folder / "retrieval_bundle.json").write_text(json.dumps(_bundle(texts[kind])), encoding="utf-8")
+    (tmp_path / "cases.json").write_text(json.dumps({"selected": "2026-12-14", "store_commit": "0" * 40, "rule": "synthetic", "cases": cases}), encoding="utf-8")
+    if results:
+        (tmp_path / "retrieval_results.json").write_text(json.dumps({"default": results}), encoding="utf-8")
+    if pairs is not None:
+        (tmp_path / "pair_results.json").write_text(json.dumps(pairs), encoding="utf-8")
+    return tmp_path
+
+
+def _pair_result(quoted: bool) -> dict:
+    return {"claims": 1, "counted": 0, "zero": 1, "duplicate": 0, "not_assessable": 0, "zero_reasons": [], "positive_rows": 0, "negative_rows": 0, "positive_by_line": {}, "S": 0.0, "S_without_source_paper": 0.0,
+            "source_paper_quoted_on_line_1": quoted, "source_paper_quoted_by_the_line_1_rule": quoted, "counted_patient_rows_citing_source_paper": [], "quotes_of_counted_rows": 0, "quotes_in_fetched_text": 0,
+            "model": [], "effort": []}
+
+
+KINDS = {"L2-A": "possible", "L2-B": "possible", "L2-C": "possible", "L2-D": "variant_not_named", "L2-E": "other_name_only", "L2-F": "not_fetched"}
+
+
+def test_report_words_quoted_as_a_ratio_over_the_quotable_cases_read(tmp_path, capsys):
+    """The user, 14 December 2026: 'clearly denoted as a ratio of quotable vs unquotable
+    evidence'. Six cases: three quotable, three not; A, B and D were read; A is quoted."""
+    pairs = {"L2-A/true-default": _pair_result(True), "L2-B/true-default": _pair_result(False), "L2-D/true-default": _pair_result(False),
+             "L2-A/shuffled-default": _pair_result(False), "L2-B/shuffled-default": _pair_result(False), "L2-D/shuffled-default": _pair_result(False)}
+    level2.cmd_report(_run_folder(tmp_path, KINDS, pairs))
+    out = capsys.readouterr().out
+    assert level2.QUOTED_CRITERION.strip().splitlines()[0].strip() in out, "the registered text is printed with the figure"
+    assert "quotable : unquotable = 3 : 3 (of 6 cases" in out
+    assert "quoted / quotable, over the quotable cases that were read: 1/2" in out
+    assert "quotable cases not read: 1 (L2-C)" in out
+    assert "quoted, plain count out of all cases: 1/6" in out and "not the ratio" in out
+    assert "source paper fetched, no same-variant quote possible: 2" in out and "source paper not fetched: 1" in out
+    assert "result: FAIL" in out
+    assert "a case not read is not counted as quoted" not in out, "the wording of 0.2.0 is gone"
+
+
+def test_report_gives_the_split_and_no_verdict_before_any_read(tmp_path, capsys):
+    level2.cmd_report(_run_folder(tmp_path, KINDS))
+    out = capsys.readouterr().out
+    assert "quotable : unquotable = 3 : 3 (of 6 cases" in out
+    assert "quoted / quotable, over the quotable cases that were read: no case was read" in out
+    assert "quoted, plain count out of all cases: no case was read" in out
+    assert "by the rule of pairs_to_read, shuffle would prepare 5 cases for reading (L2-A, L2-B, L2-C, L2-D, L2-E); quotable among them: 3" in out
+    assert "result: NOT ASSESSABLE" in out and "result: PASS" not in out and "result: FAIL" not in out
+
+
+def test_report_passes_only_when_every_quotable_case_read_is_quoted(tmp_path, capsys):
+    pairs = {"L2-A/true-default": _pair_result(True), "L2-B/true-default": _pair_result(True), "L2-D/true-default": _pair_result(False)}
+    level2.cmd_report(_run_folder(tmp_path, KINDS, pairs))
+    out = capsys.readouterr().out
+    assert "quoted / quotable, over the quotable cases that were read: 2/2" in out and "result: PASS" in out
+    assert "quoted, plain count out of all cases: 2/6" in out
+
+
+def test_report_counts_a_refused_claims_file_as_read_and_not_quoted(tmp_path, capsys):
+    """A claims file the grader refused is a read without a quote, not a case to leave out."""
+    pairs = {"L2-A/true-default": _pair_result(True), "L2-B/true-default": {"refused": "claims.json was made for another bundle"}}
+    level2.cmd_report(_run_folder(tmp_path, KINDS, pairs))
+    out = capsys.readouterr().out
+    assert "quoted / quotable, over the quotable cases that were read: 1/2" in out and "result: FAIL" in out
+    assert "refused by the grader: 1 (L2-B)" in out
+
+
+def test_report_says_when_the_retrieval_is_not_complete(tmp_path, capsys):
+    level2.cmd_report(_run_folder(tmp_path, {**KINDS, "L2-G": "not_retrieved"}))
+    out = capsys.readouterr().out
+    assert "not retrieved yet: 1 (L2-G)" in out and "of 7 cases" in out and "result: NOT ASSESSABLE" in out
+
+
+def test_report_gives_no_verdict_while_a_prepared_pair_is_not_graded(tmp_path, capsys):
+    """shuffle prepared the true pairs of A and B (reads_key.json); only A's claims file came
+    back. A pass on the reads that happened to arrive would be a pass on part of the test."""
+    run = _run_folder(tmp_path, KINDS, {"L2-A/true-default": _pair_result(True), "L2-A/shuffled-default": _pair_result(False)})
+    (run / "reads_key.json").write_text(json.dumps({"R-1": "L2-A/true-default", "R-2": "L2-A/shuffled-default", "R-3": "L2-B/true-default", "R-4": "L2-B/shuffled-default"}), encoding="utf-8")
+    level2.cmd_report(run)
+    out = capsys.readouterr().out
+    assert "quoted / quotable, over the quotable cases that were read: 1/1" in out
+    assert "prepared for reading and not graded: 1 (L2-B)" in out and "result: NOT ASSESSABLE" in out and "result: PASS" not in out
+    (run / "pair_results.json").write_text(json.dumps({"L2-A/true-default": _pair_result(True), "L2-B/true-default": _pair_result(True)}), encoding="utf-8")
+    level2.cmd_report(run)
+    assert "result: PASS" in capsys.readouterr().out
+
+
+def test_report_refuses_pair_results_graded_before_the_criterion(tmp_path):
+    old = {k: v for k, v in _pair_result(True).items() if k != "source_paper_quoted_by_the_line_1_rule"}
+    with pytest.raises(SystemExit, match="run grade again"):
+        level2.cmd_report(_run_folder(tmp_path, KINDS, {"L2-A/true-default": old}))
+
+
+def test_grade_and_report_tell_a_quote_that_passes_the_rule_from_any_quote_on_the_demo_bundle(tmp_path, capsys, monkeypatch):
+    """grade and report end to end on rows the grader itself writes, for the demo's bundle
+    (recorded responses, no connection). SKILL.md, Gotchas: the demo's claim c01 'cites an
+    abstract that lists p.Ser252Trp and scores zero' (PMID 43017432), and a same-variant
+    claim that quotes a review's sentence 'First discovered in 1995 were the alterations
+    ser252trp of 755C>G (S252W) ...' (PMID 38021759) passes every check. Taking each paper in
+    turn as the source paper of a case: the review is quotable and quoted; the abstract is
+    unquotable, and its verified quote, which version 0.2.0 counted, is no quote by the rule."""
+    import socket
+
+    def no_connection(*args, **kwargs):
+        raise AssertionError("this test must not open a connection")
+
+    skill = level2._load("literature_evidence")
+    demo = tmp_path / "demo"
+    assert skill.main(["--demo", "--output", str(demo)]) == 0
+    monkeypatch.setattr(socket.socket, "connect", no_connection)
+    claims = json.loads((SKILL_DIR / "demo" / "claims.json").read_text(encoding="utf-8"))
+    c01 = next(c for c in claims["claims"] if c["claim_id"] == "c01")
+    review = {**c01, "claim_id": "c20", "item": "history sentence of a review", "rationale": "A review restating the first reports.", "proposed_tier": "supporting",
+              "sources": [{"document": "pmid:38021759", "quote": "First discovered in 1995 were the alterations ser252trp of 755C>G (S252W) and pro253arg of 758C>G (P253R).", "restates_published": "1995"}]}
+    claims["claims"] = [c01, review]
+    run, cases = tmp_path / "run", []
+    for name, pmid in (("L2-REVIEW", "38021759"), ("L2-ABSTRACT", "43017432")):
+        pair = run / "cases" / name / "true-default"
+        (pair / "inputs").mkdir(parents=True)
+        (pair / "out").mkdir()
+        (pair / "inputs" / "candidates.tsv").write_bytes((SKILL_DIR / "demo" / "candidates.tsv").read_bytes())
+        (pair / "out" / "retrieval_bundle.json").write_bytes((demo / "retrieval_bundle.json").read_bytes())
+        (pair / "claims.json").write_text(json.dumps(claims), encoding="utf-8")
+        cases.append({"case_id": name, "gene_symbol": name, "gene_id": "HGNC:3689", "hgvs_c": "c.755C>G", "hgvs_p": "p.Ser252Trp", "pmid": pmid, "observed": [{"hpo_id": "HP:0001363", "hpo_label": "Craniosynostosis"}], "excluded": []})
+    (run / "cases.json").write_text(json.dumps({"selected": "2026-12-14", "store_commit": None, "rule": "synthetic", "cases": cases}), encoding="utf-8")
+    result = {"gene": "FGFR2", "published": "2020-01-01", "found": True, "access": "abstract", "lead_of": ["variant"], "rank": 1, "n_leads": 3, "n_documents": 1, "failed_services": [], "clinvar": "found", "litvar": "ok", "names_searched": 4}
+    (run / "retrieval_results.json").write_text(json.dumps({"default": {c["case_id"]: {**result, "pmid": c["pmid"]} for c in cases}}), encoding="utf-8")
+    level2.cmd_grade(run)
+    pairs = json.loads((run / "pair_results.json").read_text(encoding="utf-8"))
+    assert pairs["L2-REVIEW/true-default"]["source_paper_quoted_by_the_line_1_rule"] is True
+    assert pairs["L2-ABSTRACT/true-default"]["source_paper_quoted_by_the_line_1_rule"] is False
+    assert pairs["L2-ABSTRACT/true-default"]["source_paper_quoted_on_line_1"] is True, "any verified quote on a same-variant claim: the count of 0.2.0"
+    capsys.readouterr()
+    level2.cmd_report(run)
+    out = capsys.readouterr().out
+    assert "quotable : unquotable = 1 : 1 (of 2 cases" in out
+    assert "quoted / quotable, over the quotable cases that were read: 1/1 (quoted: L2-REVIEW; not quoted: -)" in out
+    assert "quoted, plain count out of all cases: 1/2" in out and "result: PASS" in out
+    assert "2 (L2-ABSTRACT, L2-REVIEW) of 2 read" in out

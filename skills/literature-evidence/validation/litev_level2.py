@@ -28,10 +28,52 @@ What each command does:
   model is called here or anywhere in this script.
 - grade: takes the claims files the readers wrote in RUN/reads/<label>, grades them and
   computes the literature support S of each pair (support).
-- report: prints every figure VALIDATION.md gives.
+- report: prints every figure VALIDATION.md gives, and "quoted" as the criterion below words it.
 - survey: prints the publication types and tag names in the cached Europe PMC answers.
 
 Only gene symbols, variant names, positions and HPO labels of published cases are sent.
+
+Criterion "quoted", registered 14 December 2026
+Registered before any held-out case was retrieved or read: the 20 held-out cases had been
+drawn on 13 December 2026 and nothing else of them existed. Item 4 was completed the same
+day, while the held-out retrieval ran and before any of its results was read: a pair
+prepared for reading and not graded leaves the criterion not assessable.
+
+PLAN.md 9.2, skill 4, asks: "the paper is found and quoted with no cutoff". The user decided
+on 14 December 2026: "Use abstracts but make sure that this is clearly denoted as a ratio of
+quotable vs unquotable evidence." From that day "quoted" is measured and judged as follows.
+
+1. Quotable. A case is quotable when the text fetched for its source paper (default arm, no
+   cutoff; full text or abstract, whichever was fetched) holds a passage that spells the
+   coding change of the case's variant and names the gene: line_1_possible gives 'possible'.
+   Code decides this from the retrieval bundle alone; no reader takes part. Every other
+   case is unquotable, with its reason: the coding change stands in no passage that names
+   the gene, the variant is named only another way, the variant is not named, or the source
+   paper was not fetched.
+2. Quoted. A case is quoted when its true pair was read and a same-variant row cites the
+   source paper with a quote that stands in the fetched text and spells the coding change,
+   in a passage that spells it and names the gene (line_1_quoted): the grader's rule for
+   that line, asked of the passage as well as of the quote, whatever the row scored. A read
+   whose claims file the grader refused is a read without a quote.
+3. Figure. "Quoted" is the ratio quoted / quotable over the quotable cases that were read.
+   It is printed with the split quotable : unquotable over all cases (by reason, full text
+   and abstract apart), the same split of the cases read, the quotable cases that were not
+   read (not assessed: neither quoted nor failed) and the plain count of quoted cases out
+   of all cases. The ratio is not a rate over all cases and is not printed without them.
+4. Pass mark. Every quotable case that was read is quoted: the ratio is 1, over at least
+   one case. With no quotable case read, with a case not yet retrieved, with a pair that
+   was prepared for reading and is not graded, or with a quote counted in a case that code
+   calls unquotable, the criterion is not assessable: neither passed nor failed.
+
+Where this differs from the plan's wording: the plan asks "quoted" of every case, about 20;
+here an unquotable case and a case that was not read do not fail it, and are counted beside
+the ratio. The mark itself is the plan's: all, with no allowance. "Quoted" is tied to the
+same-variant line and to the grader's rule; the plan names no line. "Found" is not changed:
+it stays the count of source papers among the fetched documents out of all cases, and a
+case whose paper was not fetched is a failure of "found" on record. Which cases are read is
+the rule of pairs_to_read, fixed on 6 December 2026 without regard to which are quotable;
+it is not changed here.
+End of the registered criterion.
 """
 
 from __future__ import annotations
@@ -66,6 +108,12 @@ TIER_ODDS = {"supporting": 2.08, "moderate": 4.33, "strong": 18.7, "very_strong"
 LN_ODDS = {tier: math.log(odds) for tier, odds in TIER_ODDS.items()}
 LITERATURE_CAP = LN_ODDS["strong"]
 ONE_SUPPORTING_LINE = LN_ODDS["supporting"]
+
+# The registered text of the criterion "quoted" is the passage of the header itself, so that
+# what `report` prints and what the header says cannot drift apart.
+QUOTED_CRITERION = __doc__[__doc__.index('Criterion "quoted", registered 14 December 2026'):__doc__.index("End of the registered criterion.")].rstrip()
+# Number of cases whose true and shuffled pair are read (final review of 2026-12-06, 3.3).
+PAIRS_TO_READ = 8
 
 # The arms of the retrieval measurement (final review of 2026-12-06, section 3.2). Each
 # is a set of overrides of litev_defaults.json; 'protein' says whether the protein name
@@ -368,6 +416,65 @@ def line_1_possible(bundle: dict, pmid: str) -> str:
     return "other_name_only" if any(clients.mentions(t, names) for t in texts) else "variant_not_named"
 
 
+QUOTABLE = LINE_1[0]
+QUOTED_KEY = "source_paper_quoted_by_the_line_1_rule"
+
+
+def line_1_quoted(bundle: dict, pmid: str, rows: list[dict]) -> bool:
+    """'Quoted' of the registered criterion (header, item 2): a same-variant row cites the
+    source paper with a verified quote that stands in one of its fetched passages and spells
+    the coding change, the passage spelling it too and naming the gene. Whatever the row
+    scored: the case's own patient scores zero by rule. The passage is tested as well as
+    the quote, so that a quote cut inside a longer number ('100A>G' out of 'c.2100A>G')
+    is no quote of this allele, and so that a quoted case is always a quotable one."""
+    clients, grading = _load("litev_clients"), _load("litev_grading")
+    doc = bundle["documents"].get(f"pmid:{pmid}")
+    if doc is None:
+        return False
+    cand = bundle["candidates"][0]
+    coding = sorted({n for v in cand["variants"] for n in v.get("coding_names") or []})
+    texts = [p["text"] for p in doc["passages"] if clients.mentions_coding(p["text"], coding) and grading._names_gene(p["text"], cand["gene_symbol"])]
+    for row in rows:
+        if row.get("line") != "same_variant":
+            continue
+        for source in row.get("sources", []):
+            quote = source.get("quote")
+            if (source.get("type") == "pmid" and source.get("id") == pmid and source.get("verified") is True and isinstance(quote, str)
+                    and clients.mentions_coding(quote, coding) and any(quote in t for t in texts)):
+                return True
+    return False
+
+
+def quoted_figures(allowed: dict[str, str], quoted: dict[str, bool], pending: list[str] | tuple = ()) -> dict:
+    """The figures of the registered criterion "quoted" (header, items 3 and 4).
+    ``allowed``: for every case of the set, what line_1_possible says of the fetched text
+    of its source paper, or any other word ('not_retrieved') while the case has no bundle.
+    ``quoted``: for every case whose true pair was read, whether line_1_quoted holds.
+    ``pending``: the cases whose true pair shuffle prepared for reading and grade has not
+    graded (no claims file came back).
+    The ratio is numerator / denominator: the quoted among the quotable cases that were
+    read. A case that was not read and an unquotable case enter neither. The verdict is
+    'pass' when the ratio is 1 over at least one case, 'fail' when it is below 1, and
+    'not_assessable' when no quotable case was read, a case is not retrieved yet, a
+    prepared pair is not graded, or a quote is counted where code calls the case unquotable
+    (the two rules then disagree)."""
+    names = sorted(allowed)
+    quotable = [n for n in names if allowed[n] == QUOTABLE]
+    unquotable = {kind: [n for n in names if allowed[n] == kind] for kind in LINE_1[1:]}
+    not_retrieved = [n for n in names if allowed[n] not in LINE_1]
+    read = sorted(quoted)
+    read_quotable = [n for n in read if n in quotable]
+    read_unquotable = [n for n in read if n not in quotable]
+    hits = [n for n in read_quotable if quoted[n] is True]
+    odd = [n for n in read_unquotable if quoted[n] is True]
+    if not_retrieved or odd or pending or not read_quotable:
+        verdict = "not_assessable"
+    else:
+        verdict = "pass" if len(hits) == len(read_quotable) else "fail"
+    return {"cases": len(names), "quotable": quotable, "unquotable": unquotable, "not_retrieved": not_retrieved, "read": read, "read_quotable": read_quotable, "read_unquotable": read_unquotable,
+            "quotable_not_read": [n for n in quotable if n not in quoted], "quoted": hits, "quoted_where_unquotable": odd, "prepared_not_graded": sorted(pending), "numerator": len(hits), "denominator": len(read_quotable), "verdict": verdict}
+
+
 def pairs_to_read(results: dict[str, dict], n: int = 8, skip: set[str] | frozenset = frozenset()) -> list[str]:
     """The cases whose pairs are read, fixed by rule before any is read (final review of
     2026-12-06, 3.3): of the cases whose source paper was fetched, up to three with full
@@ -425,7 +532,7 @@ def collect_claims(run: Path) -> list[str]:
     return sorted(done)
 
 
-def cmd_shuffle(run: Path, names: list[str], n_pairs: int = 8) -> None:
+def cmd_shuffle(run: Path, names: list[str], n_pairs: int = PAIRS_TO_READ) -> None:
     cases = _cases(run)
     if not names:
         results = _json(run / "retrieval_results.json", {}).get("default")
@@ -475,7 +582,9 @@ def cmd_grade(run: Path) -> None:
             "positive_rows": sum(1 for r in rows if r["value"] > 0), "negative_rows": sum(1 for r in rows if r["value"] < 0),
             "positive_by_line": {line: sum(1 for r in rows if r["value"] > 0 and r["line"] == line) for line in LINES},
             "S": round(support(rows), 3), "S_without_source_paper": round(support(rows, without_pmid=pmid), 3),
-            # 'quoted' is counted on line 1: a verified quote of the source paper on a same-variant claim, whatever the claim scored
+            # 'quoted' of the criterion registered on 14 December 2026: a quote of the source paper on a same-variant row that passes the grader's rule for that line
+            QUOTED_KEY: line_1_quoted(bundle, pmid, rows),
+            # the count of version 0.2.0, kept beside it: any verified quote of the source paper on a same-variant claim, by the rule or not
             "source_paper_quoted_on_line_1": any(r["line"] == "same_variant" and any(s["type"] == "pmid" and s["id"] == pmid and s["verified"] for s in r["sources"]) for r in rows),
             # the case's own family must not count: rows of lines 1 and 3 that count and cite the source paper are listed for a second reader
             "counted_patient_rows_citing_source_paper": [r["evidence_id"] for r in counted if r["line"] in ("same_variant", "same_gene_other_patients") and any(s["type"] == "pmid" and s["id"] == pmid for s in r["sources"])],
@@ -491,6 +600,75 @@ def cmd_grade(run: Path) -> None:
 
 def _decade(published: str | None) -> str:
     return f"{published[:3]}0s" if published else "undated"
+
+
+def _allowed(run: Path, arm: str, results: dict[str, dict]) -> dict[str, str]:
+    """line_1_possible of every retrieved case of one arm that has its bundle."""
+    allowed = {}
+    for name, r in results.items():
+        bundle = run / "cases" / name / f"true-{arm}" / "out" / "retrieval_bundle.json"
+        if bundle.exists():
+            allowed[name] = line_1_possible(json.loads(bundle.read_text(encoding="utf-8")), r["pmid"])
+    return allowed
+
+
+def _listed(names: list[str]) -> str:
+    return f"{len(names)} ({', '.join(names)})" if names else "0"
+
+
+def _report_quoted(run: Path, record: dict, pairs: dict) -> None:
+    """Prints "quoted" as the registered criterion words it: the split over all cases, the
+    ratio over the quotable cases that were read, and the plain count out of all cases."""
+    results = _json(run / "retrieval_results.json", {}).get("default", {})
+    decided = _allowed(run, "default", results)
+    allowed = {case["case_id"]: decided.get(case["case_id"], "not_retrieved") for case in record["cases"]}
+    true = {name.split("/")[0]: r for name, r in pairs.items() if name.endswith("/true-default")}
+    stale = sorted(name for name, r in true.items() if "refused" not in r and QUOTED_KEY not in r)
+    if stale:
+        sys.exit(f"pair_results.json was written before the criterion of 14 December 2026 ({', '.join(stale)} lack {QUOTED_KEY}): run grade again")
+    refused = sorted(name for name, r in true.items() if "refused" in r)
+    prepared = {pair.split("/")[0] for pair in _json(run / "reads_key.json", {}).values() if pair.endswith("/true-default")}
+    got = quoted_figures(allowed, {name: False if "refused" in r else r[QUOTED_KEY] for name, r in true.items()}, pending=sorted(prepared - set(true)))
+    n = got["cases"]
+    unquotable = [name for names in got["unquotable"].values() for name in names]
+    fetched = [name for kind in LINE_1[1:-1] for name in got["unquotable"][kind]]
+    by_kind = "; ".join(f"{kind} {len(got['unquotable'][kind])}" for kind in LINE_1[1:-1])
+    print('criterion "quoted" (arm default), as registered in the header of this script:')
+    for line in QUOTED_CRITERION.splitlines():
+        print(f"  | {line}".rstrip())
+    print(f"  cases: {n}")
+    print(f"  quotable : unquotable = {len(got['quotable'])} : {len(unquotable)} (of {n} cases; decided by code from the fetched text of the source paper, full text or abstract)")
+    access = collections.Counter(results[name]["access"] for name in got["quotable"])
+    print(f"    quotable: {_listed(got['quotable'])}; full text {access['full_text']}, abstract {access['abstract']}")
+    print(f"    unquotable: {len(unquotable)}")
+    print(f"      source paper fetched, no same-variant quote possible: {len(fetched)} ({by_kind})")
+    for kind in LINE_1[1:-1]:
+        print(f"        {kind}: {', '.join(got['unquotable'][kind]) or '-'}")
+    print(f"      source paper not fetched: {_listed(got['unquotable']['not_fetched'])}")
+    if got["not_retrieved"]:
+        print(f"    not retrieved yet: {_listed(got['not_retrieved'])}; the split is not complete")
+    if not got["read"]:
+        if results and not got["not_retrieved"] and not (run / "reads_key.json").exists():
+            cases = _cases(run)
+            planned = pairs_to_read(results, PAIRS_TO_READ, skip={name for name in results if partner_of(name, cases) is None})
+            print(f"  by the rule of pairs_to_read, shuffle would prepare {len(planned)} cases for reading ({', '.join(planned) or '-'}); quotable among them: {_listed([p for p in planned if p in got['quotable']])}")
+        print(f"  true pairs read: 0 of {n} cases; quotable cases not read: {_listed(got['quotable_not_read'])} (not assessed: neither quoted nor failed)")
+        print("  quoted / quotable, over the quotable cases that were read: no case was read")
+        print("  quoted, plain count out of all cases: no case was read")
+    else:
+        print(f"  true pairs read: {len(got['read'])} of {n} cases; quotable among them: {_listed(got['read_quotable'])}; unquotable among them: {_listed(got['read_unquotable'])}; refused by the grader: {_listed(refused)}")
+        print(f"  quotable cases not read: {_listed(got['quotable_not_read'])} (not assessed: neither quoted nor failed)")
+        missed = [name for name in got["read_quotable"] if name not in got["quoted"]]
+        print(f"  quoted / quotable, over the quotable cases that were read: {got['numerator']}/{got['denominator']} (quoted: {', '.join(got['quoted']) or '-'}; not quoted: {', '.join(missed) or '-'})")
+        print(f"  quoted, plain count out of all cases: {got['numerator']}/{n} (not the ratio: unquotable cases {len(unquotable)}, quotable cases not read {len(got['quotable_not_read'])}"
+              + (f", cases not retrieved yet {len(got['not_retrieved'])})" if got["not_retrieved"] else ")"))
+        if got["prepared_not_graded"]:
+            print(f"  prepared for reading and not graded: {_listed(got['prepared_not_graded'])}; no verdict before every prepared pair is graded")
+        if got["quoted_where_unquotable"]:
+            print(f"  a quote counted where code calls the case unquotable: {_listed(got['quoted_where_unquotable'])}; the two rules disagree, so there is no verdict")
+        loose = sorted(name for name, r in true.items() if "refused" not in r and r["source_paper_quoted_on_line_1"])
+        print(f"  beside it, the count of version 0.2.0 (any verified quote of the source paper on a same-variant claim, by the rule or not): {_listed(loose)} of {len(got['read'])} read")
+    print(f"  pass mark: every quotable case that was read is quoted; result: {got['verdict'].replace('_', ' ').upper()}")
 
 
 def cmd_report(run: Path) -> None:
@@ -511,11 +689,7 @@ def cmd_report(run: Path) -> None:
         print(f"  cases with a failed service: {sum(bool(r['failed_services']) for r in results.values())}/{n}")
         decades, hits = collections.Counter(_decade(r["published"]) for r in results.values()), collections.Counter(_decade(r["published"]) for r in found)
         print("  found by decade of the source paper: " + ", ".join(f"{d} {hits[d]}/{decades[d]}" for d in sorted(decades)))
-        allowed = {}
-        for name, r in results.items():
-            bundle = run / "cases" / name / f"true-{arm}" / "out" / "retrieval_bundle.json"
-            if bundle.exists():
-                allowed[name] = line_1_possible(json.loads(bundle.read_text(encoding="utf-8")), r["pmid"])
+        allowed = _allowed(run, arm, results)
         if allowed:
             counts = collections.Counter(allowed.values())
             print(f"  what the fetched text of the source paper allows on the same-variant line ({len(allowed)} cases): " + "; ".join(f"{kind} {counts[kind]}" for kind in LINE_1))
@@ -534,7 +708,9 @@ def cmd_report(run: Path) -> None:
         both = [(t, s) for t, s in both if t and s and "refused" not in t and "refused" not in s]
         true_pairs = [r for name, r in pairs.items() if name.endswith("/true-default") and "refused" not in r]
         shuffled = [r for name, r in pairs.items() if name.endswith("/shuffled-default") and "refused" not in r]
-        print(f"true pairs read: {len(true_pairs)}; source paper quoted on line 1: {sum(r['source_paper_quoted_on_line_1'] for r in true_pairs)} (of {len(record['cases'])} cases; a case not read is not counted as quoted)")
+        print(f"true pairs read and graded: {len(true_pairs)}")
+    _report_quoted(run, record, pairs)
+    if pairs:
         print(f"true pairs with a counted patient row citing the source paper (to be checked by a second reader): {sum(bool(r['counted_patient_rows_citing_source_paper']) for r in true_pairs)}")
         print(f"shuffled pairs read: {len(shuffled)}; with any positive row: {sum(r['positive_rows'] > 0 for r in shuffled)}")
         print(f"shuffled pairs with S below one supporting line ({ONE_SUPPORTING_LINE:.3f}): {sum(r['S'] < ONE_SUPPORTING_LINE for r in shuffled)}/{len(shuffled)}")
@@ -562,7 +738,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arms", default="default", help=f"comma-separated arms of {', '.join(ARMS)}")
     parser.add_argument("--cutoff-arms", default="default", help="arms for which the run under a cutoff is made as well")
     parser.add_argument("--cases", default="", help="comma-separated case ids for shuffle; default: the choice of pairs_to_read from the retrieval results")
-    parser.add_argument("--pairs", type=int, default=8, help="number of cases whose true and shuffled pair are prepared when --cases is not given")
+    parser.add_argument("--pairs", type=int, default=PAIRS_TO_READ, help="number of cases whose true and shuffled pair are prepared when --cases is not given")
     args = parser.parse_args(argv)
     arms, cutoff_arms = [a for a in args.arms.split(",") if a], [a for a in args.cutoff_arms.split(",") if a]
     unknown = [a for a in [*arms, *cutoff_arms] if a not in ARMS]

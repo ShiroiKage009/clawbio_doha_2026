@@ -7,7 +7,7 @@ description: >-
   verbatim in the fetched source; everything else scores zero or is marked not assessable.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   author: ClawBio monogenic project
   domain: genomics
   tags:
@@ -327,7 +327,7 @@ output_dir/
 - **A claims file belongs to one bundle.** A new retrieval (another day, a cutoff, an excluded source) is another bundle with another checksum, and old claims are refused. Read the new bundle again; do not copy the checksum across.
 - **Thirty publications do not fit in one reader.** Real bundles ran to 0.4-1.2 MB of text per candidate (level 2, 2026-12-06). You will want to read "the relevant parts" by searching for the gene name. Do not stop there: in a case report the passage with the patient's features often does not name the gene, and one such passage was found only by searching for the patient's terms. Use the list under `## documents`, read records and abstracts in full, and say in your reply which full texts you read only in part.
 - **A shuffled gene-phenotype pair is not empty.** With another patient's terms, three of three pairs of the pilot still gave one to four supporting rows at shares of 0.1-0.5, each on one to three shared features (ptosis, lower limb weakness, nystagmus); two of the three partners shared terms with the case. You will want to read any positive row as support for the gene. Do not: a row is a statement with a size. The validation criterion is therefore on the summed support of pairs that share no term, not on the absence of rows (`VALIDATION.md`).
-- **A paper that is not in the bundle may still exist, and a fetched one may not be quotable.** On 20 published cases (development data, 2026-12-13) the case's own report was among the 30 publications fetched in 17: one was a lead at place 35, two were found by no search (papers of 2004 and 2005). Of the 17, 13 came as an abstract, and only 4 texts held a passage that spells the coding change and names the gene. You will want to write "no published patient". Do not: say "none among the documents read", and look at `leads` in the bundle and at `tables/lookups.tsv` for what the searches returned.
+- **A paper that is not in the bundle may still exist, and a fetched one may not be quotable.** On 20 published cases (development data, 2026-12-13) the case's own report was among the 30 publications fetched in 17: one was a lead at place 35, two were found by no search (papers of 2004 and 2005). Of the 17, 13 came as an abstract. By code, from the fetched text alone, 4 of the 20 cases were quotable on the same-variant line (a passage spells the coding change and names the gene; 2 full texts, 2 abstracts) and 16 unquotable (13 fetched, 3 not fetched). You will want to write "no published patient", or to give quotes as a share of all cases. Do not: say "none among the documents read", look at `leads` in the bundle and at `tables/lookups.tsv` for what the searches returned, and give quoted evidence as the ratio quoted / quotable with the quotable : unquotable split and the plain count out of all cases beside it (`VALIDATION.md`, the criterion registered on 14 December 2026).
 - **A famous gene returns famous, unrelated papers.** Sorted by citations, FGFR2 with function words returns cancer genomics. That is expected: a document in the bundle is a lead, and only a quoted item that matches a feature of the patient becomes a row.
 
 ## Safety
