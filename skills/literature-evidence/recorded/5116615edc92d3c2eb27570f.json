@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "params": {
+   "pmids": "7592624",
+   "full": "true"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "annotations and relations removed; at most 80 passages of an article under an open licence, only the title of any other",
+ "body": "{\"PubTator3\": [{\"_id\": \"7592624|None\", \"id\": \"7592624\", \"pmid\": 7592624, \"pmcid\": null, \"date\": \"1995-10-13T00:00:00Z\", \"journal\": \"J Biol Chem\", \"passages\": [{\"infons\": {\"type\": \"title\"}, \"offset\": 0, \"text\": \"Receptor binding and mitogenic properties of mouse fibroblast growth factor 3. Modulation of response by heparin.\", \"annotations\": []}, {\"infons\": {\"type\": \"abstract\"}, \"offset\": 114, \"text\": \"fgf3 has been implicated in the embryonic and fetal development of the mouse and as an oncogene in murine breast cancer. We describe a procedure to purify the product of the mouse fgf3 gene and show it to be a potent mitogen for some epithelial cell lines. Using a receptor binding competition assay, Fgf3 was shown to bind with high affinity to the IIIb isoforms of Fgf receptor (FgfR) 1 and FgfR2 (ID50 = approximately 0.8 nM) and with a lower affinity to the IIIc variant of FgfR2 (ID50 = approximately 9 nM). No competition for the binding of 125I-Fgf1 was observed for FgfR1 (IIIc), FgfR3 (IIIb and IIIc), or FgfR4. Mitogenicity assays using BaF3 cells containing individual Fgf receptors showed a pattern of response in agreement with the receptor binding results. A comparison of two mammary epithelial cell lines showed a marked difference of potency and dependence upon heparin in their response to mouse Fgf3, suggesting a complex interaction between the ligand and its low and high affinity receptors.\", \"annotations\": []}]}]}"
+}

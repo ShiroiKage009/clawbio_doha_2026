@@ -7,3 +7,4 @@ SyntheticAtlasOne,5,HP:0001363,Synthetic_cells_C,x,0.05,0.01,5.5,0.0186,0.0186,0
 SyntheticAtlasOne,6,HP:0001250,Synthetic_cells_B,x,0.06,0.01,6.5,2e-06,2e-06,0.0001,0.06,6.5,0.0001,2,1.6
 SyntheticAtlasTwo,7,HP:0001250,Fetus_Synthetic_cell_B,x,0.07,0.01,7.5,4e-05,4e-05,0.002,0.07,7.5,0.002,2,1.7
 SyntheticAtlasOne,8,HP:0000252,Synthetic_cells_D,x,0.08,0.01,8.5,6e-05,6e-05,0.003,0.08,8.5,0.003,2,1.8
+SyntheticAtlasOne,9,HP:0001363,Synthetic_cells_B,x,-0.09,0.01,-9.5,8e-05,8e-05,0.004,-0.09,-9.5,0.004,2,0.2

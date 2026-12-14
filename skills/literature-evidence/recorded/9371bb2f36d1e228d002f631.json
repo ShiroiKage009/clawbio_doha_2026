@@ -1,0 +1,21 @@
+{
+ "service": "europepmc",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "params": {
+   "query": "\"FGFR2\" AND (\"755C>G\" OR \"S252W\" OR \"Ser252Trp\" OR \"c.755C>G\" OR \"p.(S252W)\" OR \"p.(Ser252Trp)\" OR \"p.S252W\" OR \"p.Ser252Trp\" OR \"rs79184941\") AND SRC:MED AND FIRST_PDATE:[1800-01-01 TO 1995-12-31]",
+   "resultType": "core",
+   "format": "json",
+   "pageSize": "25",
+   "sort": "CITED desc"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json;charset=UTF-8",
+ "licence": "Europe PMC's terms page was not readable (europepmc.org answered HTTP 403 on 2026-12-06). By the user's decision of 6 December 2026 a record is kept only where its own license field is 'cc by'; every other record is a synthetic row in the same layout (NOTICE.md)",
+ "trimmed": "first 3 of 3 results; per result the fields the parser reads; abstractText only under an open licence",
+ "body": "{\"version\": \"6.9\", \"hitCount\": 3, \"resultList\": {\"result\": [{\"id\": \"998014014\", \"source\": \"MED\", \"pmid\": \"998014014\", \"title\": \"Synthetic fixture record 998014014.\", \"authorString\": \"Synthetic A.\", \"pubYear\": \"1995\", \"firstPublicationDate\": \"1995-01-01\", \"pubTypeList\": {\"pubType\": [\"Journal Article\"]}, \"isOpenAccess\": \"N\", \"journalInfo\": {\"journal\": {\"title\": \"Synthetic fixture journal\"}}}, {\"id\": \"991789100\", \"source\": \"MED\", \"pmid\": \"991789100\", \"title\": \"Synthetic fixture record 991789100.\", \"authorString\": \"Synthetic A.\", \"pubYear\": \"1995\", \"firstPublicationDate\": \"1995-01-01\", \"pubTypeList\": {\"pubType\": [\"Journal Article\"]}, \"isOpenAccess\": \"N\", \"journalInfo\": {\"journal\": {\"title\": \"Synthetic fixture journal\"}}}, {\"id\": \"994275422\", \"source\": \"MED\", \"pmid\": \"994275422\", \"title\": \"Synthetic fixture record 994275422.\", \"authorString\": \"Synthetic A.\", \"pubYear\": \"1995\", \"firstPublicationDate\": \"1995-01-01\", \"pubTypeList\": {\"pubType\": [\"Journal Article\"]}, \"isOpenAccess\": \"N\", \"journalInfo\": {\"journal\": {\"title\": \"Synthetic fixture journal\"}}}]}}",
+ "note": "3 of 3 results are synthetic rows that stand for records whose license field is not 'cc by' (synthetic: see NOTICE.md)"
+}

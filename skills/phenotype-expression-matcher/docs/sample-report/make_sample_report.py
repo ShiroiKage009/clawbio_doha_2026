@@ -121,6 +121,8 @@ def _route(row: dict, prefix: str, best: str, measure: str, percent: bool) -> st
         lines += [f"best linked: {row[best]} = {_number(row[measure], percent)}",
                   f"unlinked ({row[f'{prefix}_n_unlinked']}): highest {_number(row[f'{prefix}_max_unlinked'], percent)}, average {_number(row[f'{prefix}_mean_unlinked'], percent)}",
                   f"linked units measured: {row[f'{prefix}_n_linked']}"]
+        if row.get(f"{prefix}_set_aside"):
+            lines.append(f"set aside, linked to a phenotype the cell-type route answered: {row[f'{prefix}_set_aside'].replace(';', ', ')}")
     return "\n".join(lines)
 
 
@@ -145,7 +147,8 @@ def report_content(folder: Path) -> dict:
            ["Phenotypes", f"{data['inputs']['phenotypes']} ({contracts[data['inputs']['phenotype_contract']]})"],
            ["Atlas slices", slices],
            ["Reference bundle", data["inputs"]["refs"] + (" (synthetic)" if data["reference_table"]["synthetic"] else "")],
-           ["Cell-type table", f"{data['reference_table']['n_link_rows']} rows, {data['reference_table']['n_significant']} links below q {defaults['link_q_max']}, "
+           ["Cell-type table", f"{data['reference_table']['n_link_rows']} rows, {data['reference_table']['n_significant']} with q below {defaults['link_q_max']}, "
+                               f"{data['reference_table']['n_links']} of them links (estimate above {defaults['link_estimate_above']}), "
                                f"{data['reference_table']['n_tested_phenotypes']} phenotypes tested"],
            ["Tissues with an anatomy term", str(data["reference_table"]["n_tissues_with_anatomy"])],
            ["Date on the case-file sources", data["retrieved"]],

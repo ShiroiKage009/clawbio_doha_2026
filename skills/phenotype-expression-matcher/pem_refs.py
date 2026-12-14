@@ -83,12 +83,24 @@ def load_bundle(refs_dir: Path, manifest_name: str) -> dict:
 # ------------------------------------------------------ HPO-to-cell-type table
 
 
-def read_links(path: Path, columns: list[str], q_column: str, q_max: float) -> dict:
-    """The significant rows of the HPO-to-cell-type table and every phenotype it tested.
+def _float_or_nan(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError:
+        return math.nan
 
-    The table is comma-separated with one column line; a row is a link when its ``q`` is a
-    number from 0 to below ``q_max``. A ``q`` that is no such number is counted and never a
-    link. Rows of one phenotype are returned by ascending ``q``, then by line."""
+
+def read_links(path: Path, columns: list[str], q_column: str, q_max: float, estimate_column: str, estimate_above: float = 0.0) -> dict:
+    """The links of the HPO-to-cell-type table and every phenotype it tested.
+
+    The table is comma-separated with one column line. A row is significant when its ``q``
+    is a number from 0 to below ``q_max``; it is a link when, in addition, its coefficient
+    (``estimate_column``) is a finite number above ``estimate_above``. A significant row with
+    a coefficient at or below it says the phenotype's genes are *less* specific to the cell
+    type and is counted (``n_not_positive``), never a link; so is one whose coefficient
+    cannot be read (``n_unusable_estimate``) and a ``q`` that is no probability
+    (``n_unusable_q``). ``n_significant`` counts on ``q`` alone, as the source's paper does.
+    Rows of one phenotype are returned by ascending ``q``, then by line."""
     lines = _lines(path)
     name = Path(path).name
     if not lines or lines[0] != ",".join(columns):
@@ -96,26 +108,51 @@ def read_links(path: Path, columns: list[str], q_column: str, q_max: float) -> d
     index = {column: n for n, column in enumerate(columns)}
     links: dict[str, list[dict]] = {}
     tested: set[str] = set()
-    unusable = significant = 0
+    significant_phenotypes: set[str] = set()
+    significant_celltypes: set[tuple[str, str]] = set()
+    not_positive_phenotypes: set[str] = set()
+    unusable_q = unusable_estimate = significant = not_positive = n_links = 0
     for number, line in enumerate(lines[1:], start=2):
         cells = line.split(",")
         if len(cells) != len(columns):
             raise RefsError(f"{name} line {number}: {len(cells)} fields, the column line has {len(columns)}")
         hpo_id = cells[index["hpo_id"]]
         tested.add(hpo_id)
-        try:
-            q = float(cells[index[q_column]])
-        except ValueError:
-            q = math.nan
+        q = _float_or_nan(cells[index[q_column]])
         if not (math.isfinite(q) and 0 <= q <= 1):
-            unusable += 1
+            unusable_q += 1
             continue
-        if q < q_max:
-            significant += 1
-            links.setdefault(hpo_id, []).append({"ctd": cells[index["ctd"]], "celltype": cells[index["CellType"]], "q": q, "line": line})
+        if not q < q_max:
+            continue
+        significant += 1
+        significant_phenotypes.add(hpo_id)
+        significant_celltypes.add((cells[index["ctd"]], cells[index["CellType"]]))
+        estimate = _float_or_nan(cells[index[estimate_column]])
+        if not math.isfinite(estimate):
+            unusable_estimate += 1
+        elif not estimate > estimate_above:
+            not_positive += 1
+            not_positive_phenotypes.add(hpo_id)
+        else:
+            n_links += 1
+            links.setdefault(hpo_id, []).append({"ctd": cells[index["ctd"]], "celltype": cells[index["CellType"]], "q": q, "estimate": estimate, "line": line})
     for found in links.values():
         found.sort(key=lambda row: (row["q"], row["line"]))
-    return {"header": lines[0], "links": links, "tested": tested, "n_rows": len(lines) - 1, "n_significant": significant, "n_unusable_q": unusable}
+    return {"header": lines[0], "links": links, "tested": tested, "n_rows": len(lines) - 1, "n_significant": significant, "n_significant_phenotypes": len(significant_phenotypes),
+            "n_significant_celltypes": len(significant_celltypes), "n_links": n_links, "n_not_positive": not_positive, "n_not_positive_phenotypes": len(not_positive_phenotypes),
+            "n_unusable_estimate": unusable_estimate, "n_unusable_q": unusable_q}
+
+
+def check_cut(entry: dict, q_max: float) -> None:
+    """Refuse a table that was cut below the threshold a run applies.
+
+    ``pem_prepare_refs.py`` keeps the rows with ``q`` below a cut and writes the cut into the
+    manifest entry (``kept_q_below``). A run with a looser threshold would miss the rows
+    between the two without a word; a stricter one reads exactly what the full table gives."""
+    kept = entry.get("kept_q_below")
+    if kept is not None and q_max > kept:
+        raise RefsError(f"the bundle's HPO-to-cell-type table keeps only rows with q below {kept:g}; link_q_max {q_max:g} needs a bundle built from the full table "
+                        "(pem_prepare_refs.py with the same --config)")
 
 
 def read_tested(path: Path) -> set[str]:

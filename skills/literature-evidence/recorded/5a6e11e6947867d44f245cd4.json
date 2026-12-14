@@ -1,0 +1,20 @@
+{
+ "service": "clinvar",
+ "request": {
+  "method": "GET",
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+  "params": {
+   "db": "clinvar",
+   "term": "\"FGFR2\"[GENE] AND \"Ser252\"[VRNM]",
+   "retmode": "json",
+   "retmax": "200",
+   "tool": "clawbio-literature-evidence"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json; charset=UTF-8",
+ "licence": "NCBI policies, 'Molecular Data Usage': 'NCBI itself places no restrictions on the use or distribution of the data contained therein' (https://www.ncbi.nlm.nih.gov/home/about/policies/, read 2026-12-06)",
+ "trimmed": "whole answer",
+ "body": "{\"header\": {\"type\": \"esearch\", \"version\": \"0.3\"}, \"esearchresult\": {\"count\": \"5\", \"retmax\": \"5\", \"retstart\": \"0\", \"idlist\": [\"4724910\", \"1113095\", \"549484\", \"13279\", \"13272\"], \"translationset\": [], \"translationstack\": [{\"term\": \"\\\"FGFR2\\\"[GENE]\", \"field\": \"GENE\", \"count\": \"1066\", \"explode\": \"N\"}, {\"term\": \"\\\"Ser252\\\"[VRNM]\", \"field\": \"VRNM\", \"count\": \"588\", \"explode\": \"N\"}, \"AND\"], \"querytranslation\": \"\\\"FGFR2\\\"[GENE] AND \\\"Ser252\\\"[VRNM]\"}}"
+}

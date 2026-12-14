@@ -1,6 +1,6 @@
 {
   "skill": "phenotype-expression-matcher",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:c1f76272d2eb8f8cf2ffef1b9931de2ad8a916e4aaf58ad938015f02aeeb6191",
   "datasets": [
@@ -98,6 +98,8 @@
       ],
       "link_q_column": "q",
       "link_q_max": 0.05,
+      "link_estimate_column": "estimate",
+      "link_estimate_above": 0,
       "celltype_prefixes": [
         "Adult",
         "Fetus",
@@ -161,6 +163,7 @@
         "anatomy_mean_unlinked": null,
         "anatomy_n_linked": null,
         "anatomy_n_unlinked": null,
+        "anatomy_set_aside": [],
         "anatomy_tau": null,
         "anatomy_terms": [
           "HP:0000486",
@@ -198,6 +201,7 @@
         "anatomy_mean_unlinked": 6.025,
         "anatomy_n_linked": 3,
         "anatomy_n_unlinked": 4,
+        "anatomy_set_aside": [],
         "anatomy_tau": 0.7106666666666667,
         "anatomy_terms": [
           "HP:0000486",
@@ -234,6 +238,7 @@
         "anatomy_mean_unlinked": 0.7250000000000001,
         "anatomy_n_linked": 3,
         "anatomy_n_unlinked": 4,
+        "anatomy_set_aside": [],
         "anatomy_tau": 0.5128205128205129,
         "anatomy_terms": [
           "HP:0000486",
@@ -270,6 +275,7 @@
         "anatomy_mean_unlinked": 4.35,
         "anatomy_n_linked": 3,
         "anatomy_n_unlinked": 4,
+        "anatomy_set_aside": [],
         "anatomy_tau": 0.8984245439469319,
         "anatomy_terms": [
           "HP:0000486",
@@ -306,6 +312,7 @@
         "anatomy_mean_unlinked": 3.125,
         "anatomy_n_linked": 3,
         "anatomy_n_unlinked": 4,
+        "anatomy_set_aside": [],
         "anatomy_tau": 0.14351851851851857,
         "anatomy_terms": [
           "HP:0000486",
@@ -340,6 +347,7 @@
         "anatomy_mean_unlinked": 1.5,
         "anatomy_n_linked": 3,
         "anatomy_n_unlinked": 4,
+        "anatomy_set_aside": [],
         "anatomy_tau": 0.799731182795699,
         "anatomy_terms": [
           "HP:0000486",
@@ -407,7 +415,7 @@
         "database": "synthetic HPO-to-cell-type table",
         "release": "synthetic-1",
         "retrieved": "2026-12-06",
-        "sha256": "4b2cc22f2ef0bc4d3d93fc699db940bbbf4a73393c2d93e016d03d854f791fd1",
+        "sha256": "6efcbcc26fb202e52caa8129c1624b1452c2a19079d259f9680bb0291296e21b",
         "url": null
       },
       {
@@ -457,8 +465,11 @@
       }
     ],
     "reference_table": {
-      "n_link_rows": 8,
-      "n_significant": 5,
+      "n_link_rows": 9,
+      "n_significant": 6,
+      "n_links": 5,
+      "n_significant_not_positive": 1,
+      "n_unusable_estimate": 0,
       "n_unusable_q": 0,
       "n_tested_phenotypes": 4,
       "n_tissues_with_anatomy": 7,

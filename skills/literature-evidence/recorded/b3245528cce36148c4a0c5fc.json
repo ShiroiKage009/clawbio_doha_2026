@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "params": {
+   "pmids": "42836417",
+   "full": "true"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "annotations and relations removed; at most 80 passages of an article under an open licence, only the title of any other",
+ "body": "{\"PubTator3\": [{\"_id\": \"42836417|None\", \"id\": \"42836417\", \"pmid\": 42836417, \"pmcid\": null, \"date\": \"2026-10-06T00:00:00Z\", \"journal\": \"Anat Rec (Hoboken)\", \"passages\": [{\"infons\": {\"type\": \"title\"}, \"offset\": 0, \"text\": \"Biomechanical strain patterns in Meckel's cartilage underlie mandibular variation in FGFR2 mouse models.\", \"annotations\": []}, {\"infons\": {\"type\": \"abstract\"}, \"offset\": 105, \"text\": \"Sequence variations in fibroblast growth factor receptor 2 (FGFR2) are associated with craniosynostosis syndromes, disrupting craniofacial development, yet early mandibular alterations remain poorly characterized. This study examined Meckel's cartilage (MC) and mandibular morphology in mouse models of Apert (Fgfr2+/P253R) and Crouzon (Fgfr2cC342Y/+) syndromes using Euclidean distance matrix analysis and finite element modeling at embryonic days 14.5 and 16.5. Apert mice exhibited significant MC shortening and elevated, widespread strain in the growth center area correlating with mandibular shortening and asymmetry. In contrast, Crouzon mice showed minor MC changes and localized strain peaks with larger mandibles. These biomechanical perturbations in Meckel's cartilage are associated with distinct mandibular phenotypes, consistent with a bidirectional relationship in which altered strain environments may both influence and reflect mandibular dysmorphogenesis during early development. The findings enhance our understanding of the biomechanical basis of mandibular anomalies associated with FGFR2 mutations, informing future investigations into craniofacial morphogenesis.\", \"annotations\": []}]}]}"
+}

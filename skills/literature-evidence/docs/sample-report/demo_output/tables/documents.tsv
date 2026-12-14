@@ -1,0 +1,14 @@
+document	type	published	published_basis	text	licence	n_passages	found_by	title
+clinvar:13272	clinvar			record		4		NM_000141.5(FGFR2):c.755C>G (p.Ser252Trp)
+pmid:15310757	pmid	2004-08-13	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:variant	A soluble form of fibroblast growth factor receptor 2 (FGFR2) with S252W mutation acts as an efficient inhibitor for the enhanced osteoblastic differentiation caused by FGFR2 activation in Apert syndrome.
+pmid:20175913	pmid	2010-02-22	Europe PMC firstPublicationDate	full_text	cc by	80	FGFR2:variant	Activation of p38 MAPK pathway in the skull abnormalities of Apert syndrome Fgfr2(+P253R) mice.
+pmid:23593218	pmid	2013-04-04	Europe PMC firstPublicationDate	full_text	cc by	64	FGFR2:variant	Novel molecular pathways elicited by mutant FGFR2 may account for brain abnormalities in Apert syndrome.
+pmid:24580805	pmid	2014-02-28	Europe PMC firstPublicationDate	full_text	cc by	72	FGFR2:variant	Craniofacial divergence by distinct prenatal growth patterns in Fgfr2 mutant mice.
+pmid:35885943	pmid	2022-06-27	Europe PMC firstPublicationDate	full_text	cc by	43	FGFR2:gene_phenotype	Mother and Daughter Carrying of the Same Pathogenic Variant in FGFR2 with Discordant Phenotype.
+pmid:38021759	pmid	2023-10-18	Europe PMC firstPublicationDate	full_text	cc by	39	FGFR2:gene_phenotype	Unraveling the Complexity of Apert Syndrome: Genetics, Clinical Insights, and Future Frontiers.
+pmid:41268110	pmid	2025-11-05	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:gene_phenotype	From FGFR2 mutations to precision management: a review of prenatal diagnosis and multidisciplinary interventions in apert syndrome.
+pmid:42480814	pmid	2026-07-21	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:gene_models;FGFR2:gene_function	FGFR2 fusion-driven cholangiocarcinoma is characterized by a distinct neutrophil-enriched tumor microenvironment in a syngeneic murine model.
+pmid:42757257	pmid	2026-09-03	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:gene_models;FGFR2:gene_function	Prenatal stress selectively enhances locomotor hyperactivity in male mice with embryonic loss of Fgfr2 .
+pmid:42836417	pmid	2026-10-06	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:gene_phenotype;FGFR2:gene_models	Biomechanical strain patterns in Meckel's cartilage underlie mandibular variation in FGFR2 mouse models.
+pmid:43017432	pmid	2026-11-11	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:variant;FGFR2:gene_phenotype;FGFR2:gene_function	Spectrum of FGFR2 Mutations and Plausible Phenotypic Modifiers Contributing to the Etiology of Syndromic Craniosynostosis in Sub-Saharan Africans.
+pmid:43082702	pmid	2026-11-10	Europe PMC firstPublicationDate	abstract	cc by	2	FGFR2:gene_models;FGFR2:gene_function	DIAPH3 Loss Enhances Chemoresistance in MGMT-Methylated Glioblastoma Cells Through FGFR2 Upregulation.

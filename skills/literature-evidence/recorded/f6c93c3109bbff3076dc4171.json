@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/search/",
+  "params": {
+   "text": "@GENE_FGFR2 AND Craniosynostosis",
+   "page": "1"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "first 8 of 10 results on the page; facets and highlighted text removed",
+ "body": "{\"count\": 987, \"total_pages\": 99, \"current\": 1, \"page_size\": 10, \"results\": [{\"_id\": \"38409943\", \"pmid\": 38409943, \"pmcid\": \"PMC11345876\", \"title\": \"Dosage-dependent effects of FGFR2W290R  mutation on craniofacial shape and cellular dynamics of the basicranial synchondroses\", \"journal\": \"Anat Rec (Hoboken)\", \"date\": \"2024-02-26T00:00:00Z\", \"doi\": \"10.1002/ar.25398\"}, {\"_id\": \"35812652\", \"pmid\": 35812652, \"pmcid\": \"PMC9210876\", \"title\": \"Crouzon syndrome in a fraternal twin: A case report and review of the literature\", \"journal\": \"World J Clin Cases\", \"date\": \"2022-06-06T00:00:00Z\", \"doi\": \"10.12998/wjcc.v10.i16.5317\"}, {\"_id\": \"33937142\", \"pmid\": 33937142, \"pmcid\": \"PMC8085561\", \"title\": \"Clinical and Genetic Characterization of Craniosynostosis in Saudi Arabia\", \"journal\": \"Front Pediatr\", \"date\": \"2021-04-16T00:00:00Z\", \"doi\": \"10.3389/fped.2021.582816\"}, {\"_id\": \"41705932\", \"pmid\": 41705932, \"title\": \"Prenatal and Postmortem Characterization of FGFR2-Related Fetal Craniosynostosis: Emphasizing Rare and Atypical Anomalies.\", \"journal\": \"Prenat Diagn\", \"date\": \"2026-02-18T00:00:00Z\", \"doi\": \"10.1002/pd.70099\"}, {\"_id\": \"42547069\", \"pmid\": 42547069, \"title\": \"Clinical and molecular characterization of six Mexican patients with FGFR2-related syndromic craniosynostosis.\", \"journal\": \"Gac Med Mex\", \"date\": \"2025-01-01T00:00:00Z\", \"doi\": \"10.24875/GMM.25000135\"}, {\"_id\": \"37325554\", \"pmid\": 37325554, \"pmcid\": \"PMC10267317\", \"title\": \"FGF signaling in cranial suture development and related diseases\", \"journal\": \"Front Cell Dev Biol\", \"date\": \"2023-06-01T00:00:00Z\", \"doi\": \"10.3389/fcell.2023.1112890\"}, {\"_id\": \"36457643\", \"pmid\": 36457643, \"pmcid\": \"PMC9705059\", \"title\": \"A Case Report on Copper Beaten Skull Appearance: A Forgotten Entity\", \"journal\": \"Cureus\", \"date\": \"2022-10-27T00:00:00Z\", \"doi\": \"10.7759/cureus.30760\"}, {\"_id\": \"36231091\", \"pmid\": 36231091, \"pmcid\": \"PMC9563077\", \"title\": \"FGFR2 Mutation p.Cys342Arg Enhances Mitochondrial Metabolism-Mediated Osteogenesis via FGF/FGFR-AMPK-Erk1/2 Axis in Crouzon Syndrome\", \"journal\": \"Cells\", \"date\": \"2022-10-05T00:00:00Z\", \"doi\": \"10.3390/cells11193129\"}]}"
+}

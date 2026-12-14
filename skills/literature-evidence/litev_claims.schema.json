@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:clawbio:literature-evidence:claims:1",
+  "title": "Claims file of literature-evidence",
+  "description": "What the reading agent proposes after reading one retrieval bundle. This file is private to the skill: no other skill reads it. Code checks every claim against the bundle; nothing here is evidence until it passed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claims_version", "bundle_sha256", "producer", "reviewed", "claims"],
+  "properties": {
+    "claims_version": {"const": "1"},
+    "bundle_sha256": {"description": "SHA-256 of the retrieval_bundle.json that was read. A claims file is refused for any other bundle.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "producer": {
+      "description": "The model that read the bundle and the effort it ran at; copied into every row made from a claim.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "effort"],
+      "properties": {"model": {"type": "string", "minLength": 1}, "effort": {"type": "string", "minLength": 1}}
+    },
+    "reviewed": {
+      "description": "The candidates and lines whose documents the agent read in full. Only for these can 'read, nothing found' be written; a line left out stays not assessable.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_id", "gene_id", "moi", "lines"],
+        "properties": {
+          "case_id": {"type": ["string", "null"]},
+          "gene_id": {"type": "string", "minLength": 1},
+          "moi": {"type": "string", "minLength": 1},
+          "lines": {"type": "array", "uniqueItems": true, "items": {"enum": ["same_variant", "similar_variants", "same_gene_other_patients", "model_organism", "gene_function"]}}
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "case_id", "gene_id", "moi", "line", "basis", "variant_keys", "direction", "proposed_tier", "item", "rationale", "matched_hpo_ids", "sources"],
+        "properties": {
+          "claim_id": {"description": "Unique in the file.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+          "case_id": {"type": ["string", "null"]},
+          "gene_id": {"type": "string", "minLength": 1},
+          "moi": {"type": "string", "minLength": 1},
+          "line": {"enum": ["same_variant", "similar_variants", "same_gene_other_patients", "model_organism", "gene_function"]},
+          "basis": {
+            "description": "What kind of item this is. On similar_variants give the kind only; code adds the ClinVar status tag. clinvar_assertion is written by code and is not accepted here.",
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"enum": ["published_patient_same_variant", "functional_assay_same_variant", "same_amino_acid_change", "same_residue_variant", "same_splice_site_variant", "variant_cluster", "same_domain_variant", "paralogue_equivalent_variant", "other_patient_same_gene", "mouse_model", "zebrafish_model", "other_model_organism", "cell_model", "rescue_experiment", "direct_function", "direct_interaction", "interactome_proximity"]}
+          },
+          "variant_keys": {"description": "The candidate's variants the item is about; empty on the three gene-level lines.", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "direction": {"description": "'against' is accepted only for a functional assay of the same variant that showed no effect.", "enum": ["for", "against"]},
+          "proposed_tier": {"enum": ["supporting", "moderate", "strong", "very_strong"]},
+          "item": {"description": "Which independent item the claim is about, in the reader's words: the family or patient as the paper names it (with the paper where a name such as 'Family 2' would not be unique), the animal model, the experiment. Counted claims of one candidate with the same item, line, direction and kind are one row carrying the sources of all of them; different items are different rows whatever documents they cite. Case and spacing are ignored when items are compared. The same family reported in two papers gets the same item on both claims.", "type": "string", "minLength": 1},
+          "is_case_patient": {"description": "Only on published_patient_same_variant and other_patient_same_gene: true when the published patient is the patient of this case (the case was built from that report, or the report is the patient's own). Such a claim is recorded with value 0: the lines count unrelated and other patients.", "type": "boolean"},
+          "share": {"description": "Share of the line's full support the item reaches, above 0 and at most 1. There is no default: a claim without a share is recorded with value 0 and the reason.", "type": "number", "exclusiveMinimum": 0, "maximum": 1},
+          "rationale": {"description": "One sentence a reader can check against the quotes.", "type": "string", "minLength": 1},
+          "matched_hpo_ids": {"description": "The patient's observed HPO terms that the quoted text reports.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^HP:[0-9]{7}$"}},
+          "similar_variant": {
+            "description": "Needed on similar_variants: the other variant, by the names the paper gives it.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gene_symbol", "hgvs_p", "hgvs_c"],
+            "properties": {"gene_symbol": {"type": "string", "minLength": 1}, "hgvs_p": {"type": ["string", "null"]}, "hgvs_c": {"type": ["string", "null"]}}
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["document", "quote"],
+              "properties": {
+                "document": {"description": "Key of a document of this candidate in the bundle: pmid:<id>, clinvar:<id> or fact:<gene>:<fact>.", "type": "string", "minLength": 1},
+                "quote": {"description": "Copied character for character from one passage of that document.", "type": "string", "minLength": 1},
+                "restates_published": {"description": "For a source that restates an earlier report: the date of the report it restates, or null when the source gives none. Required, as a date or as null, on a source whose document is a review (see 'type' in the reading file) when the claim is a patient report or a mouse or zebrafish model; without it that claim is recorded with value 0. A date later than the document's own is refused. Leave the key out for a primary report.", "type": ["string", "null"], "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

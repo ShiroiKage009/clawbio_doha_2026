@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "params": {
+   "pmids": "42757257",
+   "full": "true"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "annotations and relations removed; at most 80 passages of an article under an open licence, only the title of any other",
+ "body": "{\"PubTator3\": [{\"_id\": \"42757257|None\", \"id\": \"42757257\", \"pmid\": 42757257, \"pmcid\": null, \"date\": \"2026-09-03T00:00:00Z\", \"journal\": \"Front Psychiatry\", \"passages\": [{\"infons\": {\"type\": \"title\"}, \"offset\": 0, \"text\": \"Prenatal stress selectively enhances locomotor hyperactivity in male mice with embryonic loss of Fgfr2.\", \"annotations\": []}, {\"infons\": {\"type\": \"abstract\"}, \"offset\": 104, \"text\": \"Attention-deficit/hyperactivity disorder (ADHD) is a developmental psychiatric disorder associated with a complex interplay of genetic and environmental risk factors. In a previous study, we found embryonic dorsal forebrain loss in male mice of fibroblast growth factor receptor 2 (Fgfr2), which has a critical role in normal brain development, results in ADHD-relevant phenotypes: increased locomotion and sociability, and impaired working memory postnatally. How such genetic vulnerabilities interact with environmental exposures to translationally model human ADHD risk remains unclear. Here, we performed a follow-up study by pairing the embryonic hGFAP-cre Fgfr2 conditional knockout (Fgfr2 cKO) mouse model with prenatal repetitive restraint stress, modeling an environmental factor associated with ADHD risk, to assess adult offspring behaviors, dopamine transporter (DAT) levels, and pilot parvalbumin-positive (PV+) cell densities. Offspring of prenatally stressed, Fgfr2 cKO male mice showed increased locomotion (80% higher compared to non-stressed, Fgfr2 cKO animals). However, prenatal stress had no significant effects on impulsivity, working memory, or sociability in Fgfr2 cKO male mice. Neurobiologically, prenatal stress did not significantly affect DAT levels, and DAT protein levels did not correlate with behavior, suggesting DAT dysregulation is not the mechanism of increased locomotion in this model. Taken together, our findings implicate prenatal stress as a potential contributor to some gene-environment interactions for ADHD risk, supporting its use in translational animal models of childhood psychiatric disorders.\", \"annotations\": []}]}]}"
+}

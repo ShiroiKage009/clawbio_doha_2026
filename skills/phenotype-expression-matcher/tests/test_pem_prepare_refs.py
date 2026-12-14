@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 DEMO = SKILL_DIR / "demo"
@@ -59,12 +61,14 @@ def cache(tmp_path, monkeypatch):
 def test_bundle_is_cut_to_significant_rows_and_keeps_every_tested_phenotype(tmp_path, cache):
     folder, sources = cache
     summary = prepare.build(tmp_path / "bundle", folder, offline=True, retrieved="2026-12-06", sources=sources)
-    assert summary["counts"] == {"rows": 8, "kept": 5, "phenotypes": 4}
+    # the cut is on q alone: the row with a negative coefficient stays in the bundle, verbatim,
+    # so that the bundle can still be counted against the paper; the reader decides direction
+    assert summary["counts"] == {"rows": 9, "kept": 6, "phenotypes": 4}
     bundle = refs.load_bundle(tmp_path / "bundle", "pem_refs.json")
     assert bundle["synthetic"] is False and "tested_phenotypes" in bundle["files"]
     original = (REFS / "phenomix_results.csv").read_text().split("\n")
     kept = bundle["files"]["phenotype_celltype"]["abs"].read_text().split("\n")
-    assert kept[0] == original[0] and len(kept) == 7 and all(line in original for line in kept)
+    assert kept[0] == original[0] and len(kept) == 8 and all(line in original for line in kept)
     assert refs.read_tested(bundle["files"]["tested_phenotypes"]["abs"]) == {"HP:0000252", "HP:0001159", "HP:0001250", "HP:0001363"}
     manifest = json.loads((tmp_path / "bundle" / "pem_refs.json").read_text())
     assert manifest["files"]["phenotype_celltype"]["kept_q_below"] == 0.05
@@ -117,11 +121,74 @@ def test_offline_never_downloads_and_a_bundle_is_written_once(tmp_path, cache):
         prepare.build(tmp_path / "full", folder, offline=True, sources=sources)
 
 
+DEFAULTS = {name: entry["value"] for name, entry in json.loads((SKILL_DIR / "pem_defaults.json").read_text(encoding="utf-8")).items() if not name.startswith("_")}
+
+
 def test_pins_name_every_file_the_bundle_needs():
     assert set(prepare.SOURCES) == set(refs.REQUIRED_FILES)
     for key, source in prepare.SOURCES.items():
         assert source["url"].startswith("https://") and source["database"] and source["release"], key
-    assert prepare.KEEP_Q_BELOW == json.loads((SKILL_DIR / "pem_defaults.json").read_text())["link_q_max"]["value"]
+
+
+def test_pins_and_the_cut_live_in_the_defaults_file_alone():
+    """PLAN.md 5.1, 'Own tunables': release pins, endpoints and thresholds sit in the one
+    defaults file. The builder holds no address and no cut of its own, so its cut cannot
+    drift from link_q_max: both are the same entry."""
+    assert prepare.SOURCES == DEFAULTS["reference_sources"]
+    assert prepare.settings(None)["link_q_max"] == DEFAULTS["link_q_max"]
+    assert not hasattr(prepare, "KEEP_Q_BELOW")
+    for script in ("pem_prepare_refs.py", "validation/pem_level2.py", "phenotype_expression_matcher.py", "pem_refs.py", "pem_rules.py", "pem_atlas.py"):
+        assert "https://" not in (SKILL_DIR / script).read_text(encoding="utf-8"), script
+
+
+def test_the_bundle_is_cut_at_link_q_max_and_says_so(tmp_path, cache):
+    folder, sources = cache
+    prepare.build(tmp_path / "bundle", folder, offline=True, retrieved="2026-12-06", sources=sources)
+    manifest = json.loads((tmp_path / "bundle" / "pem_refs.json").read_text())
+    assert manifest["files"]["phenotype_celltype"]["kept_q_below"] == DEFAULTS["link_q_max"]
+    # a builder run with a stricter cut (--config) writes that cut, and a run at the default
+    # threshold then refuses the bundle instead of losing links in silence
+    config = tmp_path / "strict.json"
+    config.write_text(json.dumps({"link_q_max": 0.001}))
+    assert prepare.settings(config)["link_q_max"] == 0.001
+    prepare.build(tmp_path / "strict", folder, offline=True, retrieved="2026-12-06", sources=sources, keep_below=prepare.settings(config)["link_q_max"])
+    assert json.loads((tmp_path / "strict" / "pem_refs.json").read_text())["files"]["phenotype_celltype"]["kept_q_below"] == 0.001
+    with pytest.raises(pem.MatchError, match="link_q_max"):
+        pem.References(tmp_path / "strict", pem.load_defaults(None))
+    assert pem.References(tmp_path / "strict", {**pem.load_defaults(None), "link_q_max": 0.001}).links["n_links"] == 2
+    with pytest.raises(prepare.PrepareError, match="unknown"):
+        bad = tmp_path / "bad.json"
+        bad.write_text(json.dumps({"no_such_setting": 1}))
+        prepare.settings(bad)
+
+
+CUTS = [0.0001, 0.0004, 0.002, 0.004, 0.012, 0.05, 0.5, 1.0]
+
+
+@given(st.sampled_from(CUTS), st.sampled_from(CUTS))
+@settings(deadline=None, max_examples=64)
+def test_property_a_cut_bundle_gives_the_links_of_the_full_table_or_is_refused(tmp_path_factory, cut, q_max):
+    """The bundle's cut and the run's link_q_max cannot drift apart in either direction. A
+    threshold looser than the cut is refused (rows between the two would be missing). A
+    threshold at or below the cut reads exactly what the full table gives at that threshold:
+    the same links, the same counts by direction, the same phenotypes tested."""
+    folder = tmp_path_factory.mktemp("cut")
+    full = folder / "phenomix_results.tsv.gz"
+    full.write_bytes(gzip.compress((REFS / "phenomix_results.csv").read_bytes(), mtime=0))
+    counts = prepare.cut_links(full, folder / "cut.csv", folder / "tested.txt", cut)
+    entry = {"kept_q_below": cut}
+    read = lambda path: refs.read_links(path, DEFAULTS["link_columns"], DEFAULTS["link_q_column"], q_max, DEFAULTS["link_estimate_column"], DEFAULTS["link_estimate_above"])  # noqa: E731
+    if q_max > cut:
+        with pytest.raises(refs.RefsError, match="link_q_max"):
+            refs.check_cut(entry, q_max)
+        return
+    refs.check_cut(entry, q_max)
+    from_cut, from_full = read(folder / "cut.csv"), read(full)
+    assert from_cut["links"] == from_full["links"]
+    for key in ("n_significant", "n_links", "n_not_positive", "n_significant_phenotypes", "n_significant_celltypes", "n_not_positive_phenotypes", "n_unusable_estimate"):
+        assert from_cut[key] == from_full[key], key
+    assert from_cut["tested"] | refs.read_tested(folder / "tested.txt") == from_full["tested"]
+    assert counts["kept"] == from_cut["n_rows"] <= counts["rows"] == from_full["n_rows"]
 
 
 needs_rdata = pytest.mark.skipif(importlib.util.find_spec("rdata") is None, reason="needs rdata (uv sync --extra phenotype-expression-matcher)")

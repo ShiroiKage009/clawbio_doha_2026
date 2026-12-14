@@ -65,6 +65,12 @@ atlas = _load_sibling("pem_atlas")
 VERSION = skill_version(__file__)
 
 
+# Entries of pem_defaults.json that no run of the skill applies: the pins pem_prepare_refs.py
+# builds a bundle from (a run reads the bundle's own manifest) and the address the level-2
+# validation asks for a second answer. They are left out of result.json's "defaults".
+NOT_APPLIED_BY_A_RUN = ("reference_sources", "level2_blood_endpoint")
+
+
 class MatchError(Exception):
     """An input or a setting the skill refuses; the message says which."""
 
@@ -123,6 +129,10 @@ def check_defaults(cfg: dict) -> None:
             raise MatchError(f"{name} must be a whole number, {least} or more")
     if cfg["link_q_column"] not in cfg["link_columns"] or not {"ctd", "hpo_id", "CellType"} <= set(cfg["link_columns"]):
         raise MatchError("link_columns must hold ctd, hpo_id, CellType and the link_q_column")
+    if cfg["link_estimate_column"] not in cfg["link_columns"]:
+        raise MatchError("link_estimate_column must be one of the link_columns")
+    if not _number(cfg["link_estimate_above"], 0) or cfg["link_estimate_above"] == float("inf"):
+        raise MatchError("link_estimate_above must be a number of 0 or more: below 0, a row that says the phenotype's genes are less specific to a cell type would count as a link")
 
 
 # ------------------------------------------------------------------ inputs
@@ -218,10 +228,9 @@ class References:
         try:
             self.bundle = refs.load_bundle(refs_dir, cfg["refs_manifest"])
             files = self.bundle["files"]
-            kept = files["phenotype_celltype"].get("kept_q_below")
-            if kept is not None and cfg["link_q_max"] > kept:
-                raise MatchError(f"link_q_max is {cfg['link_q_max']:g}, but the bundle's table was cut to rows below {kept:g}: build a bundle from the full table for a looser threshold")
-            self.links =refs.read_links(files["phenotype_celltype"]["abs"], cfg["link_columns"], cfg["link_q_column"], cfg["link_q_max"])
+            refs.check_cut(files["phenotype_celltype"], cfg["link_q_max"])
+            self.links = refs.read_links(files["phenotype_celltype"]["abs"], cfg["link_columns"], cfg["link_q_column"], cfg["link_q_max"],
+                                         cfg["link_estimate_column"], cfg["link_estimate_above"])
             self.tested = refs.read_tested(files["tested_phenotypes"]["abs"]) | self.links["tested"] if "tested_phenotypes" in files else self.links["tested"]
             self.celltype_map = refs.read_celltype_map(files["celltype_map"]["abs"])
             hpo = refs.read_obo(files["hpo"]["abs"])
@@ -353,10 +362,13 @@ def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict
         if best_rank is None:
             cell["reason"] = "; ".join(sorted(set(reasons)))
     remaining = sorted(set(observed) - set(cell["terms"]))
-    tissue = {"state": "not_used", "reason": "every observed phenotype was answered on the cell-type route", "result": None, "row": None, "terms": remaining, "linked": []}
+    tissue = {"state": "not_used", "reason": "every observed phenotype was answered on the cell-type route", "result": None, "row": None, "terms": remaining, "linked": [], "set_aside": []}
     if remaining:
         linked_tissues = sorted({t for term in remaining for t in case_anatomy[term]["tissues"]})
-        tissue["linked"] = linked_tissues
+        # Tissues of the phenotypes the cell-type route answered are linked to an observed
+        # phenotype: they are no background here, and this route does not answer for them.
+        set_aside = sorted({t for term in cell["terms"] for t in case_anatomy[term]["tissues"]} - set(linked_tissues))
+        tissue.update(linked=linked_tissues, set_aside=set_aside)
         problem, row = references.tissue_row(gene)
         if not linked_tissues:
             statuses = sorted({case_anatomy[term]["status"] for term in remaining})
@@ -364,7 +376,7 @@ def decide_gene(gene: dict, observed: dict, case_links: dict, case_anatomy: dict
         elif row is None:
             tissue.update(state="not_assessable", reason=problem)
         else:
-            units = {t: row["values"].get(t) for t in references.tissues}
+            units = rules.comparison_units({t: row["values"].get(t) for t in references.tissues}, set(linked_tissues), set(set_aside))
             result = rules.classify(units, set(linked_tissues), fold=cfg["enrichment_fold"], floor=cfg["tissue_expressed_min_tpm"], min_background=cfg["min_background"])
             reason = {"no linked unit was measured": "the table has no value for the gene in a linked tissue"}.get(result["reason"], _words(result["reason"], "tissue"))
             tissue.update(state=result["outcome"], reason=reason, result=result, row=row)
@@ -387,7 +399,7 @@ def _cell_sources(gene, decision, case_links, observed, references, files, retri
     manifest = entry["manifest"]
     sources = [
         _reference_source(references.files["phenotype_celltype"], f"{link['hpo_id']}|{best}", link["row"]["line"],
-                          f"row of {link['hpo_id']} and {link['row']['celltype']} ({link['row']['ctd']}), q {link['row']['q']:g}"),
+                          f"row of {link['hpo_id']} and {link['row']['celltype']} ({link['row']['ctd']}), q {link['row']['q']:g}, estimate {link['row']['estimate']:g}"),
         _reference_source(references.files["celltype_map"], f"{link['row']['ctd']}|{link['map']['line'].split(chr(9))[1]}|{best}", link["map"]["line"],
                           f"row of the cell-type name map: {link['row']['celltype']} is {link['map']['cl_name']}"),
         _file_source(entry["name"], entry["sha256"], manifest["contract"], cio.canonical_json(manifest["file"]), "the slice the expression was measured in, by checksum", retrieved, "/file"),
@@ -531,6 +543,7 @@ def build_rows(candidates: list[tuple[str, dict]], phenotypes: dict, slices: lis
             "celltype_tau": rules.tau([unit["fraction"] for unit in cell.get("units", {}).values()]) if cr else None, "celltype_terms": cell["terms"],
             "anatomy_state": _state_text(tissue), "anatomy_best": tr.get("best") or "", "anatomy_tpm": tr.get("best_value"), "anatomy_max_unlinked": tr.get("max_unlinked"),
             "anatomy_mean_unlinked": tr.get("mean_unlinked"), "anatomy_n_linked": tr.get("n_linked"), "anatomy_n_unlinked": tr.get("n_unlinked"),
+            "anatomy_set_aside": tissue.get("set_aside", []) if tr else [],
             "anatomy_tau": rules.tau([v for t in references.tissues if (v := tissue["row"]["values"].get(t)) is not None]) if tissue.get("row") else None,
             "anatomy_terms": tissue["terms"] if tissue["state"] != "not_used" else [],
         })
@@ -694,7 +707,7 @@ def match_files(candidates_path: Path, hpo_terms: Path | None, phenopacket: Path
 
 MATCH_COLUMNS = ["evidence_id", "case_id", "gene_id", "gene_symbol", "moi", "outcome", "value", "tier", "celltype_state", "celltype_slice", "celltype_best", "celltype_best_label",
                  "celltype_fraction", "celltype_max_unlinked", "celltype_mean_unlinked", "celltype_n_linked", "celltype_n_unlinked", "celltype_tau", "celltype_terms",
-                 "anatomy_state", "anatomy_best", "anatomy_tpm", "anatomy_max_unlinked", "anatomy_mean_unlinked", "anatomy_n_linked", "anatomy_n_unlinked", "anatomy_tau",
+                 "anatomy_state", "anatomy_best", "anatomy_tpm", "anatomy_max_unlinked", "anatomy_mean_unlinked", "anatomy_n_linked", "anatomy_n_unlinked", "anatomy_set_aside", "anatomy_tau",
                  "anatomy_terms", "blood_status"]
 LINK_COLUMNS = ["case_id", "hpo_id", "hpo_label", "table_state", "cell_types", "cell_types_in_slices", "anatomy_status", "anatomy_level", "anatomy_via", "tissues"]
 OUTCOMES = ("celltype_enriched", "celltype_enhanced", "anatomy_enriched", "anatomy_enhanced", "assessed_nothing", "not_assessable")
@@ -714,6 +727,18 @@ def _write_table(records: list[dict], columns: list[str], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = "\t".join(columns) + "\n" + "".join("\t".join(_cell(record[column]) for column in columns) + "\n" for record in records)
     path.write_bytes(text.encode("utf-8"))
+
+
+def _link_counts(links: dict, cfg: dict) -> str:
+    """How many rows the direction rule set aside, in words."""
+    def verb(n: int) -> str:
+        return "has" if n == 1 else "have"
+    significant, not_positive, unreadable = links["n_significant"], links["n_not_positive"], links["n_unusable_estimate"]
+    text = (f"{significant} row{'' if significant == 1 else 's'} of the table {verb(significant)} `{cfg['link_q_column']}` below {cfg['link_q_max']:g}; {links['n_links']} of them are links, "
+            f"{not_positive} {verb(not_positive)} a coefficient that is not positive")
+    if unreadable:
+        text += f", {unreadable} {verb(unreadable)} a coefficient that cannot be read"
+    return text + "."
 
 
 def _report(result: dict, inputs: dict, cfg: dict, contracts: dict) -> str:
@@ -770,7 +795,9 @@ def _report(result: dict, inputs: dict, cfg: dict, contracts: dict) -> str:
         "",
         "## Cut-offs applied",
         "",
-        f"- A phenotype is linked to a cell type by a row of the table with `{cfg['link_q_column']}` below {cfg['link_q_max']:g} (Schilder 2026, FDR < 0.05).",
+        f"- A phenotype is linked to a cell type by a row of the table with `{cfg['link_q_column']}` below {cfg['link_q_max']:g} and `{cfg['link_estimate_column']}` above "
+        f"{cfg['link_estimate_above']:g} (Schilder 2026, FDR < 0.05; a coefficient that is not positive says the phenotype's genes are not more specific to the cell type, and is no link). "
+        + _link_counts(references.links, cfg),
         f"- Enriched: the best linked unit is at least {cfg['enrichment_fold']:g}-fold the highest unlinked unit; enhanced: {cfg['enrichment_fold']:g}-fold their average "
         "(Human Protein Atlas definitions, applied to the phenotype-linked group; the transfer is a project prior).",
         f"- Cell-type route: share of cells with a count above zero, among cells whose dataset measured the gene; a cell type needs {cfg['min_cells_per_celltype']} such cells, "
@@ -794,7 +821,15 @@ def _report(result: dict, inputs: dict, cfg: dict, contracts: dict) -> str:
         "- The cell-type table was built to find therapy targets, not to diagnose, and about 39% of its associations replicated between its two atlases (Schilder 2026): "
         "this line has the smallest weight of all.",
         "- A source pins the slice and quotes the phenotype link and the tissue value; the share of cells with a count is in `tables/expression_matches.tsv`, which is not a contract file.",
+        "- For a gene already annotated to the observed phenotypes, this line is not independent of a phenotype-based score of the gene (for example Exomiser's human phenotype score): "
+        "the table's links were fitted on HPO's gene annotations weighted by GenCC evidence (Schilder 2026, Methods), so such a gene helped to define the cell types it is then found in. "
+        "An integrator has to decide how the two count together; this skill does not know the base.",
+        "- The linked tissues and cell types are the union over every observed phenotype, so the more phenotypes a case has, the more genes get a value above 0 with no tie to the disease. "
+        "On cases of 5 to 20 phenotypes, a gene annotated to none of them got one in about 20% of rows on the anatomy route and in 8 to 10% on the cell-type route "
+        "(with one phenotype: about 9% and 2.5%), and the criterion set for such cases was not met (VALIDATION.md of the skill, part E).",
         "- Cell types are matched by identical Cell Ontology identifier: a slice of a narrower or broader cell type than the table's is not used.",
+        f"- The table's cell-type names lose their stage prefix ({', '.join(cfg['celltype_prefixes'])}) before they are mapped, as in the source's own map: a link found in fetal cells is "
+        "matched against cells of whatever stage the slice holds.",
         "- Shares of cells with a count ignore how much is expressed and differ between assays; tissue medians hide a cell type that is rare in the tissue.",
         "- A not-assessable row and a row of value 0 say nothing against the gene.",
         "",
@@ -855,10 +890,12 @@ def run(output_dir: Path, candidates: Path, *, hpo_terms: Path | None = None, ph
         "warnings": result["warnings"],
     }
     data = {
-        "inputs": inputs, "retrieved": date, "defaults": defaults, "rows": records, "phenotype_links": result["links"],
+        "inputs": inputs, "retrieved": date, "defaults": {name: value for name, value in defaults.items() if name not in NOT_APPLIED_BY_A_RUN}, "rows": records, "phenotype_links": result["links"],
         "references": [{"role": key, "file": entry["path"], "database": entry["database"], "release": entry["release"], "retrieved": entry["retrieved"], "sha256": entry["sha256"],
                         "url": entry.get("url")} for key, entry in references.files.items()],
-        "reference_table": {"n_link_rows": references.links["n_rows"], "n_significant": references.links["n_significant"], "n_unusable_q": references.links["n_unusable_q"],
+        "reference_table": {"n_link_rows": references.links["n_rows"], "n_significant": references.links["n_significant"], "n_links": references.links["n_links"],
+                            "n_significant_not_positive": references.links["n_not_positive"], "n_unusable_estimate": references.links["n_unusable_estimate"],
+                            "n_unusable_q": references.links["n_unusable_q"],
                             "n_tested_phenotypes": len(references.tested), "n_tissues_with_anatomy": len(references.tissues), "synthetic": references.bundle["synthetic"]},
         "slices": [{"manifest": entry["name"], "sha256": entry["sha256"], "source": entry["manifest"]["source"], "n_cells": entry["n_cells"], "presence_matrix": entry["presence_known"]}
                    for entry in result["slices"]],

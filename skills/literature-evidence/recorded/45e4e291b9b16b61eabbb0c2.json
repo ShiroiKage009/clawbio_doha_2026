@@ -1,0 +1,18 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "params": {
+   "pmids": "999961906",
+   "full": "true"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 400,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "annotations and relations removed; at most 80 passages of an article under an open licence, only the title of any other",
+ "body": "{\"PubTator3\": []}",
+ "note": "synthetic: the request names a synthetic record (NOTICE.md); the body is the answer PubTator3 gave on 2026-12-06 for PMID 43082702, which it did not hold"
+}

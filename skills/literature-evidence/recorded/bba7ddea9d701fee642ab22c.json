@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/search/",
+  "params": {
+   "text": "@GENE_FGFR2 AND Syndactyly",
+   "page": "1"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "first 8 of 10 results on the page; facets and highlighted text removed",
+ "body": "{\"count\": 331, \"total_pages\": 34, \"current\": 1, \"page_size\": 10, \"results\": [{\"_id\": \"34667527\", \"pmid\": 34667527, \"pmcid\": \"PMC8515315\", \"title\": \"Tripod-shaped Syndactyly in Apert Syndrome with FGFR2 p.P253R Mutation\", \"journal\": \"Indian J Plast Surg\", \"date\": \"2021-08-19T00:00:00Z\", \"doi\": \"10.1055/s-0041-1733808\"}, {\"_id\": \"38021759\", \"pmid\": 38021759, \"pmcid\": \"PMC10656109\", \"title\": \"Unraveling the Complexity of Apert Syndrome: Genetics, Clinical Insights, and Future Frontiers\", \"journal\": \"Cureus\", \"date\": \"2023-10-18T00:00:00Z\", \"doi\": \"10.7759/cureus.47281\"}, {\"_id\": \"41268110\", \"pmid\": 41268110, \"title\": \"From FGFR2 mutations to precision management: a review of prenatal diagnosis and multidisciplinary interventions in apert syndrome.\", \"journal\": \"Front Pediatr\", \"date\": \"2025-11-05T00:00:00Z\", \"doi\": \"10.3389/fped.2025.1658654\"}, {\"_id\": \"35885943\", \"pmid\": 35885943, \"pmcid\": \"PMC9319849\", \"title\": \"Mother and Daughter Carrying of the Same Pathogenic Variant in FGFR2 with Discordant Phenotype\", \"journal\": \"Genes (Basel)\", \"date\": \"2022-06-27T00:00:00Z\", \"doi\": \"10.3390/genes13071161\"}, {\"_id\": \"41705932\", \"pmid\": 41705932, \"title\": \"Prenatal and Postmortem Characterization of FGFR2-Related Fetal Craniosynostosis: Emphasizing Rare and Atypical Anomalies.\", \"journal\": \"Prenat Diagn\", \"date\": \"2026-02-18T00:00:00Z\", \"doi\": \"10.1002/pd.70099\"}, {\"_id\": \"35549993\", \"pmid\": 35549993, \"pmcid\": \"PMC9097448\", \"title\": \"Genetic determinants of syndactyly: perspectives on pathogenesis and diagnosis\", \"journal\": \"Orphanet J Rare Dis\", \"date\": \"2022-05-12T00:00:00Z\", \"doi\": \"10.1186/s13023-022-02339-0\"}, {\"_id\": \"42299403\", \"pmid\": 42299403, \"title\": \"Prenatal diagnosis of apert syndrome at 23 weeks: a case report with isolated syndactyly and sacrococcygeal appendage preceding cranial malformation.\", \"journal\": \"AME Case Rep\", \"date\": \"2026-02-26T00:00:00Z\", \"doi\": \"10.21037/acr-2025-316\"}, {\"_id\": \"37165329\", \"pmid\": 37165329, \"pmcid\": \"PMC10170702\", \"title\": \"The changing epidemiology of syndactyly in Chinese newborns: a nationwide surveillance-based study\", \"journal\": \"BMC Pregnancy Childbirth\", \"date\": \"2023-05-10T00:00:00Z\", \"doi\": \"10.1186/s12884-023-05660-z\"}]}"
+}

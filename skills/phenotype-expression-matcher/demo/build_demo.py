@@ -111,19 +111,24 @@ def hpo_terms() -> None:
 
 def links_table() -> None:
     header = "ctd,model_id,hpo_id,CellType,term,estimate,std.error,statistic,p,model_p,model_q,model_estimate,model_statistic,q,annotLevel,fold_change"
-    rows = [  # ctd, hpo, CellType, q
-        ("SyntheticAtlasOne", "HP:0001159", "Synthetic_cells_A", "0.0004"),
-        ("SyntheticAtlasOne", "HP:0001159", "Synthetic_cells_C", "0.61"),
-        ("SyntheticAtlasTwo", "HP:0001159", "Adult_Synthetic_cell_A", "0.012"),
-        ("SyntheticAtlasOne", "HP:0001363", "Synthetic_cells_A", "0.48"),
-        ("SyntheticAtlasOne", "HP:0001363", "Synthetic_cells_C", "0.93"),
-        ("SyntheticAtlasOne", "HP:0001250", "Synthetic_cells_B", "0.0001"),
-        ("SyntheticAtlasTwo", "HP:0001250", "Fetus_Synthetic_cell_B", "0.002"),
-        ("SyntheticAtlasOne", "HP:0000252", "Synthetic_cells_D", "0.003"),
+    rows = [  # ctd, hpo, CellType, q, sign of the coefficient
+        ("SyntheticAtlasOne", "HP:0001159", "Synthetic_cells_A", "0.0004", ""),
+        ("SyntheticAtlasOne", "HP:0001159", "Synthetic_cells_C", "0.61", ""),
+        ("SyntheticAtlasTwo", "HP:0001159", "Adult_Synthetic_cell_A", "0.012", ""),
+        ("SyntheticAtlasOne", "HP:0001363", "Synthetic_cells_A", "0.48", ""),
+        ("SyntheticAtlasOne", "HP:0001363", "Synthetic_cells_C", "0.93", ""),
+        ("SyntheticAtlasOne", "HP:0001250", "Synthetic_cells_B", "0.0001", ""),
+        ("SyntheticAtlasTwo", "HP:0001250", "Fetus_Synthetic_cell_B", "0.002", ""),
+        ("SyntheticAtlasOne", "HP:0000252", "Synthetic_cells_D", "0.003", ""),
+        # A significant row with a negative coefficient: the genes of craniosynostosis are less
+        # specific to cell type B than other genes. It is no link (pem_defaults.json,
+        # link_estimate_above), so FAKE5, high in B only, gets nothing from it.
+        ("SyntheticAtlasOne", "HP:0001363", "Synthetic_cells_B", "0.004", "-"),
     ]
     lines = [header]
-    for n, (ctd, hpo, cell, q) in enumerate(rows, start=1):
-        lines.append(f"{ctd},{n},{hpo},{cell},x,0.0{n},0.01,{n}.5,{float(q) / 50:g},{float(q) / 50:g},{q},0.0{n},{n}.5,{q},2,1.{n}")
+    for n, (ctd, hpo, cell, q, sign) in enumerate(rows, start=1):
+        fold = "0.2" if sign else f"1.{n}"
+        lines.append(f"{ctd},{n},{hpo},{cell},x,{sign}0.0{n},0.01,{sign}{n}.5,{float(q) / 50:g},{float(q) / 50:g},{q},{sign}0.0{n},{sign}{n}.5,{q},2,{fold}")
     _write(REFS / "phenomix_results.csv", "\n".join(lines) + "\n")
     maps = [
         ("SyntheticAtlasOne", "Synthetic_cells_A", "CL:9999999", "synthetic cell type A"),

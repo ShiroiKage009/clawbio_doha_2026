@@ -1,0 +1,20 @@
+{
+ "service": "clinvar",
+ "request": {
+  "method": "GET",
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+  "params": {
+   "db": "clinvar",
+   "term": "MT[CHR] AND 3460[CPOS]",
+   "retmode": "json",
+   "retmax": "200",
+   "tool": "clawbio-literature-evidence"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json; charset=UTF-8",
+ "licence": "NCBI policies, 'Molecular Data Usage': 'NCBI itself places no restrictions on the use or distribution of the data contained therein' (https://www.ncbi.nlm.nih.gov/home/about/policies/, read 2026-12-06)",
+ "trimmed": "whole answer",
+ "body": "{\"header\": {\"type\": \"esearch\", \"version\": \"0.3\"}, \"esearchresult\": {\"count\": \"1\", \"retmax\": \"1\", \"retstart\": \"0\", \"idlist\": [\"9722\"], \"translationset\": [], \"translationstack\": [{\"term\": \"MT[CHR]\", \"field\": \"CHR\", \"count\": \"3138\", \"explode\": \"N\"}, {\"term\": \"000000003460[CPOS]\", \"field\": \"CPOS\", \"count\": \"1\", \"explode\": \"N\"}, \"AND\"], \"querytranslation\": \"MT[CHR] AND 000000003460[CPOS]\"}}"
+}

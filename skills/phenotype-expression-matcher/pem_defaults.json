@@ -22,7 +22,15 @@
   },
   "link_q_max": {
     "value": 0.05,
-    "source": "Schilder 2026, Methods: Benjamini-Hochberg FDR applied 'across all results at once'; Results: 'significant-only results at FDR < 0.05'. A row is a link when q is strictly below this."
+    "source": "Schilder 2026, Methods: Benjamini-Hochberg FDR applied 'across all results at once'; Results: 'significant-only results at FDR < 0.05'. A row is significant when q is strictly below this. The same entry is the cut pem_prepare_refs.py applies when it builds a bundle (written into the manifest as kept_q_below), so the two cannot differ unless a bundle was built with another --config; a run with a threshold above its bundle's cut is refused."
+  },
+  "link_estimate_column": {
+    "value": "estimate",
+    "source": "Column of phenomix_results.tsv.gz that holds the coefficient of the phenotype's gene scores in the model of a cell type's expression specificity: MSTExplorer R/run_phenomix.R at commit a2560ebab468364f07be518c75eb23a62df84f4d (fetched 2026-12-13) fits stats::glm per phenotype and cell type and keeps the term's estimate, std.error, statistic and p. R/add_logfc.R and R/prioritise_targets.R of the same commit take effect_var=\"estimate\". On the release asset the sign of estimate and of statistic agree on every row with q below 0.05 (counted 2026-12-13)."
+  },
+  "link_estimate_above": {
+    "value": 0,
+    "source": "Decision of 2026-12-13 (version 0.1.1), after the final review of 0.1.0 found that q alone made links of rows with a negative coefficient. A row is a link only when q is below link_q_max and estimate is a finite number above this value. Sources: (1) Schilder 2026 (https://doi.org/10.1186/s13073-026-01692-0), Methods, 'Phenotype-cell type associations': each test is a univariate generalised linear model, and the paper reads a significant association as the phenotype's genes being specific to the cell type (its 'driver genes' have a 'phenotype evidence score >0' and lie in the top expression-specificity quantiles of 'the associated cell type'); a negative coefficient says the opposite. The Methods state no filter on direction, and the paper's count of 46,514 significant associations is of q alone, both signs: on the release asset 45,578 of those rows have a positive estimate and 936 a negative one, in 220 phenotypes; none is zero (counted 2026-12-13). (2) MSTExplorer's own target filter at commit a2560ebab468364f07be518c75eb23a62df84f4d (the repository head, package version 1.0.11, fetched 2026-12-13): R/add_logfc.R computes logFC = log2((estimate + abs(min(estimate))) / mean(...)) and R/prioritise_targets.R keeps q<=q_threshold (0.05) and then logFC>=effect_threshold (1); on the asset that keeps 12,099 rows, none with a negative estimate. The release tag v0.1.10 itself points at commit b29a01bd954b2f0bf4d18f23488206e711f28829 (2023-11-14, package then named MultiEWCE, version 0.1.9), older than the asset (uploaded 2024-03-10); its filters ask fold_change>=1 (subset_results) and fold_change>=2 (prioritise_targets), which the asset's fold_change column (0 to 1.61) does not fit, so that code is not the asset's reader and the head was read instead. Taking the sign alone, not logFC>=1, is a project prior: the package's filter was made to rank therapy targets and would leave 5,431 phenotypes with a link instead of 9,571. Values below 0 are refused."
   },
   "celltype_prefixes": {
     "value": ["Adult", "Fetus", "HESC"],
@@ -77,7 +85,7 @@
   },
   "anatomy_max_climb": {
     "value": 4,
-    "source": "project prior, not calibrated. Levels of HPO is_a parents tried when a term has no anatomy of its own that names a measured tissue. On hp-base.obo v2025-05-06 against the 52 GTEx v10 tissues with an UBERON term, 10,015 of 18,506 phenotypic abnormalities reach a tissue within four levels and 3,963 more only above (measured 2026-12-06, VALIDATION.md)."
+    "source": "project prior, not calibrated. Levels of HPO is_a parents tried when a term has no anatomy of its own that names a measured tissue. On hp-base.obo v2025-05-06 against the 52 GTEx v10 tissues with an UBERON term, 9,945 of 18,506 phenotypic abnormalities reach a tissue within four levels and 4,009 more only above (measured 2026-12-13 by the level-2 run at commit eaa6092e: anatomy_coverage and anatomy_coverage_climb_50 of level2_summary.json; VALIDATION.md. 0.1.0 gave 10,015 and 3,963 here; its own level-2 run gave 9,945 and 4,009 too)."
   },
   "anatomy_max_tissue_share": {
     "value": 0.3,
@@ -90,5 +98,76 @@
   "query_organism": {
     "value": "Homo sapiens",
     "source": "The organism the candidates are from; written into atlas_query.json, the query layout cellxgene-census-fetch reads (its SKILL.md, 'Input Formats')."
+  },
+  "reference_sources": {
+    "value": {
+      "phenotype_celltype": {
+        "url": "https://github.com/neurogenomics/MSTExplorer/releases/download/v0.1.10/phenomix_results.tsv.gz",
+        "file": "phenomix_results.tsv.gz",
+        "bytes": 158389119,
+        "sha256": "f9c0deaf2c82c8a6ffdbf5993908606daec9b8e1effb07aedb7f11fb0c038a13",
+        "database": "MSTExplorer phenomix_results (Schilder 2026, doi:10.1186/s13073-026-01692-0)",
+        "release": "v0.1.10",
+        "published": "2024-03-10",
+        "note": "Release asset 155929870 of neurogenomics/MSTExplorer, last updated 2024-03-10 (GitHub releases API). Comma-separated despite its name."
+      },
+      "celltype_map": {
+        "url": "https://raw.githubusercontent.com/neurogenomics/MSTExplorer/a2560ebab468364f07be518c75eb23a62df84f4d/data/celltype_maps.rda",
+        "file": "celltype_maps.rda",
+        "bytes": 3350,
+        "sha256": "06d12cdae746de61d1e4ec33e922c4cf4e38d6facd14194215ab134151e95a18",
+        "database": "MSTExplorer celltype_maps",
+        "release": "a2560ebab468",
+        "published": null,
+        "note": "R data frame celltype_maps of the package at that commit (package licence GPL-3; the data's licence is not stated)."
+      },
+      "hpo": {
+        "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2025-05-06/hp-base.obo",
+        "file": "hp-base.obo",
+        "bytes": 10683081,
+        "sha256": "01e72fefe2a34aace2d9bf42eab41ffd6c9d101041c965641a8c2ff3895ac47d",
+        "database": "Human Phenotype Ontology (hp-base.obo)",
+        "release": "v2025-05-06",
+        "published": "2025-05-06",
+        "note": "The release of the project's HPO pin. The file states its licence as https://hpo.jax.org/app/license."
+      },
+      "anatomy": {
+        "url": "https://github.com/obophenotype/uberon/releases/download/v2026-11-05/uberon-basic.obo",
+        "file": "uberon-basic.obo",
+        "bytes": 12161460,
+        "sha256": "1f119822dc2dfd7acf973fa1534e692d971064caecae6b7701d3221f1810a397",
+        "database": "Uberon (uberon-basic.obo)",
+        "release": "v2026-11-05",
+        "published": "2026-11-05",
+        "note": "Latest Uberon release on 2026-12-06; the digest equals the one the release metadata publishes."
+      },
+      "tissue_expression": {
+        "url": "https://storage.googleapis.com/adult-gtex/bulk-gex/v10/rna-seq/GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct.gz",
+        "file": "GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct.gz",
+        "bytes": 8846936,
+        "sha256": "b951fd32aae5cad48435026e07225860596a411a75efd0519e00f330b7a98294",
+        "unpacked_bytes": 22944434,
+        "unpacked_sha256": "81b38a1a408abd3dfabc22c54a9eed24a3dcbad3dff988d887e0d45a55338bb0",
+        "database": "GTEx gene median TPM",
+        "release": "v10",
+        "published": null,
+        "note": "Listed by https://gtexportal.org/api/v2/dataset/openAccessFilesMetadata?project_id=adult-gtex: 'Median gene-level TPM by tissue.'"
+      },
+      "tissue_map": {
+        "url": "https://gtexportal.org/api/v2/dataset/tissueSiteDetail?datasetId=gtex_v10&itemsPerPage=250",
+        "file": "tissueSiteDetail_gtex_v10.json",
+        "bytes": null,
+        "sha256": null,
+        "database": "GTEx Portal API tissueSiteDetail",
+        "release": "gtex_v10",
+        "published": null,
+        "note": "Live API response, not a release file: no pinned checksum. 54 tissues on 2026-12-06, 52 with an UBERON identifier."
+      }
+    },
+    "source": "The public files pem_prepare_refs.py builds a bundle from: address, size and SHA-256 of each, read on 2026-12-06 from the providers' own metadata (the GitHub release and contents APIs; the GTEx Portal API dataset/openAccessFilesMetadata); the Uberon digest equals the one its release publishes. The tissue list is a live API response and has no pin. No run of the skill reads this entry: a run reads the bundle's manifest, which repeats each file's source."
+  },
+  "level2_blood_endpoint": {
+    "value": "https://gtexportal.org/api/v2/expression/medianGeneExpression",
+    "source": "GTEx Portal API v2 (its openapi.json, read 2026-12-06). Used only by validation/pem_level2.py, part D, which asks it for a second answer on blood expression; no run of the skill calls it."
   }
 }

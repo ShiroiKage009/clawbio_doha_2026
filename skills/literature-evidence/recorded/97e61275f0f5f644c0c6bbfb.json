@@ -1,0 +1,16 @@
+{
+ "service": "litvar2",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/litvar2-api/variant/autocomplete/",
+  "params": {
+   "query": "rs79184941"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice (https://ftp.ncbi.nlm.nih.gov/pub/lu/LitVar/README.txt, read 2026-12-06)",
+ "trimmed": "whole answer",
+ "body": "[{\"_id\": \"litvar@rs79184941##\", \"rsid\": \"rs79184941\", \"gene\": [\"FGFR2\"], \"name\": \"p.S252W\", \"hgvs\": \"p.S252W\", \"pmids_count\": 495, \"flag_gene_variant\": false, \"flag_clingen_variant\": false, \"flag_rsid_variant\": true, \"data_clinical_significance\": [\"likely-pathogenic\", \"benign-likely-benign\", \"pathogenic\", \"uncertain-significance\"], \"match\": \"Matched on rsid <m>rs79184941</m>\"}]"
+}

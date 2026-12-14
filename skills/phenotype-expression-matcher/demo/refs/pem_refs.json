@@ -5,8 +5,8 @@
   "files": {
     "phenotype_celltype": {
       "path": "phenomix_results.csv",
-      "sha256": "4b2cc22f2ef0bc4d3d93fc699db940bbbf4a73393c2d93e016d03d854f791fd1",
-      "bytes": 987,
+      "sha256": "6efcbcc26fb202e52caa8129c1624b1452c2a19079d259f9680bb0291296e21b",
+      "bytes": 1095,
       "database": "synthetic HPO-to-cell-type table",
       "release": "synthetic-1",
       "url": null,

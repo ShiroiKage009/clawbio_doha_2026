@@ -1,0 +1,19 @@
+[
+ {"method": "GET", "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search", "params": {"query": "ext_id:40843798 src:med", "resultType": "core", "format": "json", "pageSize": "25"}},
+ {"method": "GET", "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search", "params": {"query": "ext_id:43017432 src:med", "resultType": "core", "format": "json", "pageSize": "25"}},
+ {"method": "GET", "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson", "params": {"pmids": "40843798", "full": "true"}},
+ {"method": "GET", "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson", "params": {"pmids": "43017432", "full": "true"}},
+ {"method": "GET", "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson", "params": {"pmids": "7719344", "full": "true"}},
+ {"method": "GET", "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson", "params": {"pmids": "43082702", "full": "true"}},
+ {"clinvar_variant": {"genome_build": "GRCh38", "variant_key": "7-117559590-ATCT-A"}},
+ {"clinvar_variant": {"genome_build": "GRCh37", "variant_key": "7-117199644-ATCT-A"}},
+ {"clinvar_variant": {"genome_build": "GRCh37", "variant_key": "10-123279677-G-C"}},
+ {"clinvar_variant": {"genome_build": "GRCh38", "variant_key": "10-121520163-G-T"}},
+ {"clinvar_variant": {"genome_build": "GRCh38", "variant_key": "MT-3460-G-A"}},
+ {"clinvar_variant": {"genome_build": "GRCh38", "variant_key": "14-75980923-C-T"}},
+ {"similar": {"gene_symbol": "FGFR2", "hgvs_p": "p.(Ser252Phe)", "hgvs_c": null}},
+ {"similar": {"gene_symbol": "FGFR2", "hgvs_p": "p.(Ser252Leu)", "hgvs_c": null}},
+ {"similar": {"gene_symbol": "FGFR2", "hgvs_p": "p.(Pro253Arg)", "hgvs_c": null}},
+ {"similar": {"gene_symbol": "FGFR2", "hgvs_p": "p.(Ser252Ala)", "hgvs_c": null}},
+ {"similar": {"gene_symbol": "FAKE5", "hgvs_p": "p.(Ser10Leu)", "hgvs_c": null}}
+]

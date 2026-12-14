@@ -1,0 +1,11 @@
+# FAKE5 (HGNC:99999905), mode ANY, case DEMO001
+
+Observed HPO terms of the patient: HP:0001159 Syndactyly; HP:0001363 Craniosynostosis
+
+The candidate names no variant.
+Search not asked: pubtator3 gene_phenotype (PubTator3 holds no gene entity named FAKE5, so its search by entity and phenotype was not asked)
+Leads found by the searches: 0; fetched below: 0; not fetched (at most 12 per candidate): 0; left out (after the cutoff, excluded or without text): 0
+
+## documents
+key | text | passages | characters | passages naming the gene or a searched variant name (marked *) | first line
+

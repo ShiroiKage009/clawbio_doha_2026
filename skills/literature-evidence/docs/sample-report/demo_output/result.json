@@ -1,0 +1,225 @@
+{
+  "skill": "literature-evidence",
+  "version": "0.2.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:0c0c43245087f0bb26d26386e4e6a3af599ff9f92f88f54ed19360db4edae3dc",
+  "datasets": [
+    {
+      "namespace": "https://eutils.ncbi.nlm.nih.gov",
+      "name": "entrez/eutils db=clinvar",
+      "version": "2026-12-13"
+    },
+    {
+      "namespace": "https://www.ebi.ac.uk",
+      "name": "europepmc/webservices/rest",
+      "version": "2026-12-13"
+    },
+    {
+      "namespace": "https://www.ncbi.nlm.nih.gov",
+      "name": "research/litvar2-api",
+      "version": "2026-12-13"
+    },
+    {
+      "namespace": "https://www.ncbi.nlm.nih.gov",
+      "name": "research/pubtator3-api",
+      "version": "2026-12-13"
+    }
+  ],
+  "summary": {
+    "n_candidates": 2,
+    "n_documents": 13,
+    "n_rows": 14,
+    "rows": {
+      "for": 4,
+      "against": 0,
+      "nothing_found": 3,
+      "scored_zero": 4,
+      "clinvar_label": 1,
+      "not_assessable": 2
+    },
+    "claims": {
+      "counted": 4,
+      "zero": 4,
+      "not_assessable": 0,
+      "duplicate": 1
+    },
+    "claims_read": true,
+    "failed_services": [],
+    "searches_not_asked": 1,
+    "leads": {
+      "found": 261,
+      "not_fetched": 249,
+      "left_out": 0
+    },
+    "n_excluded_terms_not_shown": 0,
+    "cutoff": null,
+    "bundle_sha256": "9c083bfe85e7eb37f7168f8bdfd29e15f4ae3dba7eb706f084e455ba552575bd",
+    "contracts": {
+      "candidates": "candidates/1.0",
+      "hpo-terms": "hpo-terms/1.0",
+      "gene-facts": "gene-facts/1.0",
+      "phenopacket": "phenopacket/1.0",
+      "evidence-row": "evidence-row/1.0"
+    }
+  },
+  "data": {
+    "inputs": {
+      "candidates": "candidates.tsv",
+      "hpo_terms": "hpo_terms.tsv",
+      "gene_facts": null
+    },
+    "retrieved": "2026-12-13",
+    "excluded_sources": [],
+    "overridden_settings": {
+      "max_documents_per_candidate": 12
+    },
+    "reading_files": [
+      "DEMO001__FGFR2__AD.txt",
+      "DEMO001__FAKE5__ANY.txt"
+    ],
+    "claims_producer": {
+      "model": "claude-fable-5-2",
+      "effort": "high"
+    },
+    "decisions": [
+      {
+        "claim_id": "c01",
+        "gene_symbol": "FGFR2",
+        "line": "same_variant",
+        "item": "Ghanaian cohort, proband with p.Ser252Trp",
+        "outcome": "zero",
+        "proposed_tier": "moderate",
+        "tier": null,
+        "value": 0,
+        "reasons": [
+          "no verified quote spells the coding change of the candidate's allele (c.755C>G). A protein name is shared by every nucleotide change that gives it, an rsID by every allele at its site, and a name in an older numbering is not recognised: none of them shows the same variant"
+        ],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.ad6f32f65aca"
+      },
+      {
+        "claim_id": "c02",
+        "gene_symbol": "FGFR2",
+        "line": "same_variant",
+        "item": "Ghanaian cohort, a second proband",
+        "outcome": "zero",
+        "proposed_tier": "moderate",
+        "tier": null,
+        "value": 0,
+        "reasons": [
+          "the quote is not in the fetched text of pmid:43017432"
+        ],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.99a895f57cd3"
+      },
+      {
+        "claim_id": "c03",
+        "gene_symbol": "FGFR2",
+        "line": "similar_variants",
+        "item": "Ghanaian cohort, proband with p.Pro253Arg",
+        "outcome": "counted",
+        "proposed_tier": "moderate",
+        "tier": "supporting",
+        "value": 0.5,
+        "reasons": [],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.bb0c8d0de742"
+      },
+      {
+        "claim_id": "c04",
+        "gene_symbol": "FGFR2",
+        "line": "same_gene_other_patients",
+        "item": "Ghanaian cohort, proband with p.Asp336Gly",
+        "outcome": "counted",
+        "proposed_tier": "moderate",
+        "tier": "supporting",
+        "value": 0.5,
+        "reasons": [],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.ab2d91e6ccc9"
+      },
+      {
+        "claim_id": "c05",
+        "gene_symbol": "FGFR2",
+        "line": "same_gene_other_patients",
+        "item": "Ghanaian cohort, proband with p.Cys342Ser",
+        "outcome": "counted",
+        "proposed_tier": "supporting",
+        "tier": "supporting",
+        "value": 0.5,
+        "reasons": [],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.ca47deb32b1b"
+      },
+      {
+        "claim_id": "c06",
+        "gene_symbol": "FGFR2",
+        "line": "same_gene_other_patients",
+        "item": "Ghanaian cohort, proband with p.asp336gly",
+        "outcome": "duplicate",
+        "proposed_tier": "supporting",
+        "tier": null,
+        "value": 0,
+        "reasons": [
+          "the same item as claim c04: the reader gives both the item 'Ghanaian cohort, proband with p.Asp336Gly'; its sources are in that claim's row"
+        ],
+        "duplicate_of": "c04",
+        "evidence_id": "DEMO001.literature-evidence.ab2d91e6ccc9"
+      },
+      {
+        "claim_id": "c07",
+        "gene_symbol": "FGFR2",
+        "line": "model_organism",
+        "item": "Fgfr2+/P253R inbred mouse",
+        "outcome": "counted",
+        "proposed_tier": "moderate",
+        "tier": "supporting",
+        "value": 0.5,
+        "reasons": [],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.573915dabffb"
+      },
+      {
+        "claim_id": "c08",
+        "gene_symbol": "FGFR2",
+        "line": "model_organism",
+        "item": "Fgfr2+/P253R inbred mouse",
+        "outcome": "zero",
+        "proposed_tier": "supporting",
+        "tier": null,
+        "value": 0,
+        "reasons": [
+          "pmid:38021759 is a review (publication type review-article, Review) and the claim gives no restates_published for it: a review that restates a report takes the date of that report, or null when the review gives none"
+        ],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.25c7529a2ed1"
+      },
+      {
+        "claim_id": "c09",
+        "gene_symbol": "FGFR2",
+        "line": "gene_function",
+        "item": "FGFR2 S252W in human osteoblasts",
+        "outcome": "zero",
+        "proposed_tier": "supporting",
+        "tier": null,
+        "value": 0,
+        "reasons": [
+          "the claim gives no share: a claim counts only with the share of the line's full support that the reader states for it",
+          "no observed phenotype term of the patient is matched: matched_hpo_ids must name terms the patient has"
+        ],
+        "duplicate_of": null,
+        "evidence_id": "DEMO001.literature-evidence.7bb448557ea3"
+      }
+    ],
+    "similar_variants": {
+      "FGFR2|p.(Pro253Arg)|": {
+        "status": "in_clinvar",
+        "variation_ids": [
+          "13273"
+        ],
+        "detail": null
+      }
+    },
+    "recordings_used": 41
+  }
+}

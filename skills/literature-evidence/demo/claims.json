@@ -1,0 +1,285 @@
+{
+ "claims_version": "1",
+ "bundle_sha256": "9c083bfe85e7eb37f7168f8bdfd29e15f4ae3dba7eb706f084e455ba552575bd",
+ "producer": {
+  "model": "claude-fable-5-2",
+  "effort": "high"
+ },
+ "reviewed": [
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "lines": [
+    "same_variant",
+    "similar_variants",
+    "same_gene_other_patients",
+    "model_organism",
+    "gene_function"
+   ]
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:99999905",
+   "moi": "ANY",
+   "lines": [
+    "same_variant",
+    "similar_variants",
+    "same_gene_other_patients",
+    "model_organism",
+    "gene_function"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c01",
+   "line": "same_variant",
+   "basis": [
+    "published_patient_same_variant"
+   ],
+   "variant_keys": [
+    "10-121520163-G-C"
+   ],
+   "direction": "for",
+   "proposed_tier": "moderate",
+   "item": "Ghanaian cohort, proband with p.Ser252Trp",
+   "rationale": "Deliberately wrong for the demo: the abstract names the protein change only. p.Ser252Trp does not show that the proband carries c.755C>G, so this is no same-variant report.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "Five probands harbored de novo pathogenic variants in FGFR2 (p.Asp336Gly, p.Cys342Ser, p.Pro253Arg, p.Gly272del, and p.Ser252Trp)."
+    },
+    {
+     "document": "pmid:43017432",
+     "quote": "Eight case-parent trios with syndromic craniosynostosis were recruited, and saliva/buccal swab samples were collected for DNA extraction."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c02",
+   "line": "same_variant",
+   "basis": [
+    "published_patient_same_variant"
+   ],
+   "variant_keys": [
+    "10-121520163-G-C"
+   ],
+   "direction": "for",
+   "proposed_tier": "moderate",
+   "item": "Ghanaian cohort, a second proband",
+   "rationale": "Deliberately wrong for the demo: the quote is not in the fetched text of the article.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "This sentence is not in the article; it stands for a quote the reader misremembered."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c03",
+   "line": "similar_variants",
+   "basis": [
+    "variant_cluster"
+   ],
+   "variant_keys": [
+    "10-121520163-G-C"
+   ],
+   "direction": "for",
+   "proposed_tier": "moderate",
+   "item": "Ghanaian cohort, proband with p.Pro253Arg",
+   "rationale": "A proband of a syndromic craniosynostosis cohort carries the change of the neighbouring residue, p.Pro253Arg: a cluster at residues 252 and 253. Craniosynostosis is shared; the abstract reports no syndactyly for this proband.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "Five probands harbored de novo pathogenic variants in FGFR2 (p.Asp336Gly, p.Cys342Ser, p.Pro253Arg, p.Gly272del, and p.Ser252Trp)."
+    },
+    {
+     "document": "pmid:43017432",
+     "quote": "Eight case-parent trios with syndromic craniosynostosis were recruited, and saliva/buccal swab samples were collected for DNA extraction."
+    }
+   ],
+   "share": 0.5,
+   "similar_variant": {
+    "gene_symbol": "FGFR2",
+    "hgvs_p": "p.(Pro253Arg)",
+    "hgvs_c": null
+   }
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c04",
+   "line": "same_gene_other_patients",
+   "basis": [
+    "other_patient_same_gene"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "moderate",
+   "item": "Ghanaian cohort, proband with p.Asp336Gly",
+   "rationale": "Another proband of the cohort carries a different FGFR2 variant, p.Asp336Gly, and has syndromic craniosynostosis.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "Five probands harbored de novo pathogenic variants in FGFR2 (p.Asp336Gly, p.Cys342Ser, p.Pro253Arg, p.Gly272del, and p.Ser252Trp)."
+    },
+    {
+     "document": "pmid:43017432",
+     "quote": "Eight case-parent trios with syndromic craniosynostosis were recruited, and saliva/buccal swab samples were collected for DNA extraction."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c05",
+   "line": "same_gene_other_patients",
+   "basis": [
+    "other_patient_same_gene"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "supporting",
+   "item": "Ghanaian cohort, proband with p.Cys342Ser",
+   "rationale": "A further proband of the same cohort, with p.Cys342Ser: another family than the one of c04, so another item.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "Five probands harbored de novo pathogenic variants in FGFR2 (p.Asp336Gly, p.Cys342Ser, p.Pro253Arg, p.Gly272del, and p.Ser252Trp)."
+    },
+    {
+     "document": "pmid:43017432",
+     "quote": "Eight case-parent trios with syndromic craniosynostosis were recruited, and saliva/buccal swab samples were collected for DNA extraction."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c06",
+   "line": "same_gene_other_patients",
+   "basis": [
+    "other_patient_same_gene"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "supporting",
+   "item": "Ghanaian cohort,  proband with p.asp336gly",
+   "rationale": "A second sentence of the same paper about the probands of c04; the same family, so the same item.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:43017432",
+     "quote": "These variants affected multiple cranial suture types, including coronal, sagittal, metopic, and lambdoid, and were associated with the clinical diagnoses of Apert and Crouzon syndromes."
+    }
+   ],
+   "share": 0.25
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c07",
+   "line": "model_organism",
+   "basis": [
+    "mouse_model"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "moderate",
+   "item": "Fgfr2+/P253R inbred mouse",
+   "rationale": "Mice heterozygous for the Fgfr2 P253R change have coronal synostosis at birth. One of the patient's two features is reproduced; no syndactyly is reported for the mice.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:20175913",
+     "quote": "HRCT images revealed similar patterns of calvarial suture fusion in Fgfr2+/P253R and Fgfr2+/S252W mice. Coronal synostosis was present in most P0 mutant mice, whereas these sutures were patent in littermate controls (Figure 2a-d and Table 2)."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c08",
+   "line": "model_organism",
+   "basis": [
+    "mouse_model"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "supporting",
+   "item": "Fgfr2+/P253R inbred mouse",
+   "rationale": "Deliberately incomplete for the demo: the source is a review and the claim does not say which earlier report it restates.",
+   "matched_hpo_ids": [
+    "HP:0001363"
+   ],
+   "sources": [
+    {
+     "document": "pmid:38021759",
+     "quote": "In the cultured calvaria of FGFR2+/P253R mice, PD98059, an MEK1 inhibitor, has been observed to lessen coronal suture fusion."
+    }
+   ],
+   "share": 0.5
+  },
+  {
+   "case_id": "DEMO001",
+   "gene_id": "HGNC:3689",
+   "moi": "AD",
+   "claim_id": "c09",
+   "line": "gene_function",
+   "basis": [
+    "direct_function"
+   ],
+   "variant_keys": [],
+   "direction": "for",
+   "proposed_tier": "supporting",
+   "item": "FGFR2 S252W in human osteoblasts",
+   "rationale": "Deliberately incomplete for the demo: a statement about the gene with no feature of the patient matched and no share.",
+   "matched_hpo_ids": [],
+   "sources": [
+    {
+     "document": "pmid:15310757",
+     "quote": "These results show that the S252W mutation in the FGFR2 gene enhances the osteoblast phenotype in human osteoblasts"
+    }
+   ]
+  }
+ ]
+}

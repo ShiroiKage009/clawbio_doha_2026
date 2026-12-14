@@ -1,0 +1,17 @@
+{
+ "service": "pubtator3",
+ "request": {
+  "method": "GET",
+  "url": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "params": {
+   "pmids": "7896824",
+   "full": "true"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json",
+ "licence": "NCBI public domain notice for the service's own data (https://ftp.ncbi.nlm.nih.gov/pub/lu/PubTator3/README.txt, read 2026-12-06). Article text belongs to its publisher or authors; it is kept only where Europe PMC's license field for the article is 'cc by', otherwise only the title",
+ "trimmed": "annotations and relations removed; at most 80 passages of an article under an open licence, only the title of any other",
+ "body": "{\"PubTator3\": [{\"_id\": \"7896824|None\", \"id\": \"7896824\", \"pmid\": 7896824, \"pmcid\": null, \"date\": \"1995-03-24T00:00:00Z\", \"journal\": \"J Biol Chem\", \"passages\": [{\"infons\": {\"type\": \"title\"}, \"offset\": 0, \"text\": \"Fibroblast growth factor (FGF) 3 from Xenopus laevis (XFGF3) binds with high affinity to FGF receptor 2.\", \"annotations\": []}, {\"infons\": {\"type\": \"abstract\"}, \"offset\": 105, \"text\": \"We demonstrate that purified fibroblast growth factor (FGF) 3 from Xenopus laevis (XFGF3) activates the mitogen-activated protein kinase pathway and induces DNA synthesis in quiescent cells. To characterize the high affinity cell surface receptors that mediate these responses, the ligand binding domains of different FGF receptors (FGFR) were expressed on COS-1 cells, and their affinity for XFGF3 was determined. Unlabeled XFGF3 efficiently competed with 125I-FGF1 for binding to the IIIb and IIIc isoforms of FGFR2, giving 50% displacement (ID50) at 0.3-0.8 nM. Higher XFGF3 concentrations were needed to displace 125I-FGF1 from FGFR3 and FGFR1 (ID50 approximately 4 and 21 nM, respectively), indicating that XFGF3 has a lower affinity for these receptors. No association of XFGF3 with FGFR4 was found using this assay. FGFR2 isoforms isolated from both mouse and Xenopus showed similar high affinity binding of XFGF3 as determined by direct binding assays (Kd values in the range of 0.2-0.6 nM). These results indicate that the binding specificity of XFGF3 is different from that of other FGFs, and identifies FGFR2 as its high affinity receptor.\", \"annotations\": []}]}]}"
+}

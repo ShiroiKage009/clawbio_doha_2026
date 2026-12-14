@@ -1,0 +1,19 @@
+{
+ "service": "clinvar",
+ "request": {
+  "method": "GET",
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
+  "params": {
+   "db": "clinvar",
+   "id": "9722",
+   "retmode": "json",
+   "tool": "clawbio-literature-evidence"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json; charset=UTF-8",
+ "licence": "NCBI policies, 'Molecular Data Usage': 'NCBI itself places no restrictions on the use or distribution of the data contained therein' (https://www.ncbi.nlm.nih.gov/home/about/policies/, read 2026-12-06)",
+ "trimmed": "per record the fields the parser reads; trait sets, submitters and other classifications removed",
+ "body": "{\"header\": {\"type\": \"esummary\", \"version\": \"0.3\"}, \"result\": {\"uids\": [\"9722\"], \"9722\": {\"uid\": \"9722\", \"obj_type\": \"single nucleotide variant\", \"accession\": \"VCV000009722\", \"accession_version\": \"VCV000009722.31\", \"title\": \"NC_012920.1(MT-ND1):m.3460G>A\", \"protein_change\": \"\", \"variation_set\": [{\"measure_id\": \"24761\", \"variation_name\": \"NC_012920.1(MT-ND1):m.3460G>A\", \"cdna_change\": \"NC_012920.1(MT-ND1):m.3460G>A\", \"canonical_spdi\": \"NC_012920.1:3459:G:A\", \"variant_type\": \"single nucleotide variant\", \"variation_loc\": [{\"status\": \"current\", \"assembly_name\": \"GRCh38\", \"chr\": \"MT\", \"start\": \"3460\", \"stop\": \"3460\"}, {\"status\": \"previous\", \"assembly_name\": \"GRCh37\", \"chr\": \"MT\", \"start\": \"3460\", \"stop\": \"3460\"}]}], \"genes\": [{\"symbol\": \"MT-ND1\", \"geneid\": \"4535\"}], \"germline_classification\": {\"description\": \"Pathogenic\", \"last_evaluated\": \"2023/04/25 00:00\", \"review_status\": \"reviewed by expert panel\"}}}}"
+}

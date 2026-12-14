@@ -1,0 +1,203 @@
+{
+  "_about": "Every tunable of literature-evidence. Each entry has a value and a source: a section of PLAN.md or contracts/README.md, a page of the service's own documentation with the date it was read, or the label 'project prior'. Override with --config <file.json> holding {name: value}.",
+  "tier_order": {
+    "value": ["supporting", "moderate", "strong", "very_strong"],
+    "source": "PLAN.md 7.1, tier table (after Tavtigian 2018); the names of the tier enumeration of evidence-row/1.0"
+  },
+  "row_caps_for": {
+    "value": {"same_variant": {"published_patient_same_variant": "moderate", "functional_assay_same_variant": "moderate"}, "similar_variants": {"same_amino_acid_change": "moderate", "same_residue_variant": "moderate", "same_splice_site_variant": "moderate", "variant_cluster": "supporting", "same_domain_variant": "supporting", "paralogue_equivalent_variant": "supporting"}, "same_gene_other_patients": {"other_patient_same_gene": "supporting"}, "model_organism": {"mouse_model": "moderate", "zebrafish_model": "moderate", "other_model_organism": "moderate", "rescue_experiment": "moderate", "cell_model": "supporting"}, "gene_function": {"direct_function": "supporting", "direct_interaction": "supporting", "interactome_proximity": "supporting"}},
+    "source": "PLAN.md 7.2, column 'Cap for', read for one item alone. Line 1: 'Moderate; strong with two independent lines' (one row is one item, so moderate; two rows are combined by the integrator). Line 2: 'Moderate; supporting for the same domain, cluster or paralogue-equivalent position'. Line 3: 'Moderate with two unrelated families; supporting with one' (one row is one family). Line 4: 'Moderate; supporting for a partial match or a cell-level model only'. Line 5: 'Supporting'. contracts/README.md, 'Tiers': the tier on a row is the producer's grade of that item alone"
+  },
+  "row_cap_against": {
+    "value": {"same_variant": {"functional_assay_same_variant": "supporting"}},
+    "source": "PLAN.md 7.2, column 'Cap against': line 1 'Supporting', lines 2 to 5 'None'. contracts/README.md, 'The basis list': on line 1 only a functional assay can count against"
+  },
+  "model_full_match_min_features": {
+    "value": 2,
+    "source": "PLAN.md 7.2, line 4: 'reproduces at least two of the patient's specific features'; fewer is 'a partial match', capped at supporting"
+  },
+  "model_partial_cap": {
+    "value": "supporting",
+    "source": "PLAN.md 7.2, line 4: 'supporting for a partial match or a cell-level model only'"
+  },
+  "model_full_without_feature_count": {
+    "value": ["rescue_experiment"],
+    "source": "PLAN.md 7.2, line 4: full support is a model that reproduces at least two features 'or a rescue experiment'"
+  },
+  "phenotype_min_features": {
+    "value": 1,
+    "source": "project prior, after PLAN.md 7.4 ('Evidence must be phenotype-specific'): a row that counts for a candidate names at least this many of the patient's observed HPO terms"
+  },
+  "phenotype_bound_tags": {
+    "value": ["published_patient_same_variant", "functional_assay_same_variant", "same_amino_acid_change", "same_residue_variant", "same_splice_site_variant", "variant_cluster", "same_domain_variant", "paralogue_equivalent_variant", "other_patient_same_gene", "mouse_model", "zebrafish_model", "other_model_organism", "cell_model", "rescue_experiment", "direct_function", "direct_interaction", "interactome_proximity"],
+    "source": "PLAN.md 7.4: 'Evidence must be phenotype-specific. The number of papers about a gene is context, not evidence'; PLAN.md 9.2, skill 4: 'Shuffled gene-phenotype pairs yield no positive row'. Every kind of row that counts for a candidate is therefore bound, also a functional assay and a similar variant: the cited source must tie the finding to a feature the patient has. Evidence against (an assay that shows no effect) is not bound"
+  },
+  "publication_only_tags": {
+    "value": ["published_patient_same_variant", "other_patient_same_gene"],
+    "source": "contracts/README.md, 'The basis list': a published_patient_same_variant row with a non-zero value cites at least one publication. Asking the same of other_patient_same_gene is a project prior: a family is counted from its report, not from a database summary"
+  },
+  "variant_named_tags": {
+    "value": ["published_patient_same_variant", "functional_assay_same_variant"],
+    "source": "PLAN.md 7.2, line 1 ('Same variant'), and AGENTS.md ('Evidence for one allele is never read from another'): a counted row on these tags has a verified quote that spells the coding change (c. notation) of the candidate's allele, and the candidate's gene symbol stands in that quote or in the passage it was cut from. A protein name is shared by every nucleotide change that gives it and an rsID by every allele at its site, so neither passes; they are search names. That the gene may stand in the passage and not in the quote is a project prior"
+  },
+  "quote_min_chars": {
+    "value": 20,
+    "source": "project prior: a shorter quote from a passage is found in almost any text and verifies nothing. A quote that is the whole of a record field (a ClinVar classification) is exempt"
+  },
+  "moderate_similar_kinds_need_names": {
+    "value": ["same_amino_acid_change", "same_residue_variant", "same_splice_site_variant"],
+    "source": "project prior: for the kinds PLAN.md 7.2 caps at moderate, code confirms the kind from the HGVS names of the candidate and of the similar variant, and a kind it cannot confirm does not count"
+  },
+  "clinvar_plp_descriptions": {
+    "value": ["Pathogenic", "Likely pathogenic", "Pathogenic/Likely pathogenic", "Pathogenic, low penetrance", "Likely pathogenic, low penetrance", "Pathogenic/Likely pathogenic, low penetrance"],
+    "source": "ClinVar FTP README (https://ftp.ncbi.nlm.nih.gov/pub/clinvar/README.txt, read 2026-12-06), ClinSigSimple: 'Likely pathogenic; Pathogenic; Likely pathogenic, low penetrance; Pathogenic, low penetrance'. The combined spellings with '/' are not in the README: 'Pathogenic/Likely pathogenic' was seen in an esummary response on 2026-12-06 (Variation 13273), as were 'Pathogenic' and 'Likely pathogenic'; the low-penetrance combination is a project prior"
+  },
+  "max_documents_per_candidate": {
+    "value": 30,
+    "source": "project prior: how many publications are fetched as text for one candidate. The leads beyond it are counted in every row that found nothing (leads_not_fetched)"
+  },
+  "epmc_page_size": {
+    "value": 25,
+    "source": "Europe PMC OpenAPI (https://www.ebi.ac.uk/europepmc/webservices/rest/v3/api-docs, read 2026-12-06): pageSize default 25, maximum 1000. Keeping the default is a project prior"
+  },
+  "pubtator_search_max_labels": {
+    "value": 5,
+    "source": "project prior: one PubTator3 search per observed HPO label, for at most this many labels"
+  },
+  "litvar_max_pmids": {
+    "value": 200,
+    "source": "project prior: the oldest PMIDs LitVar2 lists for a variant that are kept as leads"
+  },
+  "passage_sections_skipped": {
+    "value": ["REF", "AUTH_CONT", "COMP_INT", "ACK_FUND"],
+    "source": "project prior: section_type values of PubTator3 BioC passages that are not offered for quoting (reference lists, author contributions, competing interests, funding); the names were read from a real export on 2026-12-06"
+  },
+  "model_terms": {
+    "value": ["mouse", "mice", "zebrafish", "knockout", "knockdown", "morpholino", "drosophila", "xenopus", "rescue", "organoid"],
+    "source": "project prior: words of the Europe PMC query for line 4"
+  },
+  "function_terms": {
+    "value": ["function", "interacts", "interaction", "pathway", "signaling", "signalling"],
+    "source": "project prior: words of the Europe PMC query for line 5"
+  },
+  "line_services": {
+    "value": {"same_variant": ["litvar2", "clinvar", "europepmc", "pubtator3"], "similar_variants": ["europepmc", "pubtator3"], "same_gene_other_patients": ["europepmc", "pubtator3"], "model_organism": ["europepmc", "pubtator3"], "gene_function": ["europepmc", "pubtator3"]},
+    "source": "project prior: the services whose failure for a candidate makes 'looked and found nothing' unsayable on a line, so that the row is not assessable (PLAN.md 7.4: not assessable is never negative)"
+  },
+  "europepmc_base_url": {
+    "value": "https://www.ebi.ac.uk/europepmc/webservices/rest",
+    "source": "Europe PMC OpenAPI description, https://www.ebi.ac.uk/europepmc/webservices/rest/v3/api-docs (read 2026-12-06): GET /search with query, resultType (idlist, lite, core), pageSize, cursorMark, sort, format; the description of fullTextXML gives this host. Search field names (EXT_ID, SRC, FIRST_PDATE) from GET /fields, read the same day"
+  },
+  "europepmc_date_range_template": {
+    "value": "FIRST_PDATE:[{start} TO {end}]",
+    "source": "NOT from readable documentation: the Reference Guide PDF and europepmc.org pages answered HTTP 403 on 2026-12-06. Confirmed by a live response that day: FGFR2 AND \"craniosynostosis\" AND SRC:MED had 1603 hits, and 30 with FIRST_PDATE:[1900-01-01 TO 1996-12-31], all dated 1994 to 1996. Code filters every returned record by its own date again"
+  },
+  "europepmc_sorts": {
+    "value": ["", "CITED desc"],
+    "source": "Europe PMC OpenAPI, parameter sort (read 2026-12-06): 'The default sort order is relevance. ... This parameter provides \"asc\" or \"desc\" order for every single-valued field: P_PDATE_D, AUTH_FIRST, FIRST_IDATE_D, CITED etc.' Asking each search twice, by relevance and by citations, is a project prior"
+  },
+  "europepmc_gene_fields": {
+    "value": ["TITLE", "ABSTRACT"],
+    "source": "Europe PMC GET /fields (read 2026-12-06) lists TITLE and ABSTRACT. Asking for the gene in title or abstract on the gene-level searches is a project prior: a symbol anywhere in the full text finds papers that are not about the gene"
+  },
+  "europepmc_range_start": {
+    "value": "1800-01-01",
+    "source": "project prior: lower end of the date range sent with a cutoff"
+  },
+  "pubtator3_base_url": {
+    "value": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api",
+    "source": "PubTator3 API page, https://www.ncbi.nlm.nih.gov/research/pubtator3/api (read 2026-12-06 from the page's script bundle): publications/export/{format}?pmids=&full=true with format pubtator, biocxml or biocjson; entity/autocomplete/?query=&concept=&limit=; search/?text=&page="
+  },
+  "litvar2_base_url": {
+    "value": "https://www.ncbi.nlm.nih.gov/research/litvar2-api",
+    "source": "LitVar2 API page, https://www.ncbi.nlm.nih.gov/research/litvar2/api (read 2026-12-06 from the page's script bundle): variant/autocomplete/?query=, variant/get/{variantId}, variant/get/{variantId}/publications"
+  },
+  "eutils_base_url": {
+    "value": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils",
+    "source": "NLM, The 9 E-utilities and Associated Parameters, https://dataguide.nlm.nih.gov/eutilities/utilities.html (read 2026-12-06): esearch.fcgi with db, term, retmax, retmode; esummary.fcgi with db, id, retmode; tool and email on any URL. NCBI's own manual (NBK25499) answered with a browser check and was not read. ClinVar search fields (CHR, CPOS, C37, GENE, VRNM) from einfo.fcgi?db=clinvar, read the same day"
+  },
+  "clinvar_record_url_template": {
+    "value": "https://www.ncbi.nlm.nih.gov/clinvar/variation/{id}/",
+    "source": "project prior: a link for people; the pattern was not read in ClinVar's documentation, which answered with a browser check on 2026-12-06. No request is sent to it"
+  },
+  "pubmed_record_url_template": {
+    "value": "https://europepmc.org/article/MED/{id}",
+    "source": "project prior: a link for people; no request is sent to it"
+  },
+  "clinvar_position_field": {
+    "value": {"GRCh38": "CPOS", "GRCh37": "C37"},
+    "source": "einfo.fcgi?db=clinvar (read 2026-12-06): CPOS 'Base Position', C37 'Base Position for Assembly GRCh37'. That CPOS is GRCh38 was confirmed by a live response that day: 10[CHR] AND 121520163[CPOS] and 10[CHR] AND 123279677[C37] return the same five records"
+  },
+  "clinvar_esummary_batch": {
+    "value": 100,
+    "source": "project prior: identifiers per esummary request (the data guide allows up to 10,000)"
+  },
+  "min_interval_seconds": {
+    "value": {"www.ncbi.nlm.nih.gov": 0.4, "eutils.ncbi.nlm.nih.gov": 0.4, "www.ebi.ac.uk": 0.2, "default": 0.5},
+    "source": "PubTator3 API page: 'no more than three requests per second'; NLM data guide: 'do not post more than three URL requests per second'. Europe PMC: no limit read; 0.2 s is a project prior"
+  },
+  "timeout_seconds": {
+    "value": 60,
+    "source": "project prior"
+  },
+  "retries": {
+    "value": 2,
+    "source": "project prior"
+  },
+  "retry_wait_seconds": {
+    "value": 2,
+    "source": "project prior"
+  },
+  "user_agent": {
+    "value": "clawbio-literature-evidence",
+    "source": "project prior: a generic client name; no contact detail is sent"
+  },
+  "eutils_tool": {
+    "value": "clawbio-literature-evidence",
+    "source": "NLM data guide: 'tool: Name of the application making the E-utility call (no spaces allowed)'. No email is sent"
+  },
+  "line_searches": {
+    "value": {"same_variant": ["variant", "variant_position", "gene_phenotype"], "similar_variants": ["variant", "gene_phenotype"], "same_gene_other_patients": ["gene_phenotype"], "model_organism": ["gene_models", "gene_phenotype"], "gene_function": ["gene_function", "gene_phenotype"]},
+    "source": "project prior: the purposes of the searches that serve each line (the 'purpose' column of tables/lookups.tsv). A search of a line that was not asked is named in the line's row, and that row never says that every search was asked (PLAN.md 7.4: not assessable is never negative)"
+  },
+  "lead_ranking_keys": {
+    "value": ["variant_named", "labels", "gene_in_title", "n_searches", "pubtator3", "not_review"],
+    "source": "project prior: the signals by which the leads of each kind of search are ordered before text is fetched, most important first. variant_named: title or abstract spells a searched name of a candidate variant; labels: number of distinct observed HPO labels in title and abstract; gene_in_title; n_searches: number of kinds of search that found the lead; pubtator3: found by the PubTator3 gene-entity search; not_review: no publication type of review_pub_types. [\"n_searches\"] is the order of version 0.1.0. Development figures for both orders are in VALIDATION.md"
+  },
+  "clinvar_names_as_search_names": {
+    "value": true,
+    "source": "project prior: the coding change, the protein name at the end of the title, the dbSNP numbers and the aliases of the ClinVar record of exactly the candidate's allele are searched as names. Field paths as read in the esummary of Variation 12474 on 2026-12-06 (recorded/): title, variation_set[].cdna_change, variation_set[].variation_xrefs[] {db_source: 'dbSNP', db_id without 'rs'}, variation_set[].aliases[]"
+  },
+  "review_pub_types": {
+    "value": ["Review", "review-article", "Systematic Review", "systematic-review", "Scoping Review"],
+    "source": "the pubTypeList.pubType values naming a review that Europe PMC gave in the answers cached by the level-2 development run of 2026-12-06 (printed by `validation/litev_level2.py survey`; VALIDATION.md). Compared without regard to case. That these and no other types mark a source as restating earlier reports is a project prior"
+  },
+  "review_restates_tags": {
+    "value": ["published_patient_same_variant", "other_patient_same_gene", "mouse_model", "zebrafish_model"],
+    "source": "contracts/README.md, 'published': 'A source that restates an earlier report, such as a review or a database entry curated from a paper, takes the date of the report it restates and not its own.' On these kinds a source from a review must carry restates_published (a date, or null when the review gives none). The two patient kinds are the reports the rule names; the two model kinds are added because the integrator reads their date as well (contracts/README.md, walk-through of PLAN.md 7.3, rows 'Known human gene-phenotype match' and 'Mouse and zebrafish models')"
+  },
+  "europepmc_markup_tags": {
+    "value": ["b", "br", "h4", "i", "sub", "sup"],
+    "source": "the tag names found in title and abstractText of the Europe PMC answers cached by the level-2 development run of 2026-12-06 (printed by `validation/litev_level2.py survey`; VALIDATION.md). Only a whole tag of these names is removed as markup; anything else between '<' and '>' is text and stays"
+  },
+  "epmc_metadata_batch": {
+    "value": 50,
+    "source": "project prior: PMIDs per Europe PMC request when the records of leads are fetched for ranking; also sent as pageSize (Europe PMC OpenAPI, read 2026-12-06: pageSize maximum 1000). The query form '(ext_id:A OR ext_id:B) AND src:med' returned three of three PMIDs in a live answer of 2026-12-06"
+  },
+  "pubtator_autocomplete_limit": {
+    "value": 10,
+    "source": "PubTator3 API page (read 2026-12-06): entity/autocomplete/?query=&concept=&limit=. The value is a project prior"
+  },
+  "pubtator_search_page": {
+    "value": 1,
+    "source": "PubTator3 API page (read 2026-12-06): search/?text=&page=. Reading the first page only is a project prior"
+  },
+  "clinvar_esearch_retmax": {
+    "value": 200,
+    "source": "NLM data guide (read 2026-12-06): esearch.fcgi takes retmax. The value is a project prior; a position or name with more records than one request returns is an error on record, never a partial answer"
+  },
+  "demo_retrieved": {
+    "value": "2026-12-13",
+    "source": "the later of the two capture dates of the recorded responses in recorded/ (2026-12-06 and 2026-12-13; recorded/NOTICE.md); the demo writes it as 'retrieved' so that its output is the same on every day"
+  }
+}

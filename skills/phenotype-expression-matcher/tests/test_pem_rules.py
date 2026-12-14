@@ -164,6 +164,41 @@ def test_property_outcome_does_not_depend_on_input_order(units, linked, rng):
     assert rules.classify(dict(items), set(sorted(linked, reverse=True)), **KW) == rules.classify(units, linked, **KW)
 
 
+# --------------------------------- units of phenotypes another route answered
+
+
+def test_units_of_phenotypes_answered_elsewhere_are_neither_linked_nor_background():
+    """SKILL.md, Algorithm: the background is 'the measured units no observed phenotype is
+    linked to'. A tissue linked to a phenotype the cell-type route answered is linked to an
+    observed phenotype, so it is no background of the anatomy route; that route does not
+    answer for it either. Worked by hand: a = 40 is linked, d = 30 belongs to a phenotype
+    answered elsewhere. Without d the others are 2, 2 and 2, and 40 >= 4 x 2: enriched. With
+    d read as background, 40 < 4 x 30, and the average outside is (30 + 2 + 2 + 2) / 4 = 9
+    with 40 >= 4 x 9: only enhanced."""
+    units = {"a": 40, "d": 30, "e": 2, "f": 2, "g": 2}
+    assert outcome(units, {"a"}) == "enhanced"                       # d read as background: the defect
+    compared = rules.comparison_units(units, {"a"}, {"d"})
+    assert compared == {"a": 40, "e": 2, "f": 2, "g": 2}
+    result = rules.classify(compared, {"a"}, **KW)
+    assert result["outcome"] == "enriched" and result["n_unlinked"] == 3
+    # a unit linked on this route stays, whatever else it is linked to
+    assert rules.comparison_units(units, {"a", "d"}, {"d", "a"}) == units
+
+
+@given(finite_maps, st.sets(unit_names), st.sets(unit_names), unit_names, st.floats(min_value=0, max_value=1e4, allow_nan=False))
+def test_property_a_unit_set_aside_never_moves_the_result(units, linked, set_aside, unit, other_value):
+    """Evidence about one phenotype's units is never read as background of another route:
+    whatever a set-aside unit holds, the decision is the same, and it is never the best
+    unit nor counted among the unlinked ones."""
+    compared = rules.comparison_units(units, linked, set_aside)
+    assert set(compared) == {name for name in units if name in linked or name not in set_aside}
+    result = rules.classify(compared, linked, **KW)
+    if unit in set_aside and unit not in linked:
+        assert rules.classify(rules.comparison_units(dict(units, **{unit: other_value}), linked, set_aside), linked, **KW) == result
+        assert result["best"] != unit
+    assert result["n_unlinked"] == len([name for name in units if name not in linked and name not in set_aside])
+
+
 # ------------------------------------------------------- value, tau, names
 
 VALUES = {"celltype_expression": {"enriched": 1.0, "enhanced": 0.5}, "anatomy_expression": {"enriched": 0.5, "enhanced": 0.25}}

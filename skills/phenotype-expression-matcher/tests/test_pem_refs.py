@@ -7,6 +7,7 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -38,8 +39,8 @@ DEFAULTS = {name: entry["value"] for name, entry in json.loads((SKILL_DIR / "pem
 REAL_LINK_HEADER = "ctd,model_id,hpo_id,CellType,term,estimate,std.error,statistic,p,model_p,model_q,model_estimate,model_statistic,q,annotLevel,fold_change"
 
 
-def links(path=REFS / "phenomix_results.csv", q_max=0.05):
-    return refs.read_links(path, DEFAULTS["link_columns"], DEFAULTS["link_q_column"], q_max)
+def links(path=REFS / "phenomix_results.csv", q_max=0.05, estimate_above=0):
+    return refs.read_links(path, DEFAULTS["link_columns"], DEFAULTS["link_q_column"], q_max, DEFAULTS["link_estimate_column"], estimate_above)
 
 
 # ----------------------------------------------------------------- bundle
@@ -89,13 +90,84 @@ def test_links_keep_significant_rows_and_remember_every_tested_phenotype():
     syndactyly = table["links"]["HP:0001159"]
     assert [(row["ctd"], row["celltype"], row["q"]) for row in syndactyly] == [("SyntheticAtlasOne", "Synthetic_cells_A", 0.0004), ("SyntheticAtlasTwo", "Adult_Synthetic_cell_A", 0.012)]
     assert all(row["line"] in (REFS / "phenomix_results.csv").read_text().split("\n") for row in syndactyly)
-    assert table["n_rows"] == 8 and table["n_significant"] == 5
+    assert table["n_rows"] == 9
+    # q alone (what the paper counts) against what the skill takes for a link: the demo's ninth
+    # row, craniosynostosis with cell type B, has q 0.004 and a negative coefficient
+    assert (table["n_significant"], table["n_significant_phenotypes"], table["n_significant_celltypes"]) == (6, 4, 5)
+    assert (table["n_links"], table["n_not_positive"], table["n_not_positive_phenotypes"], table["n_unusable_estimate"]) == (5, 1, 1, 0)
+    assert all(row["estimate"] > 0 for found in table["links"].values() for row in found)
+
+
+def test_known_answer_a_negative_association_is_not_a_link(tmp_path):
+    """The expected answers come from MSTExplorer's own target filter, worked by hand, not
+    from this skill's code. R/add_logfc.R at commit a2560ebab468364f07be518c75eb23a62df84f4d
+    (the head of neurogenomics/MSTExplorer, package version 1.0.11; fetched 2026-12-13):
+
+        results$logFC <- results[[effect_var]]+abs(min(results[[effect_var]]))
+        results$logFC <- log2(results$logFC/mean(results$logFC))
+
+    with effect_var="estimate", and R/prioritise_targets.R of the same commit keeps
+    'results[q<=q_threshold,]' (q_threshold = 0.05) and then
+    'results[get(effect_var)>=effect_threshold,]' (effect_var="logFC", effect_threshold = 1).
+
+    Four rows, all with q below 0.05, estimates -0.06, 0.02, 0.10 and 0.30. Shifted by
+    abs(min) = 0.06 they are 0, 0.08, 0.16 and 0.36, mean 0.15; logFC = log2(0 / 0.15) = -Inf,
+    log2(0.08 / 0.15) = -0.91, log2(0.16 / 0.15) = 0.09 and log2(0.36 / 0.15) = 1.26. The
+    source keeps the last row alone: the row with the negative coefficient is no link, the
+    strongest positive one is. On the published table (release v0.1.10) the same filter keeps
+    12,099 rows, none with a negative estimate (counted 2026-12-13, VALIDATION.md).
+
+    The two weak positive rows are where this skill is deliberately looser than that filter,
+    which was made to rank therapy targets: it takes the sign only (pem_defaults.json,
+    link_estimate_above)."""
+    estimates = {"Cells_A": "-0.06", "Cells_B": "0.02", "Cells_C": "0.10", "Cells_D": "0.30"}
+    lines = [REAL_LINK_HEADER] + [f"AtlasOne,{n},HP:0001159,{cell},x,{estimate},0.01,1.5,0.0001,0.0001,0.001,0.1,1.5,0.001,2,1.1" for n, (cell, estimate) in enumerate(estimates.items())]
+    path = tmp_path / "four.csv"
+    path.write_text("\n".join(lines) + "\n")
+    table = links(path)
+    linked = {row["celltype"] for row in table["links"]["HP:0001159"]}
+    assert "Cells_A" not in linked          # the source drops it: logFC is -Inf
+    assert "Cells_D" in linked              # the source keeps it: logFC 1.26 >= 1
+    assert linked == {"Cells_B", "Cells_C", "Cells_D"}   # this skill's rule: every positive coefficient
+    assert (table["n_significant"], table["n_links"], table["n_not_positive"]) == (4, 3, 1)
+    assert table["tested"] == {"HP:0001159"}
+
+
+def test_a_phenotype_with_negative_rows_only_was_tested_and_has_no_link(tmp_path):
+    path = tmp_path / "one.csv"
+    path.write_text(REAL_LINK_HEADER + "\nAtlasOne,1,HP:0001159,Cells_A,x,-0.2,0.01,-9.5,0.0001,0.0001,0.001,-0.2,-9.5,0.001,2,0.1\n")
+    table = links(path)
+    assert table["links"] == {} and table["tested"] == {"HP:0001159"}
+    assert (table["n_significant"], table["n_links"], table["n_not_positive"], table["n_not_positive_phenotypes"]) == (1, 0, 1, 1)
+
+
+@pytest.mark.parametrize("estimate", ["NA", "", "nan", "inf", "-inf", "0", "-0.0", "-1e-300"])
+def test_an_estimate_that_is_not_a_positive_number_is_never_a_link(tmp_path, estimate):
+    """Zero is no direction, and a coefficient that cannot be read says nothing: neither is a
+    link, and neither is silently dropped from the counts."""
+    path = tmp_path / "one.csv"
+    path.write_text(REAL_LINK_HEADER + f"\nAtlasOne,1,HP:0001159,Cells_A,x,{estimate},0.01,1.5,0.0001,0.0001,0.001,0.1,1.5,0.001,2,1.1\n")
+    table = links(path)
+    assert table["links"] == {} and table["n_significant"] == 1 and table["n_links"] == 0
+    assert table["n_not_positive"] + table["n_unusable_estimate"] == 1
+    assert table["n_unusable_estimate"] == (1 if estimate in ("NA", "", "nan", "inf", "-inf") else 0)
+
+
+def test_the_cut_of_a_bundle_is_checked_against_the_threshold():
+    """A bundle's table cut to q below 0.05 cannot serve a threshold of 0.1 (rows would be
+    missing without a word); it serves 0.05 and anything stricter."""
+    refs.check_cut({"kept_q_below": 0.05}, 0.05)
+    refs.check_cut({"kept_q_below": 0.05}, 0.01)
+    refs.check_cut({}, 0.9)                     # a full table serves any threshold
+    with pytest.raises(refs.RefsError, match="link_q_max"):
+        refs.check_cut({"kept_q_below": 0.05}, 0.1)
 
 
 def test_links_threshold_is_strict_and_a_gzip_file_reads_the_same(tmp_path):
     """Schilder 2026 (doi 10.1186/s13073-026-01692-0), Results: 'significant-only results at
     FDR < 0.05': a row at exactly the cut-off is not significant."""
     assert sum(len(v) for v in links(q_max=0.012)["links"].values()) == 4
+    assert links(q_max=0.012)["n_significant"] == 5   # with the negative row at q 0.004
     packed = tmp_path / "phenomix_results.tsv.gz"
     packed.write_bytes(gzip.compress((REFS / "phenomix_results.csv").read_bytes()))
     assert links(packed) == links()
@@ -120,19 +192,23 @@ def test_a_q_value_that_is_not_a_probability_is_never_a_link(tmp_path, q):
     path.write_text(text)
     table = links(path)
     assert table["links"] == {} and table["tested"] == {"HP:0001159"} and table["n_unusable_q"] == 1
+    assert table["n_significant"] == 0 and table["n_not_positive"] == 0
 
 
 @given(st.lists(st.tuples(st.sampled_from(["HP:0000001", "HP:0000002", "HP:0000003"]), st.sampled_from(["Cells_A", "Adult_Cells_B", "Cells_C"]),
-                          st.one_of(st.floats(min_value=0, max_value=1, allow_nan=False), st.just(float("nan")))), max_size=12),
+                          st.one_of(st.floats(min_value=0, max_value=1, allow_nan=False), st.just(float("nan"))),
+                          st.one_of(st.floats(min_value=-1, max_value=1, allow_nan=False), st.just(0.0), st.just(float("nan")), st.just(float("inf")), st.just(float("-inf")))),
+                max_size=12),
        st.randoms(use_true_random=False))
-@settings(deadline=None, max_examples=60)
+@settings(deadline=None, max_examples=80)
 def test_property_links_round_trip_and_do_not_depend_on_row_order(tmp_path_factory, rows, rng):
-    """Every row written comes back: as a link exactly when its q is below the cut-off, and
-    the result is the same for any order of the rows."""
+    """Every row written comes back: as a link exactly when its q is below the cut-off and
+    its estimate is a finite number above zero, whatever the other rows are (no row borrows
+    another row's sign); the counts add up; and the result is the same for any row order."""
     folder = tmp_path_factory.mktemp("links")
 
     def write(order, name):
-        lines = [REAL_LINK_HEADER] + [f"AtlasOne,{n},{hpo},{cell},x,0.1,0.01,1.5,0.001,0.001,0.01,0.1,1.5,{q!r},2,1.1" for n, (hpo, cell, q) in order]
+        lines = [REAL_LINK_HEADER] + [f"AtlasOne,{n},{hpo},{cell},x,{estimate!r},0.01,1.5,0.001,0.001,0.01,0.1,1.5,{q!r},2,1.1" for n, (hpo, cell, q, estimate) in order]
         (folder / name).write_text("\n".join(lines) + "\n")
         return links(folder / name)
 
@@ -141,10 +217,14 @@ def test_property_links_round_trip_and_do_not_depend_on_row_order(tmp_path_facto
     shuffled = list(numbered)
     rng.shuffle(shuffled)
     again = write(shuffled, "b.csv")
-    assert table["tested"] == {hpo for hpo, _, _ in rows} == again["tested"]
-    expected = sorted((hpo, cell, q) for hpo, cell, q in rows if q < 0.05)
-    assert sorted((hpo, row["celltype"], row["q"]) for hpo, found in table["links"].items() for row in found) == expected
+    assert table["tested"] == {hpo for hpo, _, _, _ in rows} == again["tested"]
+    expected = sorted((hpo, cell, q, estimate) for hpo, cell, q, estimate in rows if q < 0.05 and math.isfinite(estimate) and estimate > 0)
+    assert sorted((hpo, row["celltype"], row["q"], row["estimate"]) for hpo, found in table["links"].items() for row in found) == expected
     assert {hpo: sorted(row["line"] for row in found) for hpo, found in table["links"].items()} == {hpo: sorted(row["line"] for row in found) for hpo, found in again["links"].items()}
+    significant = [row for row in rows if row[2] < 0.05]
+    assert table["n_significant"] == len(significant) == table["n_links"] + table["n_not_positive"] + table["n_unusable_estimate"]
+    assert table["n_links"] == len(expected)
+    assert {key: value for key, value in table.items() if key.startswith("n_")} == {key: value for key, value in again.items() if key.startswith("n_")}
 
 
 def test_celltype_map_reads_the_four_columns():

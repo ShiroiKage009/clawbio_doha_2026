@@ -1,0 +1,20 @@
+{
+ "service": "clinvar",
+ "request": {
+  "method": "GET",
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+  "params": {
+   "db": "clinvar",
+   "term": "\"FAKE5\"[GENE] AND \"Ser10\"[VRNM]",
+   "retmode": "json",
+   "retmax": "200",
+   "tool": "clawbio-literature-evidence"
+  }
+ },
+ "captured": "2026-12-06",
+ "status": 200,
+ "content_type": "application/json; charset=UTF-8",
+ "licence": "NCBI policies, 'Molecular Data Usage': 'NCBI itself places no restrictions on the use or distribution of the data contained therein' (https://www.ncbi.nlm.nih.gov/home/about/policies/, read 2026-12-06)",
+ "trimmed": "whole answer",
+ "body": "{\"header\": {\"type\": \"esearch\", \"version\": \"0.3\"}, \"esearchresult\": {\"count\": \"0\", \"retmax\": \"0\", \"retstart\": \"0\", \"idlist\": [], \"translationset\": [], \"querytranslation\": \"\\\"FAKE5\\\"[GENE] AND \\\"Ser10\\\"[VRNM]\", \"errorlist\": {\"phrasesnotfound\": [\"FAKE5[GENE]\"], \"fieldsnotfound\": []}, \"warninglist\": {\"phrasesignored\": [], \"quotedphrasesnotfound\": [], \"outputmessages\": [\"No items found.\"]}}}"
+}

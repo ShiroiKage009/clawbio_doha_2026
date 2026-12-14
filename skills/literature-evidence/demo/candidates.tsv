@@ -1,0 +1,4 @@
+#contract=candidates/1.0
+case_id	gene_id	gene_symbol	ensembl_gene_id	moi	genome_build	variant_key	proband_genotype	consequence	transcript_id	hgvs_c	hgvs_p	rs_id	spliceai_score	spliceai_source
+DEMO001	HGNC:3689	FGFR2	ENSG00000066468	AD	GRCh38	10-121520163-G-C	0/1	missense_variant	NM_000141.5	c.755C>G	p.(Ser252Trp)	rs79184941		
+DEMO001	HGNC:99999905	FAKE5		ANY	GRCh38									

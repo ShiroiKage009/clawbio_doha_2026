@@ -160,13 +160,22 @@ def test_the_report_content_has_the_cut_offs_the_limits_and_the_disclaimer():
     md = (out / "report.md").read_text(encoding="utf-8")
     assert content["disclaimer"] == DISCLAIMER
     assert len(content["cut_offs"]) == 5 and all(f"- {line}" in md for line in content["cut_offs"])
-    assert len(content["limits"]) == 5 and all(f"- {line}" in md for line in content["limits"])
+    assert len(content["limits"]) == 8 and all(f"- {line}" in md for line in content["limits"])
+    # the limits the final review of 0.1.0 asked for: the overlap with a phenotype-based
+    # score for known disease genes, the lost developmental stage, and what part E of the
+    # level-2 run measured on cases of many phenotypes
+    assert any("union over every observed phenotype" in line and "part E" in line for line in content["limits"])
+    assert any("not independent of a phenotype-based score" in line for line in content["limits"])
+    assert any("stage prefix" in line for line in content["limits"])
     outcomes = {row[0]: row[1] for row in content["outcomes"][1:]}
     assert outcomes == {"cell type, enriched": "1", "cell type, enhanced": "1", "anatomy fallback, enriched": "1", "anatomy fallback, enhanced": "1",
                         "assessed, nothing": "1", "not assessable": "1"}
     run = dict((row[0], row[1]) for row in content["run"][1:])
     assert run["Skill"] == f"phenotype-expression-matcher {VERSION}"
     assert run["Reference bundle"] == "refs (synthetic)"
+    # rows below the q cut-off and links are counted apart: the demo table has one row with a
+    # negative coefficient, which is no link
+    assert run["Cell-type table"] == "9 rows, 6 with q below 0.05, 5 of them links (estimate above 0), 4 phenotypes tested"
 
 
 # ---------------------------------------------------------------------- the PDF

@@ -53,6 +53,14 @@ def classify(units: dict, linked, *, fold: float, floor: float, min_background: 
     return result
 
 
+def comparison_units(units: dict, linked, set_aside) -> dict:
+    """The units a route compares: without those in ``set_aside`` that the route does not
+    link itself. The anatomy route sets aside the tissues of the phenotypes the cell-type
+    route answered: they are linked to an observed phenotype, so they are no background, and
+    the anatomy route does not answer for them, so they are no linked unit either."""
+    return {unit: value for unit, value in units.items() if unit in linked or unit not in set_aside}
+
+
 def value_of(outcome: str, route: str, values: dict) -> float:
     """The value of an evidence row: the share of full support of the route's outcome; 0
     for anything but ``enriched`` and ``enhanced``. Never negative."""

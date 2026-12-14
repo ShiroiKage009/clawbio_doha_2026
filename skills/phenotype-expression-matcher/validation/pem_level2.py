@@ -3,23 +3,32 @@
 
     uv run python skills/phenotype-expression-matcher/validation/pem_level2.py --refs <bundle> \
         --annotations genes_to_phenotype.txt --output <run_dir> [--full-table phenomix_results.tsv.gz] \
-        [--slice <slice_dir> --slice-plan slice_plan.json] [--blood-api | --blood-response <saved.json>]
+        [--slice <slice_dir> --slice-plan slice_plan.json] [--blood-api | --blood-response <saved.json>] \
+        [--release-counts <estimate result.json>]
 
 Parts, each PASS or FAIL by a criterion fixed below before the first scoring run:
 
-A  ``table``     The bundle's table is the published one: its counts equal the paper's.
+A  ``table``     The bundle's table is the published one: its counts equal the paper's, and
+                 the rows the skill takes for links are those with a positive coefficient.
 B  ``pairs``     Gene-phenotype pairs from the top of the table score above shuffled pairs.
                  B1 scores them through the anatomy fallback (no slice); B2, with ``--slice``
                  and ``--slice-plan``, through the cell-type route on a real atlas slice.
 C  ``fallback``  The anatomy fallback answers for phenotypes the table lacks.
 D  ``blood``     The blood flag agrees with GTEx whole blood asked a second way (the Portal
                  API, ``--blood-api``; or a response saved by an earlier run, ``--blood-response``).
+E  ``multi``     Cases of 5 to 20 phenotypes, as a real case has: the disease gene against
+                 shuffled genes. E1 through the anatomy fallback (no slice); with ``--slice``,
+                 E2 through the cell-type route on the whole slice and E3 on the part of it
+                 that the case's own ``atlas_query.json`` rule would name.
 
 Gene-phenotype pairs come from the HPO's own ``genes_to_phenotype.txt`` (the release of
 the bundle's HPO file). Every score is produced by the skill's own code path
-(``match_files``, ``blood_rows``) on case files written here: one case per pair, with one
-gene and one observed phenotype. Nothing is scored by a second implementation. Real files
-stay outside the repository; this script writes only under ``--output``.
+(``match_files``, ``blood_rows``) on case files written here: in parts B and C one case per
+pair, with one gene and one observed phenotype; in part E one case per disease gene, with
+its phenotypes and the shuffled genes as further candidates. Nothing is scored by a second
+implementation. Real files stay outside the repository; this script writes only under
+``--output``. ``level2_summary.json`` records the command, the commit of the checkout and
+the checksums of the code that ran.
 
 ``--plan-celltypes`` and ``--plan-slice`` write the two queries part B2 needs for an atlas
 fetcher that reads the query layout of ``atlas_query.json`` (run it yourself, as a separate
@@ -38,6 +47,9 @@ import json
 import platform
 import random
 import re
+import shutil
+import statistics
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -54,7 +66,17 @@ SEED = 20261213
 #    associations between 201 cell types and 9,575/11,028 (86.7%) phenotypes'; '>46,514
 #    significant phenotype–cell type relationships'. Every count must be equal, and every
 #    cell-type name of a significant row must have a Cell Ontology term in the name map.
+#    The paper counts on q alone, rows of either direction.
 PAPER = {"association_tests": 2206994, "significant_rows": 46514, "phenotypes_tested": 11028, "phenotypes_with_a_link": 9575, "cell_types": 201}
+# A, by direction (added 2026-12-13 for version 0.1.1, before its first run). The final
+#    review of 0.1.0 counted, in the bundle's table, 936 of the 46,514 rows with a negative
+#    estimate, across 220 phenotypes; the project lead confirmed both numbers on the same
+#    file. Neither number comes from this skill's code. The links are the rest: 46,514 - 936.
+#    The counts by direction must be equal; no row read as a link may carry an estimate that
+#    is not above link_estimate_above; and the review's example must be in the table, with a
+#    negative estimate, and be no link: intellectual disability with myeloid cells.
+DIRECTION = {"significant_rows_not_positive": 936, "phenotypes_with_such_a_row": 220, "links": 46514 - 936}
+DIRECTION_EXAMPLE = {"hpo_id": "HP:0001249", "ctd": "DescartesHuman", "CellType": "Myeloid_cells"}
 # B: a pair is a drawn gene with a phenotype it is annotated to (true) and the same gene
 #    with a drawn phenotype of another cell type that it is annotated to neither directly
 #    nor through the hierarchy (shuffled). Among the pairs where both rows are assessable,
@@ -80,7 +102,67 @@ FALLBACK_PHENOTYPES = 40
 #    gene, and the two medians differ by less than 1e-3 TPM or 0.1%.
 BLOOD_GENES = 200
 BLOOD_TOLERANCE = 1e-3
-BLOOD_ENDPOINT = "https://gtexportal.org/api/v2/expression/medianGeneExpression"  # GTEx Portal API v2 (its openapi.json, read 2026-12-06)
+# The address of the second route is pem_defaults.json, level2_blood_endpoint.
+#
+# ---- part E, criteria fixed on 2026-12-13, before its first scoring run --------------------
+# Why: parts B and C score one phenotype per case. A real case has many, the linked units
+#    are then the union over all of them, and the background of a slice fetched from the
+#    skill's atlas_query.json is the first query_background_celltypes cell types in
+#    identifier order (final review of 0.1.0, finding 2). What had been looked at before
+#    these criteria were written: sizes only (the cell count of the own query and the number
+#    of linked tissues of 300 sampled cases). No score of a case with several phenotypes had
+#    been computed.
+# Cases: one per gene. A (disease, gene) annotation set of genes_to_phenotype.txt is usable
+#    when the gene has one line of the tissue table and the set holds at least
+#    MULTI_MIN_TERMS current terms under 'Phenotypic abnormality' (HP:0000118). For a drawn
+#    gene, one of its usable diseases is drawn, then n of its terms, n uniform from
+#    MULTI_MIN_TERMS to min(MULTI_MAX_TERMS, terms it has). The case's other candidates are
+#    MULTI_SHUFFLED genes drawn from the other usable genes that are annotated to none of
+#    the case's terms, nor to a term above or below one of them. A case with no such gene is
+#    dropped. E1 draws MULTI_CASES cases from every usable gene; E2 and E3 draw from the
+#    genes the slice holds (true and shuffled alike), as many cases as there are, at most
+#    MULTI_CASES.
+# Routes: E1 the anatomy fallback, no slice. E2 the cell-type route on the whole slice of
+#    part B2 (every cell type of the slice no phenotype is linked to is background). E3 the
+#    cell-type route on a part of that slice made per case: the cell types the case's
+#    phenotypes are linked to, and the first query_background_celltypes others in identifier
+#    order, both among the cell types the slice holds. That is the rule of atlas_query.json
+#    applied within the slice; it is a reduced route. A slice fetched from a case's own
+#    query was not available: with --release-counts, part E1 reports how many cells each
+#    own query names in the atlas release against the fetcher's size guard.
+# Criteria, the same two for E1, E2 and E3 (E1 on the row value; E2 and E3 on the cell-type
+#    route alone, as in B2):
+#    (i)  the cases in which the disease gene scores above the mean of its assessable
+#         shuffled genes outnumber the cases with the reverse, with a one-sided exact sign
+#         test over cases below PAIRS_ALPHA (a case counts when the disease gene and at
+#         least one shuffled gene were assessable);
+#    (ii) a value above 0 is at least as much likelier for a disease gene than for a
+#         shuffled gene as the rows claim. The ratio is (assessable disease-gene rows above
+#         0 / assessable disease-gene rows) over (assessable shuffled rows above 0 /
+#         assessable shuffled rows). The claim is SUPPORTING_ODDS to the power of the mean
+#         value of the disease-gene rows above 0: PLAN.md 7.1 adds ln(tier odds) x value to
+#         the log-odds of a gene, and gives 2.08 as the odds of the supporting tier
+#         (Tavtigian 2018, doi 10.1038/gim.2017.210). With no shuffled row above 0 the
+#         ratio has no finite value and the criterion holds when a disease-gene row is
+#         above 0; with no disease-gene row above 0 it fails.
+#    Reported and not judged: the same counts by number of phenotypes (MULTI_SIZE_CLASSES)
+#    and by value.
+#    Note of 2026-12-13, after the first run (commit eaa6092e; E1, E2 and E3 held (ii) and
+#    failed (i)). The criteria stay as registered and the result stays FAIL. Criterion (i)
+#    turned out to be badly built: it compares one gene with the mean of MULTI_SHUFFLED
+#    genes, most values are 0, and the mean of five is above 0 more often than one gene is.
+#    A disease gene no different from a shuffled gene is then 'lower' in most cases that
+#    are not ties, so (i) cannot tell 'no better' from 'worse'. pem_level2_posthoc.py counts,
+#    from the saved cases, the disease gene against one shuffled gene and what (i) gives
+#    for any gene in the disease gene's place. That reading is post hoc and judges nothing.
+#    A next run that wants a criterion of this kind has to register a new one, dated,
+#    before it scores new cases (another SEED), not these.
+MULTI_MIN_TERMS, MULTI_MAX_TERMS = 5, 20
+MULTI_SIZE_CLASSES = ((5, 9), (10, 14), (15, 20))
+MULTI_CASES = 300
+MULTI_SHUFFLED = 5
+SUPPORTING_ODDS = 2.08
+PHENOTYPE_ROOT = "HP:0000118"
 
 
 def _load(name: str):
@@ -122,6 +204,22 @@ def read_annotations(path: Path) -> dict[str, set[str]]:
     return by_term
 
 
+def read_disease_annotations(path: Path) -> dict[tuple[str, str], set[str]]:
+    """(disease, gene symbol) to the HPO terms of that gene in that disease, from the same
+    file (its last column is disease_id)."""
+    lines = Path(path).read_text(encoding="utf-8").split("\n")
+    header = lines[0].split("\t")
+    if header[:4] != ["ncbi_gene_id", "gene_symbol", "hpo_id", "hpo_name"] or "disease_id" not in header:
+        raise SystemExit(f"{Path(path).name}: not a genes_to_phenotype.txt file with a disease_id column (column line {header})")
+    at = header.index("disease_id")
+    out: dict[tuple[str, str], set[str]] = {}
+    for line in lines[1:]:
+        cells = line.split("\t")
+        if len(cells) > at and cells[1] and cells[2] and cells[at]:
+            out.setdefault((cells[at], cells[1]), set()).add(cells[2])
+    return out
+
+
 class World:
     """The bundle, the annotations and what the parts need of them."""
 
@@ -130,6 +228,7 @@ class World:
         self.refs_dir = Path(refs_dir)
         self.references = pem.References(self.refs_dir, cfg)
         self.by_term = read_annotations(annotations)
+        self.by_disease = read_disease_annotations(annotations)
         self.by_gene: dict[str, set[str]] = {}
         for term, genes in self.by_term.items():
             for gene in genes:
@@ -168,20 +267,27 @@ class World:
     def genes_of(self, term: str) -> list[str]:
         return sorted(gene for gene in self.by_term.get(term, ()) if gene in self.ensembl)
 
+    def observable(self, term: str) -> bool:
+        """A current term of the bundle's HPO file under 'Phenotypic abnormality': what a
+        case can observe (no mode of inheritance, no onset, no obsolete term)."""
+        return self.references.current(term) == term and term != PHENOTYPE_ROOT and PHENOTYPE_ROOT in self.ancestors(term)
+
 
 # ----------------------------------------------------------- part A: table
 
 
 def count_full_table(path: Path, cfg: dict) -> dict:
-    """The counts of part A taken from the full table (the release asset), line by line."""
+    """The counts of part A taken from the full table (the release asset), line by line: on
+    q alone, as the paper counts, and by the direction of the coefficient. Written apart
+    from the skill's reader on purpose."""
     opener = gzip.open if Path(path).suffix == ".gz" else open
-    rows = significant = 0
-    tested, with_link, cell_types = set(), set(), set()
+    rows = significant = not_positive = links = 0
+    tested, with_link, cell_types, with_negative = set(), set(), set(), set()
     with opener(path, "rt", encoding="utf-8", newline="") as handle:
         columns = handle.readline().rstrip("\n").split(",")
         if columns != cfg["link_columns"]:
             raise SystemExit(f"{Path(path).name}: the column line is not that of the HPO-to-cell-type table")
-        hpo_at, ctd_at, cell_at, q_at = (columns.index(name) for name in ("hpo_id", "ctd", "CellType", cfg["link_q_column"]))
+        hpo_at, ctd_at, cell_at, q_at, estimate_at = (columns.index(name) for name in ("hpo_id", "ctd", "CellType", cfg["link_q_column"], cfg["link_estimate_column"]))
         for line in handle:
             cells = line.rstrip("\n").split(",")
             rows += 1
@@ -194,28 +300,68 @@ def count_full_table(path: Path, cfg: dict) -> dict:
                 significant += 1
                 with_link.add(cells[hpo_at])
                 cell_types.add((cells[ctd_at], cells[cell_at]))
-    return {"association_tests": rows, "significant_rows": significant, "phenotypes_tested": len(tested), "phenotypes_with_a_link": len(with_link), "cell_types": len(cell_types)}
+                try:
+                    estimate = float(cells[estimate_at])
+                except ValueError:
+                    continue
+                if estimate > cfg["link_estimate_above"] and estimate != float("inf"):
+                    links += 1
+                elif estimate <= cfg["link_estimate_above"]:
+                    not_positive += 1
+                    with_negative.add(cells[hpo_at])
+    return {"association_tests": rows, "significant_rows": significant, "phenotypes_tested": len(tested), "phenotypes_with_a_link": len(with_link), "cell_types": len(cell_types),
+            "by_direction": {"significant_rows_not_positive": not_positive, "phenotypes_with_such_a_row": len(with_negative), "links": links}}
+
+
+def find_rows(path: Path, cfg: dict, wanted: dict) -> list[dict]:
+    """The rows of a table (the bundle's or the full one) with the given values, read
+    without the skill's reader: q and estimate as written."""
+    opener = gzip.open if Path(path).suffix == ".gz" else open
+    found = []
+    with opener(path, "rt", encoding="utf-8", newline="") as handle:
+        columns = handle.readline().rstrip("\n").split(",")
+        at = {name: columns.index(name) for name in (*wanted, cfg["link_q_column"], cfg["link_estimate_column"])}
+        for line in handle:
+            cells = line.rstrip("\n").split(",")
+            if all(cells[at[name]] == value for name, value in wanted.items()):
+                found.append({"q": cells[at[cfg["link_q_column"]]], "estimate": cells[at[cfg["link_estimate_column"]]]})
+    return found
 
 
 def part_table(world: World, full_table: Path | None) -> dict:
     entry = world.references.files["phenotype_celltype"]
     links = world.references.links
+    cfg = world.cfg
     found = {
         "association_tests": entry.get("rows_in_source", links["n_rows"]),
         "significant_rows": links["n_significant"],
         "phenotypes_tested": len(world.references.tested),
-        "phenotypes_with_a_link": len(links["links"]),
-        "cell_types": len({(row["ctd"], row["celltype"]) for rows in links["links"].values() for row in rows}),
+        "phenotypes_with_a_link": links["n_significant_phenotypes"],
+        "cell_types": links["n_significant_celltypes"],
     }
-    mapped = {world.references.celltype_map.get((row["ctd"], rules.author_celltype(row["celltype"], world.cfg["celltype_prefixes"]))) is not None
-              for rows in links["links"].values() for row in rows}
-    out = {"expected": PAPER, "found_in_bundle": found, "every_cell_type_name_maps_to_a_cell_ontology_term": mapped == {True},
+    by_direction = {"significant_rows_not_positive": links["n_not_positive"], "phenotypes_with_such_a_row": links["n_not_positive_phenotypes"], "links": links["n_links"]}
+    link_rows = [row for rows in links["links"].values() for row in rows]
+    mapped = {world.references.celltype_map.get((row["ctd"], rules.author_celltype(row["celltype"], cfg["celltype_prefixes"]))) is not None for row in link_rows}
+    # the estimate of every link, read again from the quoted line
+    estimate_at = cfg["link_columns"].index(cfg["link_estimate_column"])
+    every_link_positive = all(float(row["line"].split(",")[estimate_at]) > cfg["link_estimate_above"] for row in link_rows)
+    example_rows = find_rows(entry["abs"], cfg, DIRECTION_EXAMPLE)
+    example_is_a_link = any(row["ctd"] == DIRECTION_EXAMPLE["ctd"] and row["celltype"] == DIRECTION_EXAMPLE["CellType"] for row in links["links"].get(DIRECTION_EXAMPLE["hpo_id"], []))
+    example_ok = len(example_rows) == 1 and float(example_rows[0]["q"]) < cfg["link_q_max"] and float(example_rows[0]["estimate"]) < 0 and not example_is_a_link
+    out = {"expected": PAPER, "found_in_bundle": found, "expected_by_direction": DIRECTION, "found_by_direction": by_direction,
+           "phenotypes_with_a_link_by_the_skills_rule": len(links["links"]), "unusable_estimate": links["n_unusable_estimate"],
+           "every_link_has_an_estimate_above_the_cut": every_link_positive, "review_example": {**DIRECTION_EXAMPLE, "rows_in_the_bundle_table": example_rows},
+           "review_example_is_a_link": example_is_a_link,
+           "every_cell_type_name_maps_to_a_cell_ontology_term": mapped == {True},
+           "cell_types_with_a_link": len({(row["ctd"], row["celltype"]) for row in link_rows}),
            "distinct_cell_ontology_terms": len(world.references.cl_names), "unusable_q": links["n_unusable_q"]}
-    ok = found == PAPER and mapped == {True}
+    ok = found == PAPER and mapped == {True} and by_direction == DIRECTION and every_link_positive and example_ok
     if full_table is not None:
-        out["found_in_full_table"] = count_full_table(full_table, world.cfg)
+        counted = count_full_table(full_table, cfg)
+        out["found_in_full_table"] = {key: counted[key] for key in PAPER}
+        out["found_by_direction_in_full_table"] = counted["by_direction"]
         out["full_table_sha256"] = cio.sha256_of(full_table)
-        ok = ok and out["found_in_full_table"] == PAPER and out["full_table_sha256"] == entry.get("source_sha256")
+        ok = ok and out["found_in_full_table"] == PAPER and counted["by_direction"] == DIRECTION and out["full_table_sha256"] == entry.get("source_sha256")
     out["result"] = "PASS" if ok else "FAIL"
     return out
 
@@ -240,40 +386,53 @@ def write_candidates(path: Path, rows: list[tuple[str, str]], world: World) -> P
     return path
 
 
-def write_cases(folder: Path, cases: list[tuple[str, str, str, str]], world: World) -> tuple[Path, Path]:
-    """candidates.tsv and hpo_terms.tsv for (case, gene symbol, HPO term, label) tuples. The
+def write_terms(path: Path, terms: list[tuple[str, str, str]], world: World) -> Path:
+    """hpo_terms.tsv for (case, HPO term, label) tuples, each observed in the proband. The
     terms come from no report, so they carry no quote."""
-    candidates = write_candidates(folder / "candidates.tsv", [(case, symbol) for case, symbol, _, _ in cases], world)
     schema = cio.load_schema("hpo-terms", pem.SCHEMA_DIR)
     release = world.references.files["hpo"]["release"].lstrip("v")
-    terms = []
-    for case, _, term, label in cases:
+    lines = []
+    for case, term, label in terms:
         line = {column: None for column in schema["x-columns"]}
         line.update(case_id=case, subject="proband", hpo_id=term, hpo_label=label, status="observed", hpo_release=release, producer_skill="pem-level2", producer_version=pem.VERSION)
-        terms.append(line)
-    problems = cio.validate_rows(terms, schema)
+        lines.append(line)
+    problems = cio.validate_rows(lines, schema)
     if problems:
         raise SystemExit(f"level 2 wrote an invalid hpo_terms.tsv: {problems[0]}")
-    cio.write_tsv(terms, schema, folder / "hpo_terms.tsv")
-    return candidates, folder / "hpo_terms.tsv"
+    cio.write_tsv(lines, schema, path)
+    return path
 
 
-def score(folder: Path, cases: list[tuple[str, str, str, str]], world: World, slices: list[Path], retrieved: str) -> dict[str, dict]:
-    """Run the skill's own code on the cases; returns, per case, its table record with the
-    row's ``assessable`` and ``basis`` and the cell-type route's own state and value."""
-    candidates, terms = write_cases(folder, cases, world)
+def write_cases(folder: Path, cases: list[tuple[str, str, str, str]], world: World) -> tuple[Path, Path]:
+    """candidates.tsv and hpo_terms.tsv for (case, gene symbol, HPO term, label) tuples."""
+    candidates = write_candidates(folder / "candidates.tsv", [(case, symbol) for case, symbol, _, _ in cases], world)
+    return candidates, write_terms(folder / "hpo_terms.tsv", [(case, term, label) for case, _, term, label in cases], world)
+
+
+def _match(folder: Path, candidates: Path, terms: Path, world: World, slices: list[Path], retrieved: str) -> tuple[dict, list[dict]]:
+    """Run the skill's own code on case files; returns its result and, per row, the table
+    record with the row's ``assessable`` and ``basis`` and the cell-type route's own state
+    and value."""
     result = pem.match_files(candidates, terms, None, slices, world.refs_dir, world.cfg, retrieved)
     cio.write_jsonl(result["rows"], folder / "evidence.jsonl")
     pem._write_table(result["records"], pem.MATCH_COLUMNS, folder / "expression_matches.tsv")
     pem._write_table(result["links"], pem.LINK_COLUMNS, folder / "phenotype_links.tsv")
     by_row = {row["evidence_id"]: row for row in result["rows"]}
-    out = {}
+    out = []
     for record in result["records"]:
         row = by_row[record["evidence_id"]]
         state = record["celltype_state"].split(":")[0]
-        out[record["case_id"]] = {**record, "assessable": row["assessable"], "basis": row["basis"],
-                                  "cites_slice": any(str(source.get("contract", "")).startswith("atlas-slice/") for source in row["sources"]),
-                                  "celltype_assessable": state in CELL_STATES, "celltype_value": rules.value_of(state, pem.ROUTES["celltype"], world.cfg["values"])}
+        out.append({**record, "assessable": row["assessable"], "basis": row["basis"],
+                    "cites_slice": any(str(source.get("contract", "")).startswith("atlas-slice/") for source in row["sources"]),
+                    "celltype_assessable": state in CELL_STATES, "celltype_value": rules.value_of(state, pem.ROUTES["celltype"], world.cfg["values"])})
+    return result, out
+
+
+def score(folder: Path, cases: list[tuple[str, str, str, str]], world: World, slices: list[Path], retrieved: str) -> dict[str, dict]:
+    """Cases of one gene and one phenotype: the scored record per case."""
+    candidates, terms = write_cases(folder, cases, world)
+    _, records = _match(folder, candidates, terms, world, slices, retrieved)
+    out = {record["case_id"]: record for record in records}
     if len(out) != len(cases):
         raise SystemExit(f"level 2: {len(cases)} cases written, {len(out)} scored")
     return out
@@ -445,14 +604,16 @@ def part_pairs_celltype(world: World, out: Path, plan_path: Path, slices: list[P
 # -------------------------------------------------------- part C: fallback
 
 
-def anatomy_coverage(world: World) -> dict:
-    """What the anatomy link gives for every phenotypic abnormality of the bundle's HPO file."""
+def anatomy_coverage(world: World, max_climb: int | None = None) -> dict:
+    """What the anatomy link gives for every phenotypic abnormality of the bundle's HPO
+    file, at the run's ``anatomy_max_climb`` or at another one."""
+    cfg = world.cfg if max_climb is None else {**world.cfg, "anatomy_max_climb": max_climb}
     hpo = world.references.hpo
     children: dict[str, list[str]] = {}
     for term, entry in hpo.items():
         for parent in entry["is_a"]:
             children.setdefault(parent, []).append(term)
-    seen, stack = set(), ["HP:0000118"]
+    seen, stack = set(), [PHENOTYPE_ROOT]
     while stack:
         for child in children.get(stack.pop(), ()):
             if child not in seen:
@@ -463,12 +624,15 @@ def anatomy_coverage(world: World) -> dict:
     for term in sorted(seen):
         if hpo[term]["obsolete"]:
             continue
-        link = world.references.anatomy(term, world.cfg)
+        link = world.references.anatomy(term, cfg)
         key = link["status"] if link["status"] != "linked" else f"linked_level_{link['level']}"
         counts[key] = counts.get(key, 0) + 1
         if world.references.cell_links(term, world.cfg)[0] != "linked":
             lacking["linked" if link["status"] == "linked" else "other"] += 1
-    return {"phenotypic_abnormalities": sum(counts.values()), "anatomy_link": dict(sorted(counts.items())), "without_a_cell_type_link": lacking}
+    linked = {int(key.rsplit("_", 1)[1]): n for key, n in counts.items() if key.startswith("linked_level_")}
+    return {"anatomy_max_climb": cfg["anatomy_max_climb"], "phenotypic_abnormalities": sum(counts.values()), "linked": sum(linked.values()),
+            "linked_within_four_levels": sum(n for level, n in linked.items() if level <= 4), "linked_only_above_four_levels": sum(n for level, n in linked.items() if level > 4),
+            "anatomy_link": dict(sorted(counts.items())), "without_a_cell_type_link": lacking}
 
 
 def part_fallback(world: World, out: Path, rng: random.Random, retrieved: str) -> dict:
@@ -501,18 +665,18 @@ def part_fallback(world: World, out: Path, rng: random.Random, retrieved: str) -
 # ----------------------------------------------------------- part D: blood
 
 
-def fetch_blood(names: list[str], column: str, dataset: str, path: Path) -> Path:
+def fetch_blood(names: list[str], column: str, dataset: str, path: Path, endpoint: str) -> Path:
     """Ask the tissue service for the median of each gene in one tissue; save the answer."""
     records = []
     for start in range(0, len(names), 50):
         query = [("gencodeId", name) for name in names[start:start + 50]] + [("tissueSiteDetailId", column), ("datasetId", dataset), ("itemsPerPage", "250")]
-        url = BLOOD_ENDPOINT + "?" + urllib.parse.urlencode(query)
+        url = endpoint + "?" + urllib.parse.urlencode(query)
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=120) as response:
             document = json.loads(response.read().decode("utf-8"))
         if document.get("paging_info", {}).get("totalNumberOfItems") != len(document["data"]):
             raise SystemExit("the tissue service answered with one page of a longer list")
         records += document["data"]
-    path.write_text(json.dumps({"endpoint": BLOOD_ENDPOINT, "datasetId": dataset, "tissueSiteDetailId": column, "fetched": datetime.date.today().isoformat(), "data": records}, indent=1) + "\n",
+    path.write_text(json.dumps({"endpoint": endpoint, "datasetId": dataset, "tissueSiteDetailId": column, "fetched": datetime.date.today().isoformat(), "data": records}, indent=1) + "\n",
                     encoding="utf-8")
     return path
 
@@ -527,7 +691,8 @@ def part_blood(world: World, out: Path, rng: random.Random, response_path: Path 
     table = pem.blood_rows(pem._read_table(candidates, "candidates"), world.references, world.cfg)
     cio.write_tsv(table, cio.load_schema("blood-expression", pem.SCHEMA_DIR), out / "blood" / "blood_expression.tsv")
     if response_path is None:
-        response_path = fetch_blood(sorted(world.versioned[symbol] for symbol in drawn), column, f"gtex_{release}", out / "blood" / "gtex_api_medianGeneExpression.json")
+        response_path = fetch_blood(sorted(world.versioned[symbol] for symbol in drawn), column, f"gtex_{release}", out / "blood" / "gtex_api_medianGeneExpression.json",
+                                    world.cfg["level2_blood_endpoint"])
     api = {record["gencodeId"]: record for record in json.loads(Path(response_path).read_text(encoding="utf-8"))["data"] if record["tissueSiteDetailId"] == column}
     missing, differ, flags = [], [], []
     for line in table:
@@ -543,6 +708,277 @@ def part_blood(world: World, out: Path, rng: random.Random, response_path: Path 
     statuses = {status: sum(1 for line in table if line["blood_status"] == status) for status in ("expressed", "not_expressed", "unknown")}
     return {"genes": len(drawn), "skill_statuses": statuses, "not_returned_by_second_route": missing, "flag_disagreements": flags, "median_disagreements": differ,
             "second_route": Path(response_path).name, "result": "PASS" if not missing and not flags and not differ else "FAIL"}
+
+
+# ------------------------------------------------ part E: many phenotypes
+
+
+def make_cases(world: World, rng: random.Random, n_cases: int, n_shuffled: int, allowed: set[str] | None = None) -> list[dict]:
+    """Cases of part E (criteria at the top of this file): one per gene, with MULTI_MIN_TERMS
+    to MULTI_MAX_TERMS phenotypes of one of its diseases and up to ``n_shuffled`` genes that
+    are annotated to none of them. With ``allowed``, every gene is one of those symbols. The
+    result depends on the seed and on what the annotation file holds, not on its line order."""
+    usable: dict[str, dict[str, list[str]]] = {}
+    for (disease, gene), terms in world.by_disease.items():
+        if gene not in world.ensembl or (allowed is not None and gene not in allowed):
+            continue
+        kept = sorted(term for term in terms if world.observable(term))
+        if len(kept) >= MULTI_MIN_TERMS:
+            usable.setdefault(gene, {})[disease] = kept
+    eligible = sorted(usable)
+    cases: list[dict] = []
+    for gene in rng.sample(eligible, len(eligible)):
+        if len(cases) == n_cases:
+            break
+        disease = rng.choice(sorted(usable[gene]))
+        terms = usable[gene][disease]
+        drawn = sorted(rng.sample(terms, rng.randint(MULTI_MIN_TERMS, min(MULTI_MAX_TERMS, len(terms)))))
+        shuffled: list[str] = []
+        for other in rng.sample(eligible, len(eligible)):
+            if len(shuffled) == n_shuffled:
+                break
+            if other != gene and not any(world.related(other, term) for term in drawn):
+                shuffled.append(other)
+        if shuffled:
+            cases.append({"case": f"M{len(cases):04d}", "gene": gene, "disease": disease,
+                          "terms": [{"hpo_id": term, "label": world.references.hpo[term]["name"]} for term in drawn], "shuffled": sorted(shuffled)})
+    return cases
+
+
+def score_cases(folder: Path, cases: list[dict], world: World, slices: list[Path], retrieved: str) -> tuple[dict[tuple[str, str], dict], dict]:
+    """Cases of several phenotypes and several genes: the scored record per (case, gene
+    symbol), and the skill's result."""
+    candidates = write_candidates(folder / "candidates.tsv", [(case["case"], symbol) for case in cases for symbol in (case["gene"], *case["shuffled"])], world)
+    terms = write_terms(folder / "hpo_terms.tsv", [(case["case"], term["hpo_id"], term["label"]) for case in cases for term in case["terms"]], world)
+    result, records = _match(folder, candidates, terms, world, slices, retrieved)
+    out = {(record["case_id"], record["gene_symbol"]): record for record in records}
+    if len(out) != sum(1 + len(case["shuffled"]) for case in cases):
+        raise SystemExit(f"level 2: {sum(1 + len(case['shuffled']) for case in cases)} case genes written, {len(out)} scored")
+    return out, result
+
+
+def _size_class(n_terms: int) -> str:
+    for low, high in MULTI_SIZE_CLASSES:
+        if low <= n_terms <= high:
+            return str(low) if low == high else f"{low}-{high}"
+    return "other"
+
+
+def summarise_multi(cases: list[dict], scored: dict[tuple[str, str], dict], route: str) -> dict:
+    """The two criteria of part E on scored cases. ``route`` 'row' reads the row's value and
+    its ``assessable``; 'celltype' the cell-type route's own. A row that was not assessable
+    is counted nowhere."""
+    flag, value = ("assessable", "value") if route == "row" else ("celltype_assessable", "celltype_value")
+    plus = minus = equal = 0
+    true_values, shuffled_values = [], []
+    n_shuffled_rows = 0
+    by_size: dict[str, dict] = {}
+    for case in cases:
+        true = scored[(case["case"], case["gene"])]
+        others = [scored[(case["case"], symbol)] for symbol in case["shuffled"]]
+        n_shuffled_rows += len(others)
+        assessable = [row[value] for row in others if row[flag]]
+        entry = by_size.setdefault(_size_class(len(case["terms"])), {"cases": 0, "true_assessable": 0, "true_above_zero": 0, "shuffled_assessable": 0, "shuffled_above_zero": 0})
+        entry["cases"] += 1
+        entry["shuffled_assessable"] += len(assessable)
+        entry["shuffled_above_zero"] += sum(1 for v in assessable if v > 0)
+        shuffled_values += assessable
+        if not true[flag]:
+            continue
+        true_values.append(true[value])
+        entry["true_assessable"] += 1
+        entry["true_above_zero"] += true[value] > 0
+        if assessable:
+            mean = sum(assessable) / len(assessable)
+            plus += true[value] > mean
+            minus += true[value] < mean
+            equal += true[value] == mean
+    true_positive = [v for v in true_values if v > 0]
+    shuffled_positive = [v for v in shuffled_values if v > 0]
+    ratio = None
+    if true_values and shuffled_values and shuffled_positive:
+        ratio = (len(true_positive) / len(true_values)) / (len(shuffled_positive) / len(shuffled_values))
+    claimed = SUPPORTING_ODDS ** (sum(true_positive) / len(true_positive)) if true_positive else None
+    by_value = {}
+    for level in sorted(set(true_positive) | set(shuffled_positive)):
+        n_true, n_shuffled = sum(1 for v in true_values if v == level), sum(1 for v in shuffled_values if v == level)
+        by_value[f"{level:g}"] = {"true_rows": n_true, "shuffled_rows": n_shuffled, "claimed_odds": SUPPORTING_ODDS ** level,
+                                  "ratio": (n_true / len(true_values)) / (n_shuffled / len(shuffled_values)) if n_true and n_shuffled else None}
+    p = sign_test(plus, minus)
+    criteria = {"true_above_shuffled": plus > minus and p < PAIRS_ALPHA,
+                "odds_at_least_claimed": bool(true_positive) and (ratio is None or ratio >= claimed)}
+    return {"compared": "row value" if route == "row" else "cell-type route alone",
+            "cases": len(cases), "cases_compared": plus + minus + equal, "true_higher": plus, "shuffled_higher": minus, "equal": equal, "sign_test_p_cases": p,
+            "true_assessable": len(true_values), "true_above_zero": len(true_positive), "shuffled_rows": n_shuffled_rows, "shuffled_assessable": len(shuffled_values),
+            "shuffled_above_zero": len(shuffled_positive), "odds_ratio_of_a_value_above_zero": ratio, "claimed_odds": claimed, "supporting_odds": SUPPORTING_ODDS,
+            "by_value": by_value, "by_number_of_phenotypes": dict(sorted(by_size.items())), "criteria": criteria,
+            "result": "PASS" if all(criteria.values()) else "FAIL"}
+
+
+def read_release_counts(estimate: Path) -> tuple[dict, dict[str, int], int | None]:
+    """The release's primary cells per cell type and the fetcher's size guard, from the
+    result.json of an estimate without a fetch (layout: see plan_slice)."""
+    try:
+        document = json.loads(Path(estimate).read_text(encoding="utf-8"))
+        release = document["data"]["release"]
+        counts = {cl: int(entry["unique_cell_count"]) for cl, entry in release["cell_types"].items()}
+    except (KeyError, TypeError, ValueError) as error:
+        raise SystemExit(f"{Path(estimate).name} is not the result of an estimate (data.release.cell_types): {error!r}") from error
+    limit = ((document.get("summary") or {}).get("estimate") or {}).get("limit_cells")
+    return release, counts, limit
+
+
+def own_query_sizes(cases: list[dict], result: dict, world: World, estimate: Path) -> dict:
+    """How large the slice of each case's own atlas_query.json would be: the query is made by
+    the skill's own function from the case's phenotype links, the cells are the release's
+    primary cells of the cell types it names."""
+    release, counts, limit = read_release_counts(estimate)
+    cells, n_types, n_linked = [], [], []
+    for case in cases:
+        records = [record for record in result["links"] if record["case_id"] == case["case"]]
+        query = pem.atlas_query([], records, world.references, world.cfg)
+        if query is None:
+            continue
+        linked = {cl for record in records for cl in record["cell_types"]}
+        cells.append(sum(counts.get(entry["id"], 0) for entry in query["cell_types"]))
+        n_types.append(len(query["cell_types"]))
+        n_linked.append(len(linked))
+
+    def spread(values: list[int]) -> dict | None:
+        return {"min": min(values), "median": statistics.median(values), "max": max(values)} if values else None
+
+    return {"release": release.get("census_version"), "cases": len(cases), "cases_with_a_query": len(cells), "cell_types_named": spread(n_types), "of_them_linked": spread(n_linked),
+            "primary_cells_in_the_release": spread(cells), "limit_cells": limit, "cases_within_the_limit": None if limit is None else sum(1 for n in cells if n <= limit)}
+
+
+def part_multi_anatomy(world: World, out: Path, rng: random.Random, retrieved: str, estimate: Path | None) -> dict:
+    cases = make_cases(world, rng, MULTI_CASES, MULTI_SHUFFLED)
+    folder = out / "multi_anatomy"
+    folder.mkdir(parents=True, exist_ok=True)
+    scored, result = score_cases(folder, cases, world, [], retrieved)
+    summary = summarise_multi(cases, scored, "row")
+    linked = [len({tissue for record in result["links"] if record["case_id"] == case["case"] for tissue in record["tissues"]}) for case in cases]
+    summary.update(route="anatomy fallback only (no slice)", phenotypes_per_case={"min": min(len(c["terms"]) for c in cases), "median": statistics.median(len(c["terms"]) for c in cases),
+                                                                                   "max": max(len(c["terms"]) for c in cases)} if cases else None,
+                   linked_tissues_per_case={"min": min(linked), "median": statistics.median(linked), "max": max(linked), "of": len(world.references.tissues)} if cases else None,
+                   outcomes_true=_case_outcomes(cases, scored, True), outcomes_shuffled=_case_outcomes(cases, scored, False))
+    if estimate is not None:
+        summary["own_query"] = own_query_sizes(cases, result, world, estimate)
+    _write_cases(folder / "cases.json", cases, scored)
+    return summary
+
+
+def _case_outcomes(cases: list[dict], scored: dict, true: bool) -> dict:
+    counts: dict[str, int] = {}
+    for case in cases:
+        for symbol in ([case["gene"]] if true else case["shuffled"]):
+            key = scored[(case["case"], symbol)]["outcome"]
+            counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def _write_cases(path: Path, cases: list[dict], scored: dict) -> None:
+    keys = ("value", "outcome", "celltype_state", "anatomy_state")
+    path.write_text(json.dumps([{**case, "true": {key: scored[(case["case"], case["gene"])][key] for key in keys},
+                                 "shuffled_rows": {symbol: {key: scored[(case["case"], symbol)][key] for key in keys} for symbol in case["shuffled"]}}
+                                for case in cases], indent=1) + "\n", encoding="utf-8")
+
+
+def own_query_types(terms: list[dict], universe: dict[str, str], world: World) -> list[str]:
+    """The rule of the skill's atlas_query.json within the cell types of a slice
+    (``universe``: identifier to label): the ones linked to the phenotypes, then the first
+    ``query_background_celltypes`` others in identifier order. Empty when none is linked."""
+    linked = {cl for term in terms for cl in world.references.cell_links(term["hpo_id"], world.cfg)[1]} & set(universe)
+    if not linked:
+        return []
+    others = sorted(cl for cl in universe if cl not in linked)[: world.cfg["query_background_celltypes"]]
+    return sorted(linked | set(others))
+
+
+_SLICES: dict[Path, object] = {}
+
+
+def subset_slice(manifest_path: Path, keep: set[str], out_dir: Path) -> Path:
+    """Write the cells of the kept cell types of a slice as a slice of its own (atlas-slice
+    manifest and .h5ad): what a fetch of fewer cell types of the same release holds."""
+    import warnings
+
+    import anndata as ad
+
+    manifest_path = Path(manifest_path)
+    manifest = cio.read_document(manifest_path)
+    if manifest_path not in _SLICES:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _SLICES[manifest_path] = ad.read_h5ad(manifest_path.parent / manifest["file"]["path"])
+    data = _SLICES[manifest_path]
+    mask = data.obs[manifest["obs_columns"]["cell_type_id"]].astype(str).isin(keep).to_numpy()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "atlas_slice.h5ad"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        data[mask].copy().write_h5ad(target)
+    new = json.loads(json.dumps(manifest))
+    new["file"] = {**manifest["file"], "path": target.name, "sha256": cio.sha256_of(target), "bytes": target.stat().st_size}
+    new["n_cells"] = int(mask.sum())
+    new["cell_counts"] = [entry for entry in manifest["cell_counts"] if entry["cell_type_id"] in keep]
+    new["query"]["cell_types"] = [entry for entry in manifest["query"]["cell_types"] if entry["id"] in keep]
+    if sum(entry["n_cells"] for entry in new["cell_counts"]) != new["n_cells"]:
+        raise SystemExit(f"{manifest_path.name}: the cell counts of the manifest do not add up to the cells kept")
+    (out_dir / "atlas_slice.json").write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+    return out_dir / "atlas_slice.json"
+
+
+def part_multi_celltype(world: World, out: Path, rng: random.Random, slices: list[Path], retrieved: str) -> tuple[dict, dict]:
+    """E2 (the whole slice) and E3 (per case, the part of the slice its own query rule names)
+    on the same cases, drawn from the genes the slice holds."""
+    manifest_paths = pem.find_slices(slices)
+    if len(manifest_paths) != 1:
+        raise SystemExit("part E reads one slice")
+    manifest = cio.read_document(manifest_paths[0])
+    in_slice = {world.symbol_of[gene] for gene in (manifest["query"]["genes"] or []) if gene in world.symbol_of}
+    cases = make_cases(world, rng, MULTI_CASES, MULTI_SHUFFLED, allowed=in_slice)
+    universe = {entry["cell_type_id"]: "" for entry in manifest["cell_counts"]}
+    folder = out / "multi_celltype"
+    folder.mkdir(parents=True, exist_ok=True)
+    scored, result = score_cases(folder, cases, world, slices, retrieved)
+    whole = summarise_multi(cases, scored, "celltype")
+    rows = summarise_multi(cases, scored, "row")
+    linked_in_slice = [len({cl for record in result["links"] if record["case_id"] == case["case"] for cl in record["cell_types_in_slices"]}) for case in cases]
+    whole.update(route="cell types of the whole slice; the criteria read the cell-type route alone", genes_of_the_slice_usable=len(in_slice),
+                 cell_types_of_the_slice=len(universe), linked_cell_types_of_the_slice_per_case={"min": min(linked_in_slice), "median": statistics.median(linked_in_slice),
+                                                                                              "max": max(linked_in_slice)} if cases else None,
+                 rows_with_both_routes={key: rows[key] for key in rows if key not in ("result", "criteria")},
+                 outcomes_true=_case_outcomes(cases, scored, True), outcomes_shuffled=_case_outcomes(cases, scored, False),
+                 slice={"release": manifest["source"]["release"], "sha256": manifest["file"]["sha256"], "n_cells": manifest["n_cells"], "n_genes": manifest["n_genes"]})
+    _write_cases(folder / "cases.json", cases, scored)
+
+    own_folder = out / "multi_own_query"
+    own_folder.mkdir(parents=True, exist_ok=True)
+    own_cases, own_scored, sizes, kept_types = [], {}, [], []
+    for case in cases:
+        keep = own_query_types(case["terms"], universe, world)
+        if not keep:
+            continue
+        case_folder = own_folder / case["case"]
+        subset = subset_slice(manifest_paths[0], set(keep), case_folder)
+        one, _ = score_cases(case_folder, [case], world, [case_folder], retrieved)
+        own_scored.update(one)
+        own_cases.append(case)
+        sizes.append(json.loads(subset.read_text(encoding="utf-8"))["n_cells"])
+        kept_types.append(len(keep))
+        (case_folder / "atlas_slice.h5ad").unlink()      # scored; the manifest stays as the record of what was kept
+    own = summarise_multi(own_cases, own_scored, "celltype")
+    own_rows = summarise_multi(own_cases, own_scored, "row")
+    own.update(route=("reduced route: per case, the cell types of the slice that its phenotypes are linked to and the first query_background_celltypes others in identifier order "
+                      "(the rule of atlas_query.json within the slice); not a slice fetched from the case's own query"),
+               cases_drawn=len(cases), cases_without_a_linked_cell_type_in_the_slice=len(cases) - len(own_cases), subsets=len(own_cases),
+               cell_types_per_subset={"min": min(kept_types), "median": statistics.median(kept_types), "max": max(kept_types)} if kept_types else None,
+               cells_per_subset={"min": min(sizes), "median": statistics.median(sizes), "max": max(sizes)} if sizes else None,
+               rows_with_both_routes={key: own_rows[key] for key in own_rows if key not in ("result", "criteria")},
+               outcomes_true=_case_outcomes(own_cases, own_scored, True), outcomes_shuffled=_case_outcomes(own_cases, own_scored, False))
+    _write_cases(own_folder / "cases.json", own_cases, own_scored)
+    return whole, own
 
 
 # ---------------------------------------------------------- slice planning
@@ -567,11 +1003,7 @@ def plan_slice(world: World, out: Path, estimate: Path, rng: random.Random) -> P
     from a real one (Census 2025-11-08, 2026-12-13): the release's counts per cell type are
     ``data.release.cell_types[<id>].unique_cell_count`` (primary cells); a cell type the
     release does not hold has no entry."""
-    try:
-        release = json.loads(Path(estimate).read_text(encoding="utf-8"))["data"]["release"]
-        counts = {cl: int(entry["unique_cell_count"]) for cl, entry in release["cell_types"].items()}
-    except (KeyError, TypeError, ValueError) as error:
-        raise SystemExit(f"{Path(estimate).name} is not the result of an estimate (data.release.cell_types): {error!r}") from error
+    release, counts, _ = read_release_counts(estimate)
     fitting = sorted((cl for cl in world.references.cl_names if SLICE_MIN_CELLS <= counts.get(cl, 0) <= SLICE_MAX_CELLS), key=lambda cl: (-counts[cl], cl))[:SLICE_CELLTYPES]
     if not fitting:
         raise SystemExit(f"no cell type of the table has between {SLICE_MIN_CELLS} and {SLICE_MAX_CELLS} primary cells in the release: nothing to plan")
@@ -601,7 +1033,32 @@ def _versions() -> dict:
     return out
 
 
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def provenance(argv: list[str], started: str) -> dict:
+    """What ran: the command, the commit of the checkout this script lies in (None outside
+    a git checkout), whether the skill folder had uncommitted changes, and the checksum of
+    every code file of the skill, which holds whatever the commit says."""
+    def git(*args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", "-C", str(SKILL_DIR), *args], capture_output=True, text=True, timeout=60, check=False)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain", "--", str(SKILL_DIR)) if commit else None
+    code = sorted(SKILL_DIR.glob("*.py")) + [SKILL_DIR / "pem_defaults.json", Path(__file__).resolve()]
+    return {"command": [str(Path("skills") / SKILL_DIR.name / "validation" / Path(__file__).name), *argv], "commit": commit,
+            "skill_folder_clean": None if status is None else status == "",
+            "code_sha256": {str(path.relative_to(SKILL_DIR).as_posix()): cio.sha256_of(path) for path in code}, "started": started, "finished": None}
+
+
 def main(argv: list[str] | None = None) -> int:
+    started = _now()
+    argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--refs", type=Path, required=True, help="reference bundle (pem_refs.json)")
     parser.add_argument("--annotations", type=Path, required=True, help="genes_to_phenotype.txt of the bundle's HPO release")
@@ -614,7 +1071,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--blood-response", type=Path, default=None, help="part D: a response saved by an earlier run")
     parser.add_argument("--plan-celltypes", action="store_true", help="only write celltypes_query.json")
     parser.add_argument("--plan-slice", type=Path, default=None, metavar="ESTIMATE_RESULT_JSON", help="only write slice_query.json and slice_plan.json from the result.json of the estimate")
-    parser.add_argument("--parts", default="table,pairs,fallback,blood", help="comma-separated parts to run")
+    parser.add_argument("--release-counts", type=Path, default=None, metavar="ESTIMATE_RESULT_JSON",
+                        help="part E: the result.json of the estimate over every cell type of the table; with it, part E1 reports the size of each case's own atlas query")
+    parser.add_argument("--parts", default="table,pairs,fallback,blood,multi", help="comma-separated parts to run")
     parser.add_argument("--retrieved", default=None, help="date written on the case-file sources (YYYY-MM-DD); default today")
     args = parser.parse_args(argv)
     if (args.slice is None) != (args.slice_plan is None):
@@ -633,11 +1092,13 @@ def main(argv: list[str] | None = None) -> int:
     parts = [part.strip() for part in args.parts.split(",") if part.strip()]
     criteria = {"pairs_alpha": PAIRS_ALPHA, "phenotypes_per_celltype": PHENOTYPES_PER_CELLTYPE, "genes_per_phenotype": GENES_PER_PHENOTYPE, "min_genes": MIN_GENES, "max_genes": MAX_GENES,
                 "slice_min_cells": SLICE_MIN_CELLS, "slice_max_cells": SLICE_MAX_CELLS, "slice_celltypes": SLICE_CELLTYPES, "fallback_phenotypes": FALLBACK_PHENOTYPES,
-                "blood_genes": BLOOD_GENES, "blood_tolerance": BLOOD_TOLERANCE}
-    summary: dict = {"skill_version": pem.VERSION, "seed": args.seed, "retrieved": retrieved, "versions": _versions(), "criteria": criteria,
+                "blood_genes": BLOOD_GENES, "blood_tolerance": BLOOD_TOLERANCE, "direction": DIRECTION, "direction_example": DIRECTION_EXAMPLE,
+                "multi_min_terms": MULTI_MIN_TERMS, "multi_max_terms": MULTI_MAX_TERMS, "multi_size_classes": [list(pair) for pair in MULTI_SIZE_CLASSES], "multi_cases": MULTI_CASES,
+                "multi_shuffled": MULTI_SHUFFLED, "supporting_odds": SUPPORTING_ODDS}
+    summary: dict = {"skill_version": pem.VERSION, "provenance": provenance(argv, started), "seed": args.seed, "retrieved": retrieved, "versions": _versions(), "criteria": criteria,
                      "bundle": {key: {"file": entry["path"], "release": entry["release"], "sha256": entry["sha256"]} for key, entry in world.references.files.items()},
                      "annotations_sha256": cio.sha256_of(args.annotations), "usable_genes": len(world.ensembl),
-                     "defaults": {k: cfg[k] for k in sorted(cfg) if k not in ("link_columns",)}, "parts": {}}
+                     "defaults": {k: cfg[k] for k in sorted(cfg) if k not in ("link_columns", "reference_sources")}, "parts": {}}
     if "table" in parts:
         summary["parts"]["A_table"] = part_table(world, args.full_table)
     if "pairs" in parts:
@@ -646,9 +1107,15 @@ def main(argv: list[str] | None = None) -> int:
             summary["parts"]["B2_pairs_celltype"] = part_pairs_celltype(world, out, args.slice_plan, args.slice, retrieved)
     if "fallback" in parts:
         summary["anatomy_coverage"] = anatomy_coverage(world)
+        summary["anatomy_coverage_climb_50"] = anatomy_coverage(world, 50)
         summary["parts"]["C_fallback"] = part_fallback(world, out, random.Random(args.seed), retrieved)
     if "blood" in parts:
         summary["parts"]["D_blood"] = part_blood(world, out, random.Random(args.seed), args.blood_response, args.blood_api)
+    if "multi" in parts:
+        summary["parts"]["E1_multi_anatomy"] = part_multi_anatomy(world, out, random.Random(args.seed), retrieved, args.release_counts)
+        if args.slice:
+            summary["parts"]["E2_multi_celltype"], summary["parts"]["E3_multi_own_query"] = part_multi_celltype(world, out, random.Random(args.seed), args.slice, retrieved)
+    summary["provenance"]["finished"] = _now()
     results = {name: part["result"] for name, part in summary["parts"].items()}
     summary["results"] = results
     summary["result"] = "PASS" if results and all(value == "PASS" for value in results.values()) else "FAIL" if "FAIL" in results.values() else "INCOMPLETE"
